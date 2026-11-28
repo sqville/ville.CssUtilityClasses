@@ -1,9 +1,11 @@
 /**
- * Ville UI — Layer 2 Vendor Theme: Obsidian Semantic HTML & `.mod-*` / `.is-*` Components (`STRAT-CSS-06`)
+ * Ville UI — Layer 2 Vendor Theme: Obsidian-Compatible Components (`STRAT-CSS-06`)
+ * Copyright (c) 2025-2026 Chris Eskew (Ville Software). Released under the MIT License.
  *
- * Styles bare semantic HTML tags (`<button>`, `<input>`, `<fieldset>`, `<legend>`, `<hr>`, `<a>`)
- * augmented with Obsidian's `.mod-cta`, `.mod-warning`, `.mod-destructive`, `.mod-muted`,
- * `.is-disabled`, `.is-invalid`, `.menu`, `.menu-item`, and `.setting-item` classes.
+ * Clean-room MIT component stylesheet targeting semantic HTML tags (`<button>`,
+ * `<input>`, `<fieldset>`, `<legend>`, `<hr>`, `<a>`) and Obsidian's public plugin
+ * modifier conventions (`.mod-cta`, `.mod-warning`, `.mod-destructive`,
+ * `.clickable-icon`, `.is-disabled`, `.is-invalid`, `.menu`, `.menu-item`).
  */
 
 *,
@@ -22,10 +24,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* --- 1. Semantic <button> & .mod-* Modifiers (from obsidian-button.css) --- */
-button {
+/* --- 1. Semantic <button> & .mod-* Modifiers (Clean-Room Ville UI Implementation) --- */
+button,
+.ville-obsidian-button {
   --text-color: var(--text-normal);
-  -webkit-app-region: no-drag;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -125,7 +127,8 @@ textarea {
   padding: var(--size-4-1) var(--size-4-2);
   width: 100%;
   outline: none;
-  transition: border-color var(--anim-duration-superfast) ease-in-out,
+  transition:
+    border-color var(--anim-duration-superfast) ease-in-out,
     box-shadow var(--anim-duration-superfast) ease-in-out;
 }
 

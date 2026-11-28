@@ -17,6 +17,12 @@
  *     state/data notifications across browser tabs and PWA windows.
  *  5. **Deterministic Cleanup**: `destruct()` automatically terminates the underlying `Worker`,
  *     closes any `BroadcastChannel`, and rejects in-flight requests cleanly.
+ *
+ * @ignore(Worker)
+ * @ignore(BroadcastChannel)
+ * @ignore(Blob)
+ * @ignore(URL)
+ * @ignore(DOMException)
  */
 qx.Class.define("ville.core.WorkerClient", {
   extend: qx.core.Object,

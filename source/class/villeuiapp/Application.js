@@ -2,7 +2,7 @@
  * Mode 3 / Path B Ville UI Application — Tier A1 + Stage 6 (Tier A2, MDataView, & Composite Containers)
  * + Stage 7A Pure Semantic Data Views (`NativeSelect`, `SimpleList`, `SimpleTable`)
  * + Stage 7B Advanced QxLayout-Style Data Views (`Table` + `model.Simple` + `WorkerClient`, `Tree` + `TreeFolder`/`TreeFile`, `List` + `model`, `CSS.highlights`)
- * + Stage 5.5 Live 3-Vendor Theme Hot-Swapper
+ * + Hero UI-Inspired Default `"ville"` Theme + Live 4-Theme Hot-Swapper (`ville`, `mantine`, `obsidian`, `shadcn`)
  * @asset(villeuiapp/images/*)
  * @external(villeuiapp/css/bundle.min.css)
  */
@@ -22,7 +22,7 @@ qx.Class.define("villeuiapp.Application", {
       const getActiveVendor = () =>
         metaMgr.getVendorTheme() ||
         ville.core.Environment.get("ville.cssEngine") ||
-        "mantine";
+        "ville";
 
       /* =====================================================================
        * 1. HEADER BAR (`Burger`, `Image`, `Label`, `NavLink`, Vendor Hot-Swap, Light/Dark Toggle)
@@ -79,9 +79,10 @@ qx.Class.define("villeuiapp.Application", {
       navOverlays.addListener("execute", () => activateNav(navOverlays));
       navForms.addListener("execute", () => activateNav(navForms));
 
-      // Stage 5.5 Live 3-Vendor Theme Hot-Swap Menu (`Mantine` / `Obsidian` / `shadcn`)
+      // Live 4-Theme Hot-Swap Menu (`Ville Default` / `Mantine` / `Obsidian` / `shadcn`)
       const vendorMenu = new ville.ui.menu.Menu();
       const vendorItems = {
+        ville: new ville.ui.menu.Button("Ville Default (Hero-Inspired)", "AIRPLANE"),
         mantine: new ville.ui.menu.Button("Mantine Theme", "CHECK"),
         obsidian: new ville.ui.menu.Button("Obsidian Theme", "FOLDER"),
         shadcn: new ville.ui.menu.Button("shadcn Theme", "FILE")
@@ -90,7 +91,7 @@ qx.Class.define("villeuiapp.Application", {
       for (const [vendorKey, item] of Object.entries(vendorItems)) {
         item.addListener("execute", () => {
           this.setVendorTheme(
-            /** @type {"mantine"|"obsidian"|"shadcn"} */ (vendorKey)
+            /** @type {"ville"|"mantine"|"obsidian"|"shadcn"} */ (vendorKey)
           );
         });
         vendorMenu.add(item);
@@ -113,7 +114,7 @@ qx.Class.define("villeuiapp.Application", {
       });
 
       const themeTooltip = new ville.ui.overlay.ToolTip(
-        "Toggle Light / Dark color scheme (Mantine · Obsidian · shadcn)",
+        "Toggle Light / Dark color scheme (Ville · Mantine · Obsidian · shadcn)",
         "MOON"
       );
       themeTooltip.setPosition("bottom-center");
@@ -146,7 +147,7 @@ qx.Class.define("villeuiapp.Application", {
 
       const titleH1 = new ville.ui.typography.Title(
         1,
-        "Ville UI — Path B Tier A1, Stage 6 & Stage 7A/7B Sandbox"
+        "Ville UI — Hero-Inspired Default Theme & Stage 7A/7B Sandbox"
       );
       const subtitleText = new ville.ui.typography.Text(
         `Active Theme: ${getActiveVendor()} (${metaMgr.getColorScheme()}) · 0 qx.* files · ~15 KB ville.core Kernel`
@@ -288,6 +289,8 @@ qx.Class.define("villeuiapp.Application", {
 
       // 1. ToolBar (`role="toolbar"`)
       const demoToolbar = new ville.ui.toolbar.ToolBar();
+      const tbThemeVille = new ville.ui.toolbar.Button("Ville (Default)", "AIRPLANE");
+      tbThemeVille.addListener("execute", () => this.setVendorTheme("ville"));
       const tbThemeMantine = new ville.ui.toolbar.Button("Mantine", "CHECK");
       tbThemeMantine.addListener("execute", () => this.setVendorTheme("mantine"));
       const tbThemeObsidian = new ville.ui.toolbar.Button("Obsidian", "FOLDER");
@@ -295,6 +298,7 @@ qx.Class.define("villeuiapp.Application", {
       const tbThemeShadcn = new ville.ui.toolbar.Button("shadcn", "FILE");
       tbThemeShadcn.addListener("execute", () => this.setVendorTheme("shadcn"));
 
+      demoToolbar.add(tbThemeVille);
       demoToolbar.add(tbThemeMantine);
       demoToolbar.add(tbThemeObsidian);
       demoToolbar.add(tbThemeShadcn);
@@ -477,8 +481,9 @@ qx.Class.define("villeuiapp.Application", {
 
       const nativeSelect = new ville.ui.form.NativeSelect([
         {
-          group: "3-Vendor CSS Triad (Pure <select>)",
+          group: "Ville Default & 3-Vendor CSS Triad (Pure <select>)",
           items: [
+            { label: "Ville Default Theme (<select>)", value: "ville" },
             { label: "Mantine Theme (<select>)", value: "mantine" },
             { label: "Obsidian Theme (<select>)", value: "obsidian" },
             { label: "shadcn Theme (<select>)", value: "shadcn" }
@@ -565,6 +570,7 @@ qx.Class.define("villeuiapp.Application", {
 
       const vendorSelect = new ville.ui.form.SelectBox();
       vendorSelect.setItems([
+        { label: "Ville Default (Hero-Inspired)", value: "ville", icon: "AIRPLANE", description: "OKLCH surfaces + scale(0.97) press" },
         { label: "Mantine CSS System", value: "mantine", icon: "CHECK", description: "Layer 2 Mantine v8 slices" },
         { label: "Obsidian CSS System", value: "obsidian", icon: "FOLDER", description: "Semantic HTML + .mod-* tokens" },
         { label: "shadcn/ui CSS System", value: "shadcn", icon: "FILE", description: "OKLCH tokens + Tailwind v4 utilities" }
@@ -582,8 +588,8 @@ qx.Class.define("villeuiapp.Application", {
       frameworkCombo.setItems([
         { label: "Streamed Web Application", value: "web", icon: "AIRPLANE" },
         { label: "Installable Desktop PWA", value: "pwa", icon: "FOLDER_OPEN" },
-        { label: "Laravel 12 + Inertia v3", value: "laravel", icon: "FILE" },
-        { label: "Static Site Generation (SSG)", value: "ssg", icon: "CHECK" }
+        { label: "NativeScript iOS & Android", value: "native", icon: "CHECK" },
+        { label: "Laravel 12 + Inertia v3", value: "laravel", icon: "FILE" }
       ]);
 
       selectRow.add(vendorSelect);

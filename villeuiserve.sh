@@ -30,7 +30,7 @@ for arg in "$@"; do
         --set-env "ville.bundle.minify=true"
       )
       ;;
-    mantine|obsidian|shadcn)
+    ville|mantine|obsidian|shadcn)
       CSS_ENGINE="$arg"
       ;;
     --no-prune)

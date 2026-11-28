@@ -11,6 +11,9 @@
  * While adding first-class Baseline 2025 capabilities:
  *  - Built-in live filtering (`filter(queryOrFn)` / `setSearchQuery(query)` / `resetFilter()`) without needing a separate model class.
  *  - Optional off-thread Web Worker sorting & filtering (`useWorker: true`) powered by `ville.core.WorkerClient` (`STRAT-CORE-07`), with a reactive `busy` property (`model.bind("busy", button, "loading")`).
+ *
+ * @ignore(Intl)
+ * @ignore(Intl.*)
  */
 qx.Class.define("ville.ui.table.model.Simple", {
   extend: qx.core.Object,

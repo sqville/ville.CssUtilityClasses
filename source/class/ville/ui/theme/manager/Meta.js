@@ -1,6 +1,6 @@
 /**
- * Manager for Ville UI meta themes, live 3-Vendor (`mantine`, `obsidian`, `shadcn`)
- * theme hot-swapping, and unified light/dark color-scheme switching
+ * Manager for Ville UI meta themes, live 4-Theme (`ville`, `mantine`, `obsidian`, `shadcn`)
+ * hot-swapping, and unified light/dark color-scheme switching
  * (`STRAT-CSS-06`, `STRAT-BUILD-08`, `STRAT-BUILD-09`).
  */
 qx.Class.define("ville.ui.theme.manager.Meta", {
@@ -19,24 +19,24 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
     },
 
     /**
-     * Active CSS vendor engine (`"mantine"`, `"obsidian"`, or `"shadcn"`).
+     * Active CSS theme engine (`"ville"` Hero-inspired default, `"mantine"`, `"obsidian"`, or `"shadcn"`).
      * When `ville.css.bundleAllThemes` is enabled, calling `setVendorTheme(vendor)`
      * hot-swaps the active appearance theme, re-evaluates all live widgets in
      * `ville.core.ObjectRegistry`, and switches `<link rel="stylesheet">` to
      * `bundle.<vendor>.min.css` in the browser without recompiling.
      */
     vendorTheme: {
-      check: ["mantine", "obsidian", "shadcn"],
-      init: "mantine",
+      check: ["ville", "mantine", "obsidian", "shadcn"],
+      init: "ville",
       apply: "_applyVendorTheme",
       event: "changeVendorTheme"
     },
 
     /**
      * Active color scheme (`"light"` or `"dark"`).
-     * Automatically synchronizes all 3 vendor DOM contracts on `<html>` and `<body>`:
+     * Automatically synchronizes all vendor DOM contracts on `<html>` and `<body>`:
+     * - Ville Default & shadcn/ui: `.dark` class and `data-theme="light|dark"` on `<html>`
      * - Mantine: `data-mantine-color-scheme="light|dark"` on `<html>`
-     * - shadcn/ui: `.dark` class and `data-theme="light|dark"` on `<html>`
      * - Obsidian: `.theme-dark` / `.theme-light` classes on `<body>`
      * - Browser native UI: `document.documentElement.style.colorScheme`
      */
@@ -72,14 +72,14 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
     },
 
     /**
-     * Hot-swaps the active CSS vendor (`"mantine"`, `"obsidian"`, `"shadcn"`):
+     * Hot-swaps the active CSS theme (`"ville"`, `"mantine"`, `"obsidian"`, `"shadcn"`):
      * 1. Updates `ville.core.Environment.set("ville.cssEngine", value)` and `data-ville-theme` on `<html>`.
      * 2. Switches to `ville.cssuc.theme.<vendor>.Theme` if registered.
      * 3. Swaps the page's `<link rel="stylesheet">` to `bundle.<vendor>.min.css` when `ville.css.bundleAllThemes` is active.
      * 4. Re-synchronizes light/dark DOM attributes and all live widgets.
      *
-     * @param {"mantine"|"obsidian"|"shadcn"} value New vendor identifier.
-     * @param {"mantine"|"obsidian"|"shadcn"} old Previous vendor identifier.
+     * @param {"ville"|"mantine"|"obsidian"|"shadcn"} value New vendor identifier.
+     * @param {"ville"|"mantine"|"obsidian"|"shadcn"} old Previous vendor identifier.
      * @protected
      */
     _applyVendorTheme(value, old) {
@@ -90,6 +90,7 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
       }
 
       const vendorThemeMap = {
+        ville: "ville.cssuc.theme.ville.Theme",
         mantine: "ville.cssuc.theme.mantine.Theme",
         obsidian: "ville.cssuc.theme.obsidian.Theme",
         shadcn: "ville.cssuc.theme.shadcn.Theme"
@@ -108,9 +109,9 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
         const links = document.querySelectorAll('link[rel="stylesheet"]');
         for (let i = 0; i < links.length; i++) {
           const href = links[i].getAttribute("href") || "";
-          if (/bundle(\.(mantine|obsidian|shadcn))?\.min\.css/.test(href)) {
+          if (/bundle(\.(ville|mantine|obsidian|shadcn))?\.min\.css/.test(href)) {
             const nextHref = href.replace(
-              /bundle(\.(mantine|obsidian|shadcn))?\.min\.css/,
+              /bundle(\.(ville|mantine|obsidian|shadcn))?\.min\.css/,
               `bundle.${value}.min.css`
             );
             if (nextHref !== href) {
@@ -148,7 +149,7 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
 
     /**
      * Synchronizes the active `"light"` or `"dark"` color scheme across `<html>`
-     * and `<body>` for Mantine, Obsidian, shadcn/ui, and native browser controls.
+     * and `<body>` for Ville Default, Mantine, Obsidian, shadcn/ui, and native browser controls.
      *
      * @param {"light"|"dark"} value New color scheme.
      * @protected
@@ -191,10 +192,15 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
       this.__initializing = true;
       try {
         const env = ville.core.Environment;
-        const cssEngine = env.get("ville.cssEngine") || "mantine";
+        const cssEngine = env.get("ville.cssEngine") || "ville";
         let themeName = env.get("qx.theme");
 
         if (
+          cssEngine === "ville" &&
+          ville.Theme.getByName("ville.cssuc.theme.ville.Theme")
+        ) {
+          themeName = "ville.cssuc.theme.ville.Theme";
+        } else if (
           cssEngine === "obsidian" &&
           ville.Theme.getByName("ville.cssuc.theme.obsidian.Theme")
         ) {
@@ -221,9 +227,9 @@ qx.Class.define("ville.ui.theme.manager.Meta", {
           this.setTheme(obj);
         }
 
-        if (["mantine", "obsidian", "shadcn"].includes(cssEngine)) {
+        if (["ville", "mantine", "obsidian", "shadcn"].includes(cssEngine)) {
           this.setVendorTheme(
-            /** @type {"mantine"|"obsidian"|"shadcn"} */ (cssEngine)
+            /** @type {"ville"|"mantine"|"obsidian"|"shadcn"} */ (cssEngine)
           );
         }
 

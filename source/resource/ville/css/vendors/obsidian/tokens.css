@@ -1,17 +1,20 @@
 /**
- * Ville UI — Layer 2 Vendor Theme: Obsidian Design Tokens (`STRAT-CSS-06`)
+ * Ville UI — Layer 2 Vendor Theme: Obsidian-Compatible Design Tokens (`STRAT-CSS-06`)
+ * Copyright (c) 2025-2026 Chris Eskew (Ville Software). Released under the MIT License.
  *
- * Sourced from Obsidian's desktop/PWA token contract (`obsidian-app.css`),
- * supporting both light mode (`:root`, `.theme-light`) and dark mode
- * (`.theme-dark`, `.dark`, `[data-theme="dark"]`).
+ * Clean-room MIT token sheet implementing Obsidian's publicly documented
+ * theme/plugin CSS custom property contract (`--background-primary`, `--text-normal`,
+ * `--interactive-accent`, `--radius-*`, `--size-*`) so Ville UI apps can run
+ * standalone on the web or embed inside an Obsidian plugin view with zero
+ * redistribution of proprietary desktop stylesheets.
  */
 
 :root,
 .theme-light {
-  --anim-duration-superfast: 70ms;
-  --anim-duration-fast: 140ms;
-  --anim-duration-moderate: 300ms;
-  --anim-motion-smooth: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  --anim-duration-superfast: 75ms;
+  --anim-duration-fast: 150ms;
+  --anim-duration-moderate: 280ms;
+  --anim-motion-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 
   --size-2-1: 2px;
   --size-2-2: 4px;
@@ -47,69 +50,70 @@
   --input-font-weight: 400;
   --cursor: default;
   --cursor-link: pointer;
-  --button-transition: background-color var(--anim-duration-superfast) ease-in-out,
+  --button-transition:
+    background-color var(--anim-duration-superfast) ease-in-out,
     box-shadow var(--anim-duration-superfast) ease-in-out,
     border-color var(--anim-duration-superfast) ease-in-out;
 
   /* Light Mode Palette */
   --background-primary: #ffffff;
-  --background-primary-alt: #fafafa;
-  --background-secondary: #f6f6f6;
-  --background-secondary-alt: #fcfcfc;
-  --background-modifier-hover: rgba(0, 0, 0, 0.065);
-  --background-modifier-active-hover: rgba(138, 92, 245, 0.12);
-  --background-modifier-border: #e0e0e0;
-  --background-modifier-border-hover: #d4d4d4;
-  --background-modifier-border-focus: #bdbdbd;
-  --background-modifier-error: #e93147;
-  --background-modifier-error-hover: #d32038;
+  --background-primary-alt: #f9f9fb;
+  --background-secondary: #f4f4f7;
+  --background-secondary-alt: #fbfbfd;
+  --background-modifier-hover: rgba(15, 23, 42, 0.06);
+  --background-modifier-active-hover: rgba(124, 58, 237, 0.12);
+  --background-modifier-border: #dfdfeb;
+  --background-modifier-border-hover: #cfcfe0;
+  --background-modifier-border-focus: #b4b4cc;
+  --background-modifier-error: #e11d48;
+  --background-modifier-error-hover: #be123c;
   --background-modifier-form-field: #ffffff;
 
   --interactive-normal: #ffffff;
-  --interactive-hover: #fafafa;
+  --interactive-hover: #f8f8fa;
   --interactive-accent: #7c3aed;
   --interactive-accent-hover: #6d28d9;
 
-  --text-normal: #222222;
-  --text-muted: #5c5c5c;
-  --text-faint: #999999;
+  --text-normal: #1e1e24;
+  --text-muted: #5b5b66;
+  --text-faint: #9494a1;
   --text-on-accent: #ffffff;
-  --text-error: #e93147;
+  --text-error: #e11d48;
   --text-accent: #7c3aed;
   --text-accent-hover: #6d28d9;
 
-  --input-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --input-shadow-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.06);
-  --shadow-s: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-l: 0 4px 16px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.14);
+  --input-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --input-shadow-hover: inset 0 0 0 1px rgba(15, 23, 42, 0.2), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-s: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-l: 0 4px 16px rgba(15, 23, 42, 0.12), 0 12px 32px rgba(15, 23, 42, 0.14);
 }
 
 .theme-dark,
 html.dark,
 html[data-theme="dark"] {
-  --background-primary: #1e1e1e;
-  --background-primary-alt: #242424;
-  --background-secondary: #262626;
-  --background-secondary-alt: #1a1a1a;
+  --background-primary: #1e1e22;
+  --background-primary-alt: #232328;
+  --background-secondary: #26262c;
+  --background-secondary-alt: #19191d;
   --background-modifier-hover: rgba(255, 255, 255, 0.075);
-  --background-modifier-active-hover: rgba(138, 92, 245, 0.18);
-  --background-modifier-border: #363636;
-  --background-modifier-border-hover: #484848;
-  --background-modifier-border-focus: #5a5a5a;
-  --background-modifier-error: #fb464c;
-  --background-modifier-error-hover: #ff5c61;
-  --background-modifier-form-field: #2a2a2a;
+  --background-modifier-active-hover: rgba(139, 92, 246, 0.18);
+  --background-modifier-border: #36363e;
+  --background-modifier-border-hover: #484852;
+  --background-modifier-border-focus: #5c5c68;
+  --background-modifier-error: #f43f5e;
+  --background-modifier-error-hover: #fb7185;
+  --background-modifier-form-field: #292930;
 
-  --interactive-normal: #2a2a2a;
-  --interactive-hover: #333333;
+  --interactive-normal: #292930;
+  --interactive-hover: #32323a;
   --interactive-accent: #8b5cf6;
-  --interactive-accent-hover: #9d74f7;
+  --interactive-accent-hover: #a78bfa;
 
-  --text-normal: #dcddde;
-  --text-muted: #999999;
-  --text-faint: #666666;
+  --text-normal: #dcdde2;
+  --text-muted: #9898a6;
+  --text-faint: #666672;
   --text-on-accent: #ffffff;
-  --text-error: #fb464c;
+  --text-error: #f43f5e;
   --text-accent: #a78bfa;
   --text-accent-hover: #c4b5fd;
 

@@ -24,6 +24,12 @@
     "Range",
     "NodeFilter",
     "BroadcastChannel",
+    "Worker",
+    "Blob",
+    "URL",
+    "DOMException",
+    "Intl",
+    "Intl.Collator",
     "ResizeObserver",
     "IntersectionObserver",
     "queueMicrotask"
@@ -105,7 +111,7 @@
       "group": ["main"],
       "environment": {
         "ville.cssLayout": true,
-        "ville.cssEngine": "shadcn",
+        "ville.cssEngine": "ville",
         "ville.appType": "web",
         "ville.css.prune": true,
         "ville.css.bundleAllThemes": true,
