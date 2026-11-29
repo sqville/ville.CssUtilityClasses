@@ -24,25 +24,30 @@ dialog.ville-window {
   max-width: min(92dvw, var(--ville-modal-size, 32rem));
   max-height: 90dvh;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Keep positioning on base selectors (NOT gated on [open]) so dialogs never
+   jump or shift position during allow-discrete exit transitions when [open] is removed */
+dialog.ville-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+}
+
+dialog.ville-window {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  top: 5rem;
+  left: calc(50dvw - 14rem);
+  z-index: 200;
 }
 
 dialog.ville-modal[open],
 dialog.ville-window[open] {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-dialog.ville-modal[open] {
-  margin: auto;
-}
-
-dialog.ville-window[open] {
-  position: fixed;
-  inset: auto;
-  top: 5rem;
-  left: calc(50dvw - 14rem);
-  z-index: 200;
 }
 
 dialog.ville-modal::backdrop {
@@ -50,9 +55,9 @@ dialog.ville-modal::backdrop {
   backdrop-filter: blur(var(--ville-backdrop-blur, 2px));
 }
 
-/* Lock background document scrolling while a modal <dialog> is open in the top layer */
-body:has(dialog.ville-modal[open]) {
-  overflow: hidden;
+/* Prevent scrollbar width reflow when modal <dialog> opens/closes in the top layer */
+html {
+  scrollbar-gutter: stable;
 }
 
 /* --- Shared Tier A1 Interactive Controls Mechanics --- */
@@ -156,8 +161,8 @@ body:has(dialog.ville-modal[open]) {
 
 .ville-checkbox > input:checked + span[aria-hidden="true"],
 .ville-radiobutton > input:checked + span[aria-hidden="true"] {
-  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
-  border-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
+  border-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
   color: var(--primary-foreground, var(--text-on-accent, var(--mantine-color-white, #ffffff)));
 }
 
@@ -190,7 +195,7 @@ body:has(dialog.ville-modal[open]) {
 }
 
 .ville-switch > input:checked + span[aria-hidden="true"] {
-  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
 }
 
 .ville-switch > input:checked + span[aria-hidden="true"]::after {
@@ -215,7 +220,7 @@ body:has(dialog.ville-modal[open]) {
 }
 
 .ville-navlink[data-active="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, rgba(34, 139, 230, 0.12))));
+  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
   color: var(--accent-foreground, var(--text-normal, var(--mantine-primary-color-light-color, inherit)));
 }
 
@@ -304,7 +309,7 @@ body:has(dialog.ville-modal[open]) {
 }
 
 .ville-dataview-item[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, rgba(34, 139, 230, 0.14))));
+  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
   font-weight: 600;
 }
 
@@ -324,6 +329,88 @@ body:has(dialog.ville-modal[open]) {
   justify-content: space-between;
 }
 
+/* ComboBox layout: supports `buttonPosition` ("inside-end" default, "inside-start", "inline-end", "inline-start") */
+.ville-combobox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ville-combobox > input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.ville-combobox > button {
+  flex: 0 0 auto;
+}
+
+/* Default "inside-end": chevron button overlaid inside the right edge of the text input */
+.ville-combobox:not([data-button-position]),
+.ville-combobox[data-button-position="inside-end"] {
+  gap: 0;
+}
+
+.ville-combobox:not([data-button-position]) > input,
+.ville-combobox[data-button-position="inside-end"] > input {
+  padding-inline-end: 2.25rem !important;
+}
+
+.ville-combobox:not([data-button-position]) > button,
+.ville-combobox[data-button-position="inside-end"] > button {
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.75rem !important;
+  min-width: 1.75rem !important;
+  height: 1.75rem !important;
+  min-height: 1.75rem !important;
+  padding: 0 !important;
+  border-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* "inside-start": chevron button overlaid inside the left edge of the text input */
+.ville-combobox[data-button-position="inside-start"] {
+  gap: 0;
+}
+
+.ville-combobox[data-button-position="inside-start"] > input {
+  padding-inline-start: 2.25rem !important;
+}
+
+.ville-combobox[data-button-position="inside-start"] > button {
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.75rem !important;
+  min-width: 1.75rem !important;
+  height: 1.75rem !important;
+  min-height: 1.75rem !important;
+  padding: 0 !important;
+  border-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* "inline-start": chevron button placed inline immediately before the text input */
+.ville-combobox[data-button-position="inline-start"] {
+  flex-direction: row-reverse;
+}
+
+.ville-combobox > button svg {
+  transition: transform 150ms ease;
+}
+
+.ville-combobox[data-opened="true"] > button svg {
+  transform: rotate(180deg);
+}
+
 /* --- 3. Spinner, Slider, ProgressBar & Meter --- */
 .ville-spinner {
   display: inline-flex;
@@ -331,12 +418,12 @@ body:has(dialog.ville-modal[open]) {
 }
 
 .ville-slider {
-  accent-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  accent-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
   height: 1.5rem;
 }
 
 progress.ville-progressbar {
-  accent-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  accent-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
   height: 0.625rem;
   border-radius: 9999px;
   overflow: hidden;
@@ -360,7 +447,7 @@ meter.ville-meter {
 }
 
 .ville-datechooser-day[data-selected="true"] {
-  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6))) !important;
+  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133)))) !important;
   color: var(--primary-foreground, var(--text-on-accent, var(--mantine-color-white, #ffffff))) !important;
 }
 
@@ -384,7 +471,7 @@ meter.ville-meter {
 }
 
 .ville-tabview-button[data-active="true"] {
-  border-bottom: 2px solid var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  border-bottom: 2px solid var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
   font-weight: 600;
 }
 
@@ -399,38 +486,196 @@ meter.ville-meter {
   background-color: var(--card, var(--background-secondary, var(--mantine-color-body, transparent)));
 }
 
+.ville-toolbar [role="separator"][aria-orientation="vertical"] {
+  width: 1px;
+  height: 1.25rem;
+  min-height: 1.25rem;
+  margin-inline: 0.25rem;
+  background-color: var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.3))));
+  border: 0;
+  align-self: center;
+  flex: 0 0 1px;
+}
+
 .ville-splitpane {
+  display: flex;
+  width: 100%;
+  min-height: 7.5rem;
   border-radius: var(--radius, var(--radius-s, var(--mantine-radius-sm, 0.375rem)));
-  border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
+  border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25))));
+  background-color: var(--surface, var(--card, var(--background-secondary, var(--mantine-color-body, transparent))));
   overflow: hidden;
 }
 
 .ville-splitpane-splitter {
-  background-color: var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: stretch;
+  background-color: color-mix(in srgb, var(--border, var(--background-modifier-border, var(--mantine-color-default-border, #888888))) 45%, transparent);
   transition: background-color 120ms ease;
+  user-select: none;
+  touch-action: none;
 }
 
 .ville-splitpane-splitter.horizontal,
 .ville-splitpane-splitter[aria-orientation="vertical"] {
-  width: 6px;
+  width: 10px;
   cursor: col-resize;
+  border-inline: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25))));
 }
 
 .ville-splitpane-splitter.vertical,
 .ville-splitpane-splitter[aria-orientation="horizontal"] {
-  height: 6px;
+  height: 10px;
   cursor: row-resize;
+  border-block: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25))));
+}
+
+.ville-splitpane-splitter > div,
+.ville-splitpane-knob {
+  border-radius: 9999px;
+  background-color: var(--muted, var(--text-muted, var(--mantine-color-dimmed, #888888)));
+  pointer-events: none;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.ville-splitpane-splitter.horizontal > div,
+.ville-splitpane-splitter[aria-orientation="vertical"] > div,
+.ville-splitpane-splitter.horizontal .ville-splitpane-knob {
+  width: 3px;
+  height: 28px;
+}
+
+.ville-splitpane-splitter.vertical > div,
+.ville-splitpane-splitter[aria-orientation="horizontal"] > div,
+.ville-splitpane-splitter.vertical .ville-splitpane-knob {
+  width: 28px;
+  height: 3px;
 }
 
 .ville-splitpane-splitter:hover,
 .ville-splitpane-splitter[data-active="true"] {
-  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  background-color: var(--villeui-color-light, #40c05726);
+}
+
+.ville-splitpane-splitter:hover > div,
+.ville-splitpane-splitter[data-active="true"] > div,
+.ville-splitpane-splitter:hover .ville-splitpane-knob,
+.ville-splitpane-splitter[data-active="true"] .ville-splitpane-knob {
+  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
+}
+
+/* Collapse hidden="until-found" inactive tab panels so their content-visibility:hidden
+   principal box in CSS Grid (Grow layout) never covers or intercepts clicks on active tabs */
+[hidden="until-found"] {
+  pointer-events: none !important;
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
 }
 
 /* --- 7. Pure Semantic HTML5 Controls (`NativeSelect`, `SimpleList`, `SimpleTable`) --- */
+/* Tier 1 Baseline Fallback (Firefox & non-base-select engines):
+   Uses `appearance: none` with an inset SVG chevron on the trigger button while
+   delegating the popup menu, keyboard navigation, and AOM/ARIA semantics to the native OS picker. */
 select.ville-nativeselect {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  display: block;
+  width: 100%;
   min-width: 11rem;
   cursor: pointer;
+  padding-inline-end: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+}
+
+/* Tier 2 Progressive Enhancement (`@supports (appearance: base-select)` — Chromium 135+, Safari 27+):
+   Opts both the `<select>` trigger and its top-layer `::picker(select)` popover into W3C
+   customizable `<select>` styling while preserving 100% of the browser's built-in ARIA roles,
+   screen-reader announcements, type-ahead, and keyboard navigation (`STRAT-CORE-06`). */
+@supports (appearance: base-select) {
+  select.ville-nativeselect,
+  select.ville-nativeselect::picker(select) {
+    appearance: base-select;
+  }
+
+  select.ville-nativeselect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-end: 0.75rem !important;
+    background-image: none;
+  }
+
+  /* Native `::picker-icon` pseudo-element is automatically excluded from the AOM accessibility tree */
+  select.ville-nativeselect::picker-icon {
+    color: var(--muted, var(--text-muted, var(--mantine-color-dimmed, #888888)));
+    transition: transform 150ms ease;
+  }
+
+  select.ville-nativeselect:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  select.ville-nativeselect::picker(select) {
+    box-sizing: border-box;
+    margin-block-start: 4px;
+    padding: 0.35rem;
+    border-radius: var(--container-radius, var(--radius, var(--radius-m, var(--mantine-radius-md, 0.5rem))));
+    border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25))));
+    background-color: var(--overlay, var(--popover, var(--background-primary, var(--mantine-color-body, #1e1e1e))));
+    color: var(--overlay-foreground, var(--popover-foreground, var(--text-normal, var(--mantine-color-text, inherit))));
+    box-shadow: var(--overlay-shadow, 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.12));
+  }
+
+  select.ville-nativeselect optgroup {
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--muted, var(--text-muted, var(--mantine-color-dimmed, #888888)));
+    padding: 0.35rem 0.5rem 0.15rem;
+  }
+
+  select.ville-nativeselect option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.625rem;
+    border-radius: calc(var(--radius, var(--radius-s, var(--mantine-radius-sm, 0.375rem))) - 1px);
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--overlay-foreground, var(--popover-foreground, var(--text-normal, var(--mantine-color-text, inherit))));
+    cursor: pointer;
+    transition: background-color 100ms ease, color 100ms ease;
+  }
+
+  select.ville-nativeselect option:hover,
+  select.ville-nativeselect option:focus-visible {
+    background-color: var(--default, var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.14)))));
+    outline: none;
+  }
+
+  select.ville-nativeselect option:checked {
+    background-color: var(--villeui-color-light, #40c05726);
+    color: var(--villeui-color-light-color, var(--villeui-color-3, inherit));
+    font-weight: 600;
+  }
+
+  select.ville-nativeselect option::checkmark {
+    color: var(--villeui-color-filled, #30a133);
+    font-weight: 700;
+  }
 }
 
 ul.ville-simplelist,
@@ -500,7 +745,7 @@ ol.ville-simplelist[data-with-border="true"] {
 }
 
 .ville-simplelist-item[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, rgba(34, 139, 230, 0.14))));
+  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
   font-weight: 600;
 }
 
@@ -553,7 +798,7 @@ table.ville-simpletable[data-with-table-border="true"] {
 }
 
 .ville-simpletable-tbody > .ville-simpletable-tr[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, rgba(34, 139, 230, 0.14))));
+  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
   font-weight: 600;
 }
 
@@ -586,7 +831,7 @@ table.ville-simpletable[data-with-table-border="true"] {
 }
 
 .ville-table-col-resizer:hover {
-  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  background-color: var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
 }
 
 .ville-table-inline-editor {
@@ -595,7 +840,7 @@ table.ville-simpletable[data-with-table-border="true"] {
   font: inherit;
   padding: 2px 6px;
   border-radius: 3px;
-  border: 1px solid var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, #228be6)));
+  border: 1px solid var(--primary, var(--interactive-accent, var(--mantine-primary-color-filled, var(--villeui-color-filled, #30a133))));
   background-color: var(--background, var(--background-primary, var(--mantine-color-body, #ffffff)));
   color: inherit;
   outline: none;
@@ -652,7 +897,7 @@ ul.ville-tree[data-with-lines="true"] ul.ville-tree-subtree {
 }
 
 .ville-tree-label[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, rgba(34, 139, 230, 0.14))));
+  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
   color: var(--accent-foreground, var(--text-normal, var(--mantine-primary-color-light-color, inherit)));
   font-weight: 600;
 }
@@ -678,29 +923,30 @@ ul.ville-tree[data-with-lines="true"] ul.ville-tree-subtree {
   display: none;
 }
 
-/* Accessible Entry/Exit Transitions (`@starting-style` + `prefers-reduced-motion`) */
+/* Accessible Entry/Exit Transitions (`@starting-style` + `prefers-reduced-motion`)
+   Pure opacity fade (zero transform translation/scaling) so dialogs stay completely
+   stationary while opening and closing. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion="true"]) dialog.ville-modal {
+  html:not([data-reduce-motion="true"]) dialog.ville-modal,
+  html:not([data-reduce-motion="true"]) dialog.ville-window {
     opacity: 0;
-    transform: translateY(4px) scale(0.98);
     transition:
-      opacity 150ms ease,
-      transform 150ms ease,
-      display 150ms allow-discrete,
-      overlay 150ms allow-discrete;
+      opacity 120ms ease,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
   }
 
-  html:not([data-reduce-motion="true"]) dialog.ville-modal[open] {
+  html:not([data-reduce-motion="true"]) dialog.ville-modal[open],
+  html:not([data-reduce-motion="true"]) dialog.ville-window[open] {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 
   html:not([data-reduce-motion="true"]) dialog.ville-modal::backdrop {
     opacity: 0;
     transition:
-      opacity 150ms ease,
-      display 150ms allow-discrete,
-      overlay 150ms allow-discrete;
+      opacity 120ms ease,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
   }
 
   html:not([data-reduce-motion="true"]) dialog.ville-modal[open]::backdrop {
@@ -708,9 +954,9 @@ ul.ville-tree[data-with-lines="true"] ul.ville-tree-subtree {
   }
 
   @starting-style {
-    html:not([data-reduce-motion="true"]) dialog.ville-modal[open] {
+    html:not([data-reduce-motion="true"]) dialog.ville-modal[open],
+    html:not([data-reduce-motion="true"]) dialog.ville-window[open] {
       opacity: 0;
-      transform: translateY(4px) scale(0.98);
     }
 
     html:not([data-reduce-motion="true"]) dialog.ville-modal[open]::backdrop {

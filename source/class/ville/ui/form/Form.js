@@ -96,6 +96,35 @@ qx.Class.define("ville.ui.form.Form", {
         item.setName(name);
       }
 
+      if (typeof item.setDomId === "function" && !item.getDomId?.()) {
+        const safeId = String(name || "field")
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "-");
+        item.setDomId(`ville-field-${safeId}-${item.toHashCode()}`);
+      }
+
+      if (
+        typeof item.setAutoComplete === "function" &&
+        !item.getAutoComplete?.()
+      ) {
+        const lowerName = String(name || "").toLowerCase();
+        const complexity =
+          options && options.complexity
+            ? String(options.complexity).toLowerCase()
+            : "";
+        if (lowerName.includes("email") || complexity === "email") {
+          item.setAutoComplete("email");
+        } else if (lowerName.includes("password") || complexity === "password") {
+          item.setAutoComplete("current-password");
+        } else if (lowerName === "username" || lowerName === "user") {
+          item.setAutoComplete("username");
+        } else if (lowerName === "name" || lowerName === "fullname") {
+          item.setAutoComplete("name");
+        } else {
+          item.setAutoComplete("off");
+        }
+      }
+
       if (validator != null) {
         this.__validators[name] = {
           validator,

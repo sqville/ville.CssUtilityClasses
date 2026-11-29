@@ -1,14 +1,41 @@
 /**
- * Ville UI — Layer 1 Browser Mechanics: Scoped CSS Custom Properties (`STRAT-CSS-03`)
+ * Ville UI — Layer 1 Browser Mechanics: Scoped CSS Custom Properties & Official Brand Palette (`STRAT-CSS-03`)
  *
- * Uses the W3C CSS Properties and Values API (`@property`) with `inherits: false`
- * on container-scoped layout and component tokens so nested layout containers
- * (`HGroup` inside `VStack`, `HBox` inside `Grid`, `Button` inside `FieldSet`)
- * never bleed parent spacing, alignment, or radius tokens into child widgets.
+ * 1. Defines the canonical Ville UI 10-stop green palette (`--villeui-color-0` .. `--villeui-color-9`)
+ *    and light/dark semantic brand tokens (`--villeui-color-filled`, `--villeui-color-light`,
+ *    `--villeui-color-outline`, `--villeui-color-text`) shared across all 4 themes
+ *    (`ville`, `mantine`, `obsidian`, `shadcn`).
+ * 2. Uses the W3C CSS Properties and Values API (`@property`) with `inherits: false`
+ *    on container-scoped layout and component tokens so nested layout containers
+ *    (`HGroup` inside `VStack`, `HBox` inside `Grid`, `Button` inside `FieldSet`)
+ *    never bleed parent spacing, alignment, or radius tokens into child widgets.
  */
 
-/* --- 1. Baseline Fallback Spacing & Radius Tokens (Shared Across All 3 Vendors) --- */
-:root {
+/* --- 1. Official Ville UI Brand Color Scale & Baseline Spacing/Radius Tokens --- */
+:root,
+:host {
+  /* Ville UI Official 10-Stop Green Scale */
+  --villeui-color-0: #effbef;
+  --villeui-color-1: #ddf4de;
+  --villeui-color-2: #b5eab7;
+  --villeui-color-3: #8bdf8e;
+  --villeui-color-4: #69d66c;
+  --villeui-color-5: #54d056;
+  --villeui-color-6: #48cd4a;
+  --villeui-color-7: #3ab53c;
+  --villeui-color-8: #30a133;
+  --villeui-color-9: #25962b;
+
+  /* Light Mode Semantic Brand Tokens (Default) */
+  --villeui-color-text: var(--villeui-color-filled);
+  --villeui-color-filled: var(--villeui-color-6);
+  --villeui-color-filled-hover: var(--villeui-color-7);
+  --villeui-color-light: #40c0571a;
+  --villeui-color-light-hover: #40c0571f;
+  --villeui-color-light-color: var(--villeui-color-6);
+  --villeui-color-outline: var(--villeui-color-6);
+  --villeui-color-outline-hover: #40bf570d;
+
   --ville-spacing-xs: var(--mantine-spacing-xs, 0.5rem);
   --ville-spacing-sm: var(--mantine-spacing-sm, 0.75rem);
   --ville-spacing-md: var(--mantine-spacing-md, 1rem);
@@ -20,6 +47,40 @@
   --ville-radius-md: var(--mantine-radius-md, 0.5rem);
   --ville-radius-lg: var(--mantine-radius-lg, 1rem);
   --ville-radius-xl: var(--mantine-radius-xl, 2rem);
+}
+
+:root[data-mantine-color-scheme="dark"],
+:host([data-mantine-color-scheme="dark"]),
+html.dark,
+html[data-theme="dark"],
+.dark,
+.theme-dark {
+  --mantine-color-anchor: var(--villeui-color-4);
+  --villeui-color-text: var(--villeui-color-4);
+  --villeui-color-filled: var(--villeui-color-8);
+  --villeui-color-filled-hover: var(--villeui-color-9);
+  --villeui-color-light: #40c05726;
+  --villeui-color-light-hover: #40c05733;
+  --villeui-color-light-color: var(--villeui-color-3);
+  --villeui-color-outline: var(--villeui-color-4);
+  --villeui-color-outline-hover: #69db7c0d;
+}
+
+:root[data-mantine-color-scheme="light"],
+:host([data-mantine-color-scheme="light"]),
+html.light,
+html[data-theme="light"],
+.light,
+.theme-light {
+  --mantine-color-anchor: var(--villeui-color-6);
+  --villeui-color-text: var(--villeui-color-filled);
+  --villeui-color-filled: var(--villeui-color-6);
+  --villeui-color-filled-hover: var(--villeui-color-7);
+  --villeui-color-light: #40c0571a;
+  --villeui-color-light-hover: #40c0571f;
+  --villeui-color-light-color: var(--villeui-color-6);
+  --villeui-color-outline: var(--villeui-color-6);
+  --villeui-color-outline-hover: #40bf570d;
 }
 
 /* --- 2. Non-Inheriting Container Layout Properties (`inherits: false`) --- */

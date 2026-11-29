@@ -6,7 +6,7 @@
  *  - Participates natively in `<form>` `FormData` extraction and HTML5 Constraint Validation.
  *  - Accepts strings (`["Web", "PWA"]`), option objects (`[{ label, value, disabled, group }]`),
  *    or explicit `<optgroup>` definitions (`[{ group: "Targets", items: [...] }]`).
- *  - Uses the active vendor theme's input/select styling (`mantine`, `obsidian`, `shadcn`).
+ *  - Uses the active vendor theme's input/select styling (`ville`, `mantine`, `obsidian`, `shadcn`).
  */
 qx.Class.define("ville.ui.form.NativeSelect", {
   extend: ville.ui.core.Widget,
@@ -94,6 +94,14 @@ qx.Class.define("ville.ui.form.NativeSelect", {
       nullable: true,
       init: null,
       apply: "_applyName"
+    },
+
+    /** Native HTML `autocomplete` attribute (e.g., `"off"`, `"country"`). */
+    autoComplete: {
+      check: "String",
+      nullable: true,
+      init: null,
+      apply: "_applyAutoComplete"
     },
 
     /** Optional placeholder prompt rendered as a disabled `<option value="">` at index 0. */
@@ -184,9 +192,20 @@ qx.Class.define("ville.ui.form.NativeSelect", {
      */
     _renderOptionsHtml() {
       const list = this.__items || [];
-      const currentVal = this.getValue();
+      let currentVal = this.getValue();
       const placeholder = this.getPlaceholder();
       const parts = [];
+
+      // If no initial value was set and no placeholder exists, adopt the first enabled option
+      if (currentVal === null && !placeholder && list.length > 0) {
+        const firstOpt = Array.isArray(list[0].items) ? list[0].items[0] : list[0];
+        if (firstOpt && firstOpt.value !== undefined) {
+          currentVal = String(firstOpt.value);
+          this.__syncingDom = true;
+          this.setValue(currentVal);
+          this.__syncingDom = false;
+        }
+      }
 
       const escape = (str) =>
         String(str ?? "")
@@ -242,17 +261,33 @@ qx.Class.define("ville.ui.form.NativeSelect", {
       }
 
       this.getContentElement().setAttribute("html", parts.join(""));
-      ville.ui.core.Widget.scheduleFlush();
-
-      // If no initial value was set and no placeholder exists, adopt the first enabled option
-      if (currentVal === null && !placeholder && list.length > 0) {
-        const firstOpt = Array.isArray(list[0].items) ? list[0].items[0] : list[0];
-        if (firstOpt && firstOpt.value !== undefined) {
-          this.__syncingDom = true;
-          this.setValue(firstOpt.value);
-          this.__syncingDom = false;
-        }
+      const domEl = /** @type {HTMLSelectElement|null} */ (
+        this.getContentElement().getDomElement()
+      );
+      if (domEl && currentVal !== null && currentVal !== undefined) {
+        domEl.value = String(currentVal);
       }
+      ville.ui.core.Widget.scheduleFlush();
+    },
+
+    /**
+     * Runs native HTML5 Constraint Validation (`HTMLSelectElement.checkValidity()`).
+     *
+     * @returns {boolean}
+     */
+    checkValidity() {
+      const domEl = /** @type {HTMLSelectElement|null} */ (
+        this.getContentElement().getDomElement()
+      );
+      if (domEl && typeof domEl.checkValidity === "function") {
+        const valid = domEl.checkValidity();
+        this.setValid(valid);
+        if (!valid && domEl.validationMessage) {
+          this.setInvalidMessage(domEl.validationMessage);
+        }
+        return valid;
+      }
+      return this.getValid();
     },
 
     _onNativeChange() {
@@ -284,6 +319,10 @@ qx.Class.define("ville.ui.form.NativeSelect", {
 
     _applyName(value) {
       this._setAttribute("name", value || null);
+    },
+
+    _applyAutoComplete(value) {
+      this._setAttribute("autocomplete", value || null);
     },
 
     _applyPlaceholder() {

@@ -1,15 +1,24 @@
 .m_ba2e839b {
-  --toggle-size-xs: calc(1.375rem * var(--mantine-scale));
-  --toggle-size-sm: calc(1.625rem * var(--mantine-scale));
-  --toggle-size-md: calc(1.875rem * var(--mantine-scale));
-  --toggle-size-lg: calc(2.25rem * var(--mantine-scale));
-  --toggle-size-xl: calc(2.625rem * var(--mantine-scale));
+  --toggle-size-xs: calc(1.875rem * var(--mantine-scale));
+  --toggle-size-sm: calc(2.25rem * var(--mantine-scale));
+  --toggle-size-md: calc(2.625rem * var(--mantine-scale));
+  --toggle-size-lg: calc(3.125rem * var(--mantine-scale));
+  --toggle-size-xl: calc(3.75rem * var(--mantine-scale));
 
-  --toggle-size: var(--toggle-size-md);
+  --toggle-padding-x-xs: calc(0.75rem * var(--mantine-scale));
+  --toggle-padding-x-sm: calc(0.875rem * var(--mantine-scale));
+  --toggle-padding-x-md: calc(1.125rem * var(--mantine-scale));
+  --toggle-padding-x-lg: calc(1.375rem * var(--mantine-scale));
+  --toggle-padding-x-xl: calc(1.625rem * var(--mantine-scale));
 
-  display: flex;
+  --toggle-size: var(--toggle-size-sm);
+  --toggle-padding-x: var(--toggle-padding-x-sm);
+
+  display: inline-flex;
   justify-content: center;
   align-items: center;
+  gap: var(--mantine-spacing-xs);
+  white-space: nowrap;
   border: calc(0.0625rem * var(--mantine-scale)) solid;
   border-radius: var(--toggle-radius, var(--mantine-radius-default));
   cursor: pointer;
@@ -17,17 +26,48 @@
   text-decoration: none;
   line-height: 1;
   user-select: none;
-  font-size: var(--mantine-font-size-xs);
+  font-size: var(--toggle-fz, var(--mantine-font-size-sm));
   width: var(--toggle-size);
   min-width: var(--toggle-size);
   height: var(--toggle-size);
-  padding: calc(var(--toggle-size) / 5);
+  padding: 0;
   font-weight: var(--mantine-font-weight-medium);
+  vertical-align: middle;
 }
 
   .m_ba2e839b:where([data-auto-width]) {
     width: auto;
-    padding: 0 calc(var(--toggle-size) / 4);
+    padding-inline: var(--toggle-padding-x);
+  }
+
+  .m_ba2e839b:where([data-size='xs']) {
+    --toggle-size: var(--toggle-size-xs);
+    --toggle-padding-x: var(--toggle-padding-x-xs);
+    --toggle-fz: var(--mantine-font-size-xs);
+  }
+
+  .m_ba2e839b:where([data-size='sm']) {
+    --toggle-size: var(--toggle-size-sm);
+    --toggle-padding-x: var(--toggle-padding-x-sm);
+    --toggle-fz: var(--mantine-font-size-sm);
+  }
+
+  .m_ba2e839b:where([data-size='md']) {
+    --toggle-size: var(--toggle-size-md);
+    --toggle-padding-x: var(--toggle-padding-x-md);
+    --toggle-fz: var(--mantine-font-size-md);
+  }
+
+  .m_ba2e839b:where([data-size='lg']) {
+    --toggle-size: var(--toggle-size-lg);
+    --toggle-padding-x: var(--toggle-padding-x-lg);
+    --toggle-fz: var(--mantine-font-size-lg);
+  }
+
+  .m_ba2e839b:where([data-size='xl']) {
+    --toggle-size: var(--toggle-size-xl);
+    --toggle-padding-x: var(--toggle-padding-x-xl);
+    --toggle-fz: var(--mantine-font-size-xl);
   }
 
   :where([data-mantine-color-scheme='light']) .m_ba2e839b {

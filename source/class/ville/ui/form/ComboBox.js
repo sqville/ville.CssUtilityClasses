@@ -5,6 +5,8 @@
  * single standards-first widget combining:
  *  - Editable `<input type="text" role="combobox" aria-autocomplete="list">` (`textfield` child control)
  *    + dropdown toggle chevron (`button` child control).
+ *  - Configurable `buttonPosition` (`"inside-end"` default, `"inside-start"`, `"inline-end"`, `"inline-start"`)
+ *    so the dropdown button sits cleanly inline inside the input field by default or adjacent on either side.
  *  - Top-Layer Popover dropdown (`ville.ui.overlay.Popup`, `popover="manual"`, `role="listbox"`)
  *    anchored via CSS Anchor Positioning (`MPlacement`) that live-filters `<template>`-cloned
  *    `MDataView` option rows without stealing focus from the text input.
@@ -39,6 +41,8 @@ qx.Class.define("ville.ui.form.ComboBox", {
     this._createChildControl("textfield");
     this._createChildControl("button");
     this._createChildControl("popup");
+
+    this.initButtonPosition();
 
     if (Array.isArray(items) || items instanceof ville.data.Array) {
       this.setItems(items);
@@ -83,6 +87,21 @@ qx.Class.define("ville.ui.form.ComboBox", {
       themeable: true,
       apply: "_applyRadius",
       event: "changeRadius"
+    },
+
+    /**
+     * Placement of the dropdown toggle button relative to the text input:
+     * - `"inside-end"` (default): Overlaid inside the inline-end (right) edge of the input.
+     * - `"inside-start"`: Overlaid inside the inline-start (left) edge of the input.
+     * - `"inline-end"`: Placed inline immediately to the right of the input.
+     * - `"inline-start"`: Placed inline immediately to the left of the input.
+     */
+    buttonPosition: {
+      init: "inside-end",
+      check: ["inside-end", "inside-start", "inline-end", "inline-start"],
+      themeable: true,
+      apply: "_applyButtonPosition",
+      event: "changeButtonPosition"
     },
 
     /** Current text value of the combobox. */
@@ -405,6 +424,11 @@ qx.Class.define("ville.ui.form.ComboBox", {
       }
     },
 
+    _applyButtonPosition(value, old) {
+      this._syncModifierState("buttonPosition", value, old);
+      this.setAttribute("data-button-position", value || "inside-end");
+    },
+
     _applyValue(value) {
       const str = value !== null && value !== undefined ? String(value) : "";
       this.__selectedItem = this.findItem(str);
@@ -438,6 +462,7 @@ qx.Class.define("ville.ui.form.ComboBox", {
 
     _applyOpened(value) {
       value ? this.addState("opened") : this.removeState("opened");
+      this.setAttribute("data-opened", value ? "true" : null);
       const tf = this.getChildControl("textfield", true);
       if (tf) {
         tf.getContentElement().setAttribute(

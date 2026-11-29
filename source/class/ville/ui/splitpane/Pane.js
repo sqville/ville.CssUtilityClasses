@@ -173,19 +173,14 @@ qx.Class.define("ville.ui.splitpane.Pane", {
         minFirst,
         Math.min(totalSize - minSecond, pointerOffset)
       );
-      const ratioFirst = clampedFirst / totalSize;
+      const ratioFirst = Math.max(0.01, clampedFirst / totalSize);
       const ratioSecond = Math.max(0.01, 1 - ratioFirst);
 
-      firstWidget.setStyles({
-        flexGrow: String(Number(ratioFirst.toFixed(4))),
-        flexShrink: "1",
-        flexBasis: "0px"
-      });
-      secondWidget.setStyles({
-        flexGrow: String(Number(ratioSecond.toFixed(4))),
-        flexShrink: "1",
-        flexBasis: "0px"
-      });
+      this.__flexValues[0] = Number(ratioFirst.toFixed(4));
+      this.__flexValues[1] = Number(ratioSecond.toFixed(4));
+
+      this._applyFlexStyle(firstWidget, this.__flexValues[0]);
+      this._applyFlexStyle(secondWidget, this.__flexValues[1]);
     },
 
     _applyOrientation(value, old) {
@@ -208,13 +203,19 @@ qx.Class.define("ville.ui.splitpane.Pane", {
         alignItems: "stretch"
       });
 
+      splitter.setAllowGrowX(!isHorizontal);
+      splitter.setAllowGrowY(isHorizontal);
       splitter.setAttribute(
         "aria-orientation",
         isHorizontal ? "vertical" : "horizontal"
       );
       splitter.setStyles({
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         cursor: isHorizontal ? "col-resize" : "row-resize",
-        flex: "0 0 auto"
+        flex: "0 0 auto",
+        alignSelf: "stretch"
       });
 
       this.addState(value);
@@ -234,14 +235,14 @@ qx.Class.define("ville.ui.splitpane.Pane", {
 
       const first = this.__children[0];
       const flex0 = this.__flexValues[0] != null ? this.__flexValues[0] : 1;
-      this._add(first, { flex: flex0 });
+      this._add(first);
       this._applyFlexStyle(first, flex0);
 
       if (this.__children.length > 1) {
         this._add(splitter);
         const second = this.__children[1];
         const flex1 = this.__flexValues[1] != null ? this.__flexValues[1] : 1;
-        this._add(second, { flex: flex1 });
+        this._add(second);
         this._applyFlexStyle(second, flex1);
       }
     },
@@ -249,15 +250,11 @@ qx.Class.define("ville.ui.splitpane.Pane", {
     _applyFlexStyle(widget, flex) {
       if (flex === 0) {
         widget.setStyles({
-          flexGrow: "0",
-          flexShrink: "0",
-          flexBasis: "auto"
+          flex: "0 0 auto"
         });
       } else {
         widget.setStyles({
-          flexGrow: String(flex),
-          flexShrink: "1",
-          flexBasis: "0px",
+          flex: `${flex} 1 0px`,
           minWidth: "0",
           minHeight: "0"
         });

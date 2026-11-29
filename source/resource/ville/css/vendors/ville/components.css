@@ -292,13 +292,13 @@ body {
  * ========================================================================== */
 
 .ville-input {
-  display: flex;
+  display: block;
   height: var(--input-height, 2.25rem);
   width: 100%;
   border-radius: var(--input-radius, var(--field-radius));
   border: 1px solid color-mix(in oklab, var(--field-border) 55%, transparent);
   background-color: var(--field-background);
-  padding: 0.5rem 0.75rem;
+  padding: 0.375rem 0.75rem;
   font-family: var(--ville-font-sans);
   font-size: var(--input-fz, 0.875rem);
   color: var(--field-foreground);
@@ -308,6 +308,12 @@ body {
     background-color 150ms var(--ease-smooth),
     border-color 150ms var(--ease-smooth),
     box-shadow 150ms var(--ease-smooth);
+}
+
+select.ville-input option,
+select.ville-input optgroup {
+  background-color: var(--overlay);
+  color: var(--overlay-foreground);
 }
 
 .ville-input::placeholder {

@@ -108,7 +108,7 @@ button.mod-full-width {
   width: 100%;
 }
 
-/* --- 2. Semantic <input>, <textarea>, <label> & <fieldset> --- */
+/* --- 2. Semantic <input>, <select>, <textarea>, <label> & <fieldset> --- */
 input[type="text"],
 input[type="password"],
 input[type="email"],
@@ -116,6 +116,10 @@ input[type="search"],
 input[type="number"],
 input[type="url"],
 input[type="tel"],
+input[type="date"],
+select,
+select.dropdown,
+.ville-obsidian-input,
 textarea {
   font-family: inherit;
   font-size: var(--input-fz, var(--font-ui-small));
@@ -132,12 +136,15 @@ textarea {
     box-shadow var(--anim-duration-superfast) ease-in-out;
 }
 
-input:hover:not([disabled]) {
+input:hover:not([disabled]),
+select:hover:not([disabled]) {
   border-color: var(--background-modifier-border-hover);
 }
 
 input:focus,
 input:focus-visible,
+select:focus,
+select:focus-visible,
 textarea:focus {
   border-color: var(--interactive-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 25%, transparent);

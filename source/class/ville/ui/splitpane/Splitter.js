@@ -10,9 +10,15 @@ qx.Class.define("ville.ui.splitpane.Splitter", {
    * @param parentPane {ville.ui.splitpane.Pane} Owning split pane
    */
   construct(parentPane) {
-    super(new ville.ui.layout.HBox());
-    this.setAlignX("center");
-    this.setAlignY("middle");
+    const layout = new ville.ui.layout.HBox();
+    layout.setAlignX("center");
+    layout.setAlignY("middle");
+    super(layout);
+
+    this.setAllowGrowX(false);
+    this.setAllowGrowY(true);
+    this.setAllowShrinkX(false);
+    this.setAllowShrinkY(false);
     this.setAttribute("role", "separator");
     this._createChildControl("knob");
   },
@@ -30,6 +36,7 @@ qx.Class.define("ville.ui.splitpane.Splitter", {
       switch (id) {
         case "knob":
           control = new ville.ui.core.Widget();
+          control.setAnonymous(true);
           this._add(control);
           break;
       }

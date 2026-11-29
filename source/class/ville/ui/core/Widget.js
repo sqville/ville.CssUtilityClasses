@@ -1292,18 +1292,28 @@ qx.Class.define("ville.ui.core.Widget", {
         el.removeAttribute("hidden");
         el.setStyle("display", "none");
         el.setStyle("visibility", null);
+        el.setStyle("pointer-events", this.getAnonymous() ? "none" : null);
       } else if (value === "until-found") {
         el.setStyle("display", null);
         el.setStyle("visibility", null);
+        el.setStyle("pointer-events", "none");
         el.setAttribute("hidden", "until-found");
       } else if (value === "hidden") {
         el.removeAttribute("hidden");
         el.setStyle("display", null);
+        if (this.__layoutManager) {
+          this.__layoutManager._applyContainerStyles(this);
+        }
         el.setStyle("visibility", "hidden");
+        el.setStyle("pointer-events", "none");
       } else {
         el.removeAttribute("hidden");
         el.setStyle("display", null);
+        if (this.__layoutManager) {
+          this.__layoutManager._applyContainerStyles(this);
+        }
         el.setStyle("visibility", null);
+        el.setStyle("pointer-events", this.getAnonymous() ? "none" : null);
       }
       ville.ui.core.Widget.scheduleFlush();
     },

@@ -4,13 +4,32 @@
  *
  * Clean-room MIT token sheet implementing Obsidian's publicly documented
  * theme/plugin CSS custom property contract (`--background-primary`, `--text-normal`,
- * `--interactive-accent`, `--radius-*`, `--size-*`) so Ville UI apps can run
- * standalone on the web or embed inside an Obsidian plugin view with zero
- * redistribution of proprietary desktop stylesheets.
+ * `--interactive-accent`, `--radius-*`, `--size-*`) using Ville UI's official
+ * 10-stop green palette (`--villeui-color-0` .. `--villeui-color-9`).
  */
 
 :root,
 .theme-light {
+  --villeui-color-0: #effbef;
+  --villeui-color-1: #ddf4de;
+  --villeui-color-2: #b5eab7;
+  --villeui-color-3: #8bdf8e;
+  --villeui-color-4: #69d66c;
+  --villeui-color-5: #54d056;
+  --villeui-color-6: #48cd4a;
+  --villeui-color-7: #3ab53c;
+  --villeui-color-8: #30a133;
+  --villeui-color-9: #25962b;
+
+  --villeui-color-text: var(--villeui-color-filled);
+  --villeui-color-filled: var(--villeui-color-6);
+  --villeui-color-filled-hover: var(--villeui-color-7);
+  --villeui-color-light: #40c0571a;
+  --villeui-color-light-hover: #40c0571f;
+  --villeui-color-light-color: var(--villeui-color-6);
+  --villeui-color-outline: var(--villeui-color-6);
+  --villeui-color-outline-hover: #40bf570d;
+
   --anim-duration-superfast: 75ms;
   --anim-duration-fast: 150ms;
   --anim-duration-moderate: 280ms;
@@ -55,32 +74,32 @@
     box-shadow var(--anim-duration-superfast) ease-in-out,
     border-color var(--anim-duration-superfast) ease-in-out;
 
-  /* Light Mode Palette */
+  /* Light Mode Palette (Ville UI Official Green Accent) */
   --background-primary: #ffffff;
   --background-primary-alt: #f9f9fb;
   --background-secondary: #f4f4f7;
   --background-secondary-alt: #fbfbfd;
   --background-modifier-hover: rgba(15, 23, 42, 0.06);
-  --background-modifier-active-hover: rgba(124, 58, 237, 0.12);
+  --background-modifier-active-hover: var(--villeui-color-light);
   --background-modifier-border: #dfdfeb;
   --background-modifier-border-hover: #cfcfe0;
-  --background-modifier-border-focus: #b4b4cc;
+  --background-modifier-border-focus: var(--villeui-color-outline);
   --background-modifier-error: #e11d48;
   --background-modifier-error-hover: #be123c;
   --background-modifier-form-field: #ffffff;
 
   --interactive-normal: #ffffff;
   --interactive-hover: #f8f8fa;
-  --interactive-accent: #7c3aed;
-  --interactive-accent-hover: #6d28d9;
+  --interactive-accent: var(--villeui-color-filled);
+  --interactive-accent-hover: var(--villeui-color-filled-hover);
 
   --text-normal: #1e1e24;
   --text-muted: #5b5b66;
   --text-faint: #9494a1;
   --text-on-accent: #ffffff;
   --text-error: #e11d48;
-  --text-accent: #7c3aed;
-  --text-accent-hover: #6d28d9;
+  --text-accent: var(--villeui-color-text);
+  --text-accent-hover: var(--villeui-color-filled-hover);
 
   --input-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
   --input-shadow-hover: inset 0 0 0 1px rgba(15, 23, 42, 0.2), 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -91,31 +110,40 @@
 .theme-dark,
 html.dark,
 html[data-theme="dark"] {
+  --villeui-color-text: var(--villeui-color-4);
+  --villeui-color-filled: var(--villeui-color-8);
+  --villeui-color-filled-hover: var(--villeui-color-9);
+  --villeui-color-light: #40c05726;
+  --villeui-color-light-hover: #40c05733;
+  --villeui-color-light-color: var(--villeui-color-3);
+  --villeui-color-outline: var(--villeui-color-4);
+  --villeui-color-outline-hover: #69db7c0d;
+
   --background-primary: #1e1e22;
   --background-primary-alt: #232328;
   --background-secondary: #26262c;
   --background-secondary-alt: #19191d;
   --background-modifier-hover: rgba(255, 255, 255, 0.075);
-  --background-modifier-active-hover: rgba(139, 92, 246, 0.18);
+  --background-modifier-active-hover: var(--villeui-color-light);
   --background-modifier-border: #36363e;
   --background-modifier-border-hover: #484852;
-  --background-modifier-border-focus: #5c5c68;
+  --background-modifier-border-focus: var(--villeui-color-outline);
   --background-modifier-error: #f43f5e;
   --background-modifier-error-hover: #fb7185;
   --background-modifier-form-field: #292930;
 
   --interactive-normal: #292930;
   --interactive-hover: #32323a;
-  --interactive-accent: #8b5cf6;
-  --interactive-accent-hover: #a78bfa;
+  --interactive-accent: var(--villeui-color-filled);
+  --interactive-accent-hover: var(--villeui-color-filled-hover);
 
   --text-normal: #dcdde2;
   --text-muted: #9898a6;
   --text-faint: #666672;
   --text-on-accent: #ffffff;
   --text-error: #f43f5e;
-  --text-accent: #a78bfa;
-  --text-accent-hover: #c4b5fd;
+  --text-accent: var(--villeui-color-text);
+  --text-accent-hover: var(--villeui-color-light-color);
 
   --input-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.25);
   --input-shadow-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 1px 3px rgba(0, 0, 0, 0.35);

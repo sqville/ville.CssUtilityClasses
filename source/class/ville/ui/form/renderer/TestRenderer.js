@@ -59,9 +59,12 @@ qx.Class.define("ville.ui.form.renderer.TestRenderer", {
       itemsSection.add(fieldset);
 
       for (let i = 0; i < items.length; i++) {
-        const label = new ville.ui.form.Label(names[i]);
+        const item = items[i];
+        const itemId =
+          item && typeof item.getDomId === "function" ? item.getDomId() : null;
+        const label = new ville.ui.form.Label(names[i], itemId);
         this._labels.push(label);
-        label.add(items[i]);
+        label.add(item);
         fieldset.add(label);
       }
       this._add(itemsSection);

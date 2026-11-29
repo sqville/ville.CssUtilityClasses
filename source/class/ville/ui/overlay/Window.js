@@ -25,6 +25,11 @@ qx.Class.define("ville.ui.overlay.Window", {
       init: "window"
     },
 
+    closeOnClickOutside: {
+      refine: true,
+      init: false
+    },
+
     /**
      * Whether this window opens as a modal (`showModal()`) or modeless floating
      * window (`show()`).

@@ -330,7 +330,20 @@ qx.Theme.define("ville.cssuc.theme.obsidian.Appearance", {
     textarea: "input",
 
     /* --- Tier A1 Actions, Toggles, Navigation, Overlays & Form Controls --- */
-    actionicon: "button",
+    actionicon: {
+      include: "button",
+      style() {
+        return {
+          cssStates: {
+            "set-styles": {
+              "padding-inline": "0",
+              width: "var(--button-height, 32px)",
+              "min-width": "var(--button-height, 32px)"
+            }
+          }
+        };
+      }
+    },
     "toggle-button": {
       include: "button",
       style(states) {
@@ -416,7 +429,13 @@ qx.Theme.define("ville.cssuc.theme.obsidian.Appearance", {
     "modal/title": "typography-title",
     "modal/close-button": "actionicon",
     "modal/pane": "vstack",
-    window: "modal",
+    window: {
+      style() {
+        return {
+          cssUtilityClass: "ville-window"
+        };
+      }
+    },
     "window/header": "hgroup",
     "window/title": "typography-title",
     "window/close-button": "actionicon",
@@ -541,7 +560,7 @@ qx.Theme.define("ville.cssuc.theme.obsidian.Appearance", {
       include: "button",
       style(states) {
         return {
-          cssUtilityClass: "ville-tabview-button",
+          cssUtilityClass: "ville-obsidian-button ville-tabview-button",
           cssStates: {
             "set-classes": states.checked ? ["mod-cta"] : [],
             "set-attributes": {

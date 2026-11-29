@@ -11,7 +11,7 @@
   --ai-size-input-lg: calc(3.125rem * var(--mantine-scale));
   --ai-size-input-xl: calc(3.75rem * var(--mantine-scale));
 
-  --ai-size: var(--ai-size-md);
+  --ai-size: var(--ai-size-input-sm);
   --ai-color: var(--mantine-color-white);
 
   line-height: 1;
@@ -21,6 +21,8 @@
   position: relative;
   user-select: none;
   overflow: hidden;
+  padding: 0;
+  vertical-align: middle;
 
   width: var(--ai-size);
   height: var(--ai-size);
@@ -32,6 +34,96 @@
   border: var(--ai-bd, calc(0.0625rem * var(--mantine-scale)) solid transparent);
   cursor: pointer;
 }
+
+  /* Native Ville UI Flattened Size & Variant Token Resolution */
+  .m_8d3f4000:where([data-size='xs']) {
+    --ai-size: var(--ai-size-input-xs);
+  }
+
+  .m_8d3f4000:where([data-size='sm']) {
+    --ai-size: var(--ai-size-input-sm);
+  }
+
+  .m_8d3f4000:where([data-size='md']) {
+    --ai-size: var(--ai-size-input-md);
+  }
+
+  .m_8d3f4000:where([data-size='lg']) {
+    --ai-size: var(--ai-size-input-lg);
+  }
+
+  .m_8d3f4000:where([data-size='xl']) {
+    --ai-size: var(--ai-size-input-xl);
+  }
+
+  .m_8d3f4000:where([data-size='compact-xs']) {
+    --ai-size: var(--ai-size-xs);
+  }
+
+  .m_8d3f4000:where([data-size='compact-sm']) {
+    --ai-size: var(--ai-size-sm);
+  }
+
+  .m_8d3f4000:where([data-size='compact-md']) {
+    --ai-size: var(--ai-size-md);
+  }
+
+  .m_8d3f4000:where([data-size='compact-lg']) {
+    --ai-size: var(--ai-size-lg);
+  }
+
+  .m_8d3f4000:where([data-size='compact-xl']) {
+    --ai-size: var(--ai-size-xl);
+  }
+
+  .m_8d3f4000:where([data-variant='filled']) {
+    --ai-bg: var(--mantine-primary-color-filled);
+    --ai-hover: var(--mantine-primary-color-filled-hover);
+    --ai-color: var(--mantine-color-white);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;
+  }
+
+  .m_8d3f4000:where([data-variant='light']) {
+    --ai-bg: var(--mantine-primary-color-light);
+    --ai-hover: var(--mantine-primary-color-light-hover);
+    --ai-color: var(--mantine-primary-color-light-color);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;
+  }
+
+  .m_8d3f4000:where([data-variant='outline']) {
+    --ai-bg: transparent;
+    --ai-hover: var(--mantine-primary-color-light-hover);
+    --ai-color: var(--mantine-primary-color-filled);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-primary-color-filled);
+  }
+
+  .m_8d3f4000:where([data-variant='subtle']) {
+    --ai-bg: transparent;
+    --ai-hover: var(--mantine-primary-color-light-hover);
+    --ai-color: var(--mantine-primary-color-light-color);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;
+  }
+
+  .m_8d3f4000:where([data-variant='default']) {
+    --ai-bg: var(--mantine-color-default);
+    --ai-hover: var(--mantine-color-default-hover);
+    --ai-color: var(--mantine-color-default-color);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);
+  }
+
+  .m_8d3f4000:where([data-variant='white']) {
+    --ai-bg: var(--mantine-color-white);
+    --ai-hover: rgba(255, 255, 255, 0.9);
+    --ai-color: var(--mantine-primary-color-filled);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;
+  }
+
+  .m_8d3f4000:where([data-variant='transparent']) {
+    --ai-bg: transparent;
+    --ai-hover: transparent;
+    --ai-color: var(--mantine-primary-color-light-color);
+    --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;
+  }
 
   @media (hover: hover) {
     .m_8d3f4000:hover:where(:not([data-loading], :disabled, [data-disabled])) {

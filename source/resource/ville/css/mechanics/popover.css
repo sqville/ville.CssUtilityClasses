@@ -9,21 +9,22 @@
  *  - `ville.ui.overlay.Popup` & `MPlacement` (`.ville-popover`)
  *  - `ville.ui.overlay.ToolTip` (`.ville-tooltip`)
  *  - `ville.ui.form.SelectBox` & `ComboBox` dropdowns (`.ville-select-dropdown`)
+ *
+ * IMPORTANT: Positioning rules (`position: fixed`, `inset: auto`, `margin: 0`,
+ * `position-anchor`, `position-area`) are applied directly to the base popover
+ * classes (NOT gated behind `:popover-open`) so that during `allow-discrete`
+ * closing transitions (when `:popover-open` is immediately removed by the browser),
+ * the popover stays locked to its anchor instead of snapping to the UA `[popover]`
+ * default (`inset: 0; margin: auto;` -> center of viewport).
  */
 
-/* --- 1. Shared Popover Base Reset --- */
+/* --- 1. Shared Popover Base Reset & Persistent Anchor Positioning --- */
 .ville-menu-dropdown,
 .ville-popover,
 .ville-tooltip,
 .ville-select-dropdown {
   backface-visibility: hidden;
   box-sizing: border-box;
-}
-
-.ville-menu-dropdown:popover-open,
-.ville-popover:popover-open,
-.ville-tooltip:popover-open,
-.ville-select-dropdown:popover-open {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -34,7 +35,7 @@
 }
 
 /* --- 2. Menu Dropdown Specifics (`ville.ui.menu.Menu`) --- */
-.ville-menu-dropdown:popover-open {
+.ville-menu-dropdown {
   min-width: 12rem;
   max-height: min(80dvh, 24rem);
   overflow-y: auto;
@@ -42,7 +43,7 @@
 }
 
 /* Nested Submenu Placement: right of parent menu-button, top-aligned, 4px gap */
-.ville-menu-dropdown[data-submenu="true"]:popover-open {
+.ville-menu-dropdown[data-submenu="true"] {
   position-area: inline-end span-block-end;
   margin-block-start: 0;
   margin-inline-start: 4px;
@@ -50,8 +51,8 @@
 }
 
 /* Context Menu / Coordinate Placement: pinned to pointer coordinates */
-.ville-menu-dropdown[data-contextmenu="true"]:popover-open,
-.ville-popover[data-contextmenu="true"]:popover-open {
+.ville-menu-dropdown[data-contextmenu="true"],
+.ville-popover[data-contextmenu="true"] {
   position-anchor: none;
   position-area: none;
   left: clamp(8px, var(--menu-x, var(--ville-popover-x, 0px)), calc(100dvw - 100% - 8px));
@@ -75,76 +76,108 @@
 }
 
 /* --- 3. MPlacement Declarative Anchor Positions (`data-placement="..."`) --- */
-.ville-popover[data-placement="bottom-start"]:popover-open,
-.ville-tooltip[data-placement="bottom-start"]:popover-open,
-.ville-select-dropdown[data-placement="bottom-start"]:popover-open {
+.ville-popover[data-placement="bottom-left"],
+.ville-popover[data-placement="bottom-start"],
+.ville-tooltip[data-placement="bottom-left"],
+.ville-tooltip[data-placement="bottom-start"],
+.ville-select-dropdown[data-placement="bottom-left"],
+.ville-select-dropdown[data-placement="bottom-start"] {
   position-area: block-end span-inline-end;
 }
 
-.ville-popover[data-placement="bottom-center"]:popover-open,
-.ville-popover[data-placement="bottom"]:popover-open,
-.ville-tooltip[data-placement="bottom-center"]:popover-open,
-.ville-tooltip[data-placement="bottom"]:popover-open {
+.ville-popover[data-placement="bottom-center"],
+.ville-popover[data-placement="bottom"],
+.ville-tooltip[data-placement="bottom-center"],
+.ville-tooltip[data-placement="bottom"] {
   position-area: block-end center;
 }
 
-.ville-popover[data-placement="bottom-end"]:popover-open,
-.ville-tooltip[data-placement="bottom-end"]:popover-open,
-.ville-select-dropdown[data-placement="bottom-end"]:popover-open {
+.ville-popover[data-placement="bottom-right"],
+.ville-popover[data-placement="bottom-end"],
+.ville-tooltip[data-placement="bottom-right"],
+.ville-tooltip[data-placement="bottom-end"],
+.ville-select-dropdown[data-placement="bottom-right"],
+.ville-select-dropdown[data-placement="bottom-end"] {
   position-area: block-end span-inline-start;
 }
 
-.ville-popover[data-placement="top-start"]:popover-open,
-.ville-tooltip[data-placement="top-start"]:popover-open {
+.ville-popover[data-placement="top-left"],
+.ville-popover[data-placement="top-start"],
+.ville-tooltip[data-placement="top-left"],
+.ville-tooltip[data-placement="top-start"] {
   position-area: block-start span-inline-end;
   margin-block-start: 0;
   margin-block-end: var(--ville-popover-offset, 4px);
 }
 
-.ville-popover[data-placement="top-center"]:popover-open,
-.ville-popover[data-placement="top"]:popover-open,
-.ville-tooltip[data-placement="top-center"]:popover-open,
-.ville-tooltip[data-placement="top"]:popover-open {
+.ville-popover[data-placement="top-center"],
+.ville-popover[data-placement="top"],
+.ville-tooltip[data-placement="top-center"],
+.ville-tooltip[data-placement="top"] {
   position-area: block-start center;
   margin-block-start: 0;
   margin-block-end: var(--ville-popover-offset, 4px);
 }
 
-.ville-popover[data-placement="top-end"]:popover-open,
-.ville-tooltip[data-placement="top-end"]:popover-open {
+.ville-popover[data-placement="top-right"],
+.ville-popover[data-placement="top-end"],
+.ville-tooltip[data-placement="top-right"],
+.ville-tooltip[data-placement="top-end"] {
   position-area: block-start span-inline-start;
   margin-block-start: 0;
   margin-block-end: var(--ville-popover-offset, 4px);
 }
 
-.ville-popover[data-placement="right-start"]:popover-open,
-.ville-tooltip[data-placement="right-start"]:popover-open {
+.ville-popover[data-placement="right-top"],
+.ville-popover[data-placement="right-start"],
+.ville-tooltip[data-placement="right-top"],
+.ville-tooltip[data-placement="right-start"] {
   position-area: inline-end span-block-end;
   margin-block-start: 0;
   margin-inline-start: var(--ville-popover-offset, 4px);
 }
 
-.ville-popover[data-placement="right-center"]:popover-open,
-.ville-popover[data-placement="right"]:popover-open,
-.ville-tooltip[data-placement="right-center"]:popover-open,
-.ville-tooltip[data-placement="right"]:popover-open {
+.ville-popover[data-placement="right-center"],
+.ville-popover[data-placement="right"],
+.ville-tooltip[data-placement="right-center"],
+.ville-tooltip[data-placement="right"] {
   position-area: inline-end center;
   margin-block-start: 0;
   margin-inline-start: var(--ville-popover-offset, 4px);
 }
 
-.ville-popover[data-placement="left-start"]:popover-open,
-.ville-tooltip[data-placement="left-start"]:popover-open {
+.ville-popover[data-placement="right-bottom"],
+.ville-popover[data-placement="right-end"],
+.ville-tooltip[data-placement="right-bottom"],
+.ville-tooltip[data-placement="right-end"] {
+  position-area: inline-end span-block-start;
+  margin-block-start: 0;
+  margin-inline-start: var(--ville-popover-offset, 4px);
+}
+
+.ville-popover[data-placement="left-top"],
+.ville-popover[data-placement="left-start"],
+.ville-tooltip[data-placement="left-top"],
+.ville-tooltip[data-placement="left-start"] {
   position-area: inline-start span-block-end;
   margin-block-start: 0;
   margin-inline-end: var(--ville-popover-offset, 4px);
 }
 
-.ville-popover[data-placement="left-center"]:popover-open,
-.ville-popover[data-placement="left"]:popover-open,
-.ville-tooltip[data-placement="left-center"]:popover-open,
-.ville-tooltip[data-placement="left"]:popover-open {
+.ville-popover[data-placement="left-center"],
+.ville-popover[data-placement="left"],
+.ville-tooltip[data-placement="left-center"],
+.ville-tooltip[data-placement="left"] {
   position-area: inline-start center;
+  margin-block-start: 0;
+  margin-inline-end: var(--ville-popover-offset, 4px);
+}
+
+.ville-popover[data-placement="left-bottom"],
+.ville-popover[data-placement="left-end"],
+.ville-tooltip[data-placement="left-bottom"],
+.ville-tooltip[data-placement="left-end"] {
+  position-area: inline-start span-block-start;
   margin-block-start: 0;
   margin-inline-end: var(--ville-popover-offset, 4px);
 }
@@ -157,9 +190,9 @@
   html:not([data-reduce-motion="true"]) .ville-select-dropdown {
     opacity: 0;
     transition:
-      opacity 150ms ease,
-      display 150ms allow-discrete,
-      overlay 150ms allow-discrete;
+      opacity 120ms ease,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
   }
 
   html:not([data-reduce-motion="true"]) .ville-menu-dropdown:popover-open,

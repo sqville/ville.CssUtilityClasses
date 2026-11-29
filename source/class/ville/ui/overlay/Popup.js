@@ -17,6 +17,10 @@ qx.Class.define("ville.ui.overlay.Popup", {
     if (layout) {
       this._setLayout(layout);
     }
+    const appRoot = qx.core.Init.getApplication?.()?.getRoot?.();
+    if (appRoot) {
+      appRoot.add(this);
+    }
     const contentEl = this.getContentElement();
     contentEl.addClass("ville-popover");
     contentEl.setAttribute("popover", this.getPopoverMode());
@@ -91,7 +95,7 @@ qx.Class.define("ville.ui.overlay.Popup", {
           appRoot.add(this);
         }
       }
-      contentEl.flush();
+      ville.html.Element.flush();
       const domEl = contentEl.getDomElement();
       if (domEl && !domEl.isConnected && typeof document !== "undefined") {
         document.body.appendChild(domEl);

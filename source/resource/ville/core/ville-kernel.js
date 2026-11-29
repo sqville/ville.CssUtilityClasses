@@ -516,13 +516,22 @@
           return value;
         };
 
-        const commitChange = function (instance, newVal, oldVal, variant) {
-          if (newVal === oldVal) return newVal;
+        const commitChange = function (instance, newVal, oldVal, variant, forceApply = false) {
+          if (!forceApply && newVal === oldVal) return newVal;
           if (fullConfig.apply && typeof instance[fullConfig.apply] === "function") {
-            instance[fullConfig.apply](newVal, oldVal, propName, variant);
+            instance[fullConfig.apply](
+              newVal,
+              forceApply ? undefined : oldVal,
+              propName,
+              variant
+            );
           }
           if (fullConfig.event && typeof instance.fireDataEvent === "function") {
-            instance.fireDataEvent(fullConfig.event, newVal, oldVal);
+            instance.fireDataEvent(
+              fullConfig.event,
+              newVal,
+              forceApply ? undefined : oldVal
+            );
           }
           return newVal;
         };
@@ -532,11 +541,21 @@
         };
 
         proto[`set${up}`] = function (value) {
+          const wasInitialized =
+            this[userKey] !== undefined ||
+            this[themeKey] !== undefined ||
+            Boolean(this[useInitKey]);
           const oldVal = resolveCurrentValue(this);
           const transformed = transformValue(this, value, oldVal);
           this[userKey] = transformed;
-          this[useInitKey] = false;
-          return commitChange(this, resolveCurrentValue(this), oldVal, "set");
+          this[useInitKey] = true;
+          return commitChange(
+            this,
+            resolveCurrentValue(this),
+            oldVal,
+            "set",
+            !wasInitialized
+          );
         };
 
         proto[`reset${up}`] = function () {
@@ -546,6 +565,7 @@
         };
 
         proto[`init${up}`] = function () {
+          this[useInitKey] = true;
           const val = resolveCurrentValue(this);
           if (fullConfig.apply && typeof this[fullConfig.apply] === "function") {
             this[fullConfig.apply](val, undefined, propName, "init");

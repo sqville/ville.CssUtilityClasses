@@ -1,16 +1,15 @@
 /**
  * Ville UI — Layer 2 Signature Default Theme (`"ville.cssEngine": "ville"`)
- * Clean-Room MIT OKLCH Design Tokens & Calculated Color System (`STRAT-CSS-06`)
+ * Clean-Room MIT OKLCH Design Tokens & Official Ville UI Green Color System (`STRAT-CSS-06`)
  * Copyright (c) 2025-2026 Chris Eskew (Ville Software). Released under the MIT License.
  *
- * Matches 100% of Hero UI v3's default visual appearance using independently authored
- * Ville Software MIT CSS:
+ * Combines 100% of Hero UI v3's default visual geometry, surfaces, and elevation
+ * with Ville UI's official 10-stop green brand palette (`--villeui-color-0` .. `--villeui-color-9`):
  *  - Calm OKLCH Canvas (`oklch(0.97 0 0)` light / `oklch(0.12 0.005 286)` dark)
  *  - Multi-level surface/field/overlay hierarchy (`--background`, `--surface`, `--overlay`)
- *  - Native W3C CSS Color 5 `color-mix(in oklab, ...)` soft & hover derivations
+ *  - Official Ville UI Brand Green Accent (`--villeui-color-6` `#48cd4a` light / `--villeui-color-8` `#30a133` dark)
  *  - 100% Hero UI Shape Scale: `--radius: 0.5rem` (8px) base radius and
  *    `--field-radius: calc(var(--radius) * 1.5)` (`0.75rem` / 12px) for buttons & inputs
- *  - Hero UI Blue-Indigo Accent (`oklch(0.62 0.195 254)`), flat elevation without specular rim
  *  - System / Inter UI typography stack + tabular numeric data support
  */
 
@@ -19,18 +18,39 @@
 html[data-theme="light"] {
   color-scheme: light;
 
-  /* --- 1. Mode-Agnostic Ville Primitives --- */
+  /* --- 1. Official Ville UI 10-Stop Green Brand Scale & Light Semantic Tokens --- */
+  --villeui-color-0: #effbef;
+  --villeui-color-1: #ddf4de;
+  --villeui-color-2: #b5eab7;
+  --villeui-color-3: #8bdf8e;
+  --villeui-color-4: #69d66c;
+  --villeui-color-5: #54d056;
+  --villeui-color-6: #48cd4a;
+  --villeui-color-7: #3ab53c;
+  --villeui-color-8: #30a133;
+  --villeui-color-9: #25962b;
+
+  --villeui-color-text: var(--villeui-color-filled);
+  --villeui-color-filled: var(--villeui-color-6);
+  --villeui-color-filled-hover: var(--villeui-color-7);
+  --villeui-color-light: #40c0571a;
+  --villeui-color-light-hover: #40c0571f;
+  --villeui-color-light-color: var(--villeui-color-6);
+  --villeui-color-outline: var(--villeui-color-6);
+  --villeui-color-outline-hover: #40bf570d;
+
+  /* --- 2. Mode-Agnostic Ville Primitives --- */
   --white: oklch(1 0 0);
   --black: oklch(0 0 0);
   --ville-light-fg: oklch(0.991 0 0);
   --ville-dark-fg: oklch(0.21 0.006 286);
 
-  /* --- 2. Hero UI Default Typography Stack (Inherits System / Inter Sans) --- */
+  /* --- 3. Hero UI Default Typography Stack (Inherits System / Inter Sans) --- */
   --ville-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --ville-font-display: var(--ville-font-sans);
   --ville-font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
 
-  /* --- 3. 100% Hero UI Default Shape & Radius Scale (`--radius: 0.5rem`, `--field-radius: 0.75rem`) --- */
+  /* --- 4. 100% Hero UI Default Shape & Radius Scale (`--radius: 0.5rem`, `--field-radius: 0.75rem`) --- */
   --spacing: 0.25rem;
   --radius: 0.5rem;                              /* 8px base radius */
   --field-radius: calc(var(--radius) * 1.5);     /* 12px (0.75rem) default for buttons, inputs & selects */
@@ -59,7 +79,7 @@ html[data-theme="light"] {
   --ville-spacing-lg: 1.5rem;
   --ville-spacing-xl: 2rem;
 
-  /* --- 4. Light Mode Semantic Canvas & Multi-Level Surfaces (100% Hero UI Visual Match) --- */
+  /* --- 5. Light Mode Semantic Canvas & Multi-Level Surfaces --- */
   --background: oklch(0.97 0 0);
   --foreground: var(--ville-dark-fg);
 
@@ -74,16 +94,16 @@ html[data-theme="light"] {
   --muted: oklch(0.552 0.014 286);
   --muted-foreground: var(--muted);
 
-  /* --- 5. Neutral (`--default`) & Brand Accent (`--accent`) Roles --- */
+  /* --- 6. Neutral (`--default`) & Official Ville UI Green Accent (`--accent`) Roles --- */
   --default: oklch(0.94 0.001 286);
   --default-foreground: var(--ville-dark-fg);
 
-  --accent: oklch(0.62 0.195 254);
+  --accent: var(--villeui-color-filled);
   --accent-foreground: var(--ville-light-fg);
 
-  /* --- 6. Status Colors (`--success`, `--warning`, `--danger`) --- */
-  --success: oklch(0.733 0.194 151);
-  --success-foreground: var(--ville-dark-fg);
+  /* --- 7. Status Colors (`--success`, `--warning`, `--danger`) --- */
+  --success: var(--villeui-color-6);
+  --success-foreground: var(--ville-light-fg);
 
   --warning: oklch(0.782 0.159 72);
   --warning-foreground: var(--ville-dark-fg);
@@ -91,7 +111,7 @@ html[data-theme="light"] {
   --danger: oklch(0.653 0.233 26);
   --danger-foreground: var(--ville-light-fg);
 
-  /* --- 7. Form Field & Segment Tokens --- */
+  /* --- 8. Form Field & Segment Tokens --- */
   --field-background: var(--white);
   --field-foreground: var(--ville-dark-fg);
   --field-placeholder: var(--muted);
@@ -100,17 +120,17 @@ html[data-theme="light"] {
   --segment: var(--white);
   --segment-foreground: var(--ville-dark-fg);
 
-  /* --- 8. Borders, Separators, Focus, Scrollbars & Backdrop --- */
+  /* --- 9. Borders, Separators, Focus, Scrollbars & Backdrop --- */
   --border: oklch(0.90 0.004 286);
   --separator: oklch(0.92 0.004 286);
-  --focus: var(--accent);
-  --link: var(--foreground);
+  --focus: var(--villeui-color-outline);
+  --link: var(--villeui-color-text);
   --backdrop: rgb(0 0 0 / 0.5);
 
   --scrollbar-thumb: color-mix(in oklab, var(--foreground) 16%, transparent);
   --scrollbar-track: transparent;
 
-  /* --- 9. Hero UI Elevation Shadows (`--surface-shadow`, `--overlay-shadow`, `--field-shadow`) --- */
+  /* --- 10. Hero UI Elevation Shadows (`--surface-shadow`, `--overlay-shadow`, `--field-shadow`) --- */
   --surface-shadow:
     0 2px 4px 0 rgb(0 0 0 / 0.04),
     0 1px 2px 0 rgb(0 0 0 / 0.06),
@@ -123,20 +143,20 @@ html[data-theme="light"] {
     0 1px 2px 0 rgb(0 0 0 / 0.06),
     0 0 1px 0 rgb(0 0 0 / 0.06);
 
-  /* --- 10. Calculated Hover & Soft Variants via `color-mix(in oklab, ...)` --- */
-  --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
-  --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
-  --accent-soft-hover: color-mix(in oklab, var(--accent) 20%, transparent);
-  --accent-soft-foreground: var(--accent);
+  /* --- 11. Hover & Soft Variants Linked to Ville UI Brand Tokens --- */
+  --accent-hover: var(--villeui-color-filled-hover);
+  --accent-soft: var(--villeui-color-light);
+  --accent-soft-hover: var(--villeui-color-light-hover);
+  --accent-soft-foreground: var(--villeui-color-light-color);
 
   --default-hover: color-mix(in oklab, var(--default) 90%, var(--default-foreground) 10%);
   --surface-hover: color-mix(in oklab, var(--surface) 92%, var(--surface-foreground) 8%);
   --field-hover: color-mix(in oklab, var(--field-background) 96%, var(--field-foreground) 4%);
 
-  --success-hover: color-mix(in oklab, var(--success) 90%, var(--success-foreground) 10%);
-  --success-soft: color-mix(in oklab, var(--success) 15%, transparent);
-  --success-soft-hover: color-mix(in oklab, var(--success) 20%, transparent);
-  --success-soft-foreground: var(--success);
+  --success-hover: var(--villeui-color-7);
+  --success-soft: var(--villeui-color-light);
+  --success-soft-hover: var(--villeui-color-light-hover);
+  --success-soft-foreground: var(--villeui-color-light-color);
 
   --warning-hover: color-mix(in oklab, var(--warning) 90%, var(--warning-foreground) 10%);
   --warning-soft: color-mix(in oklab, var(--warning) 15%, transparent);
@@ -148,7 +168,7 @@ html[data-theme="light"] {
   --danger-soft-hover: color-mix(in oklab, var(--danger) 20%, transparent);
   --danger-soft-foreground: var(--danger);
 
-  /* --- 11. Cross-Theme Layer 1 Compatibility Aliases --- */
+  /* --- 12. Cross-Theme Layer 1 Compatibility Aliases --- */
   --card: var(--surface);
   --card-foreground: var(--surface-foreground);
   --popover: var(--overlay);
@@ -167,6 +187,15 @@ html[data-theme="light"] {
 html[data-theme="dark"] {
   color-scheme: dark;
 
+  --villeui-color-text: var(--villeui-color-4);
+  --villeui-color-filled: var(--villeui-color-8);
+  --villeui-color-filled-hover: var(--villeui-color-9);
+  --villeui-color-light: #40c05726;
+  --villeui-color-light-hover: #40c05733;
+  --villeui-color-light-color: var(--villeui-color-3);
+  --villeui-color-outline: var(--villeui-color-4);
+  --villeui-color-outline-hover: #69db7c0d;
+
   --background: oklch(0.12 0.005 286);
   --foreground: var(--ville-light-fg);
 
@@ -184,11 +213,15 @@ html[data-theme="dark"] {
   --default: oklch(0.274 0.006 286);
   --default-foreground: var(--ville-light-fg);
 
-  --accent: oklch(0.62 0.195 254);
+  --accent: var(--villeui-color-filled);
   --accent-foreground: var(--ville-light-fg);
+  --accent-hover: var(--villeui-color-filled-hover);
+  --accent-soft: var(--villeui-color-light);
+  --accent-soft-hover: var(--villeui-color-light-hover);
+  --accent-soft-foreground: var(--villeui-color-light-color);
 
-  --success: oklch(0.733 0.194 151);
-  --success-foreground: var(--ville-dark-fg);
+  --success: var(--villeui-color-8);
+  --success-foreground: var(--ville-light-fg);
 
   --warning: oklch(0.82 0.139 76);
   --warning-foreground: var(--ville-dark-fg);
@@ -206,8 +239,8 @@ html[data-theme="dark"] {
 
   --border: oklch(0.28 0.006 286);
   --separator: oklch(0.25 0.006 286);
-  --focus: var(--accent);
-  --link: var(--foreground);
+  --focus: var(--villeui-color-outline);
+  --link: var(--villeui-color-text);
   --backdrop: rgb(0 0 0 / 0.6);
 
   --scrollbar-thumb: color-mix(in oklab, var(--foreground) 20%, transparent);

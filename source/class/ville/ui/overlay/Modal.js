@@ -22,6 +22,11 @@ qx.Class.define("ville.ui.overlay.Modal", {
   construct(caption, icon) {
     super();
 
+    const appRoot = qx.core.Init.getApplication?.()?.getRoot?.();
+    if (appRoot) {
+      appRoot.add(this);
+    }
+
     const el = this.getContentElement();
     el.addClass("ville-modal");
 
@@ -222,7 +227,7 @@ qx.Class.define("ville.ui.overlay.Modal", {
           appRoot.add(this);
         }
       }
-      contentEl.flush();
+      ville.html.Element.flush();
       const domEl = contentEl.getDomElement();
       if (domEl && !domEl.isConnected && typeof document !== "undefined") {
         document.body.appendChild(domEl);

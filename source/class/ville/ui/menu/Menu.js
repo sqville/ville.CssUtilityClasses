@@ -312,7 +312,9 @@ qx.Class.define("ville.ui.menu.Menu", {
     },
 
     /**
-     * Property apply handler for `opener`. Links `aria-labelledby` to the opener's `id`.
+     * Property apply handler for `opener`. Links `aria-labelledby` to the opener's `id`
+     * and binds an explicit CSS Anchor Positioning `--menu-anchor` / `--ville-anchor`
+     * so the menu stays anchored to its opener throughout entry and exit transitions.
      *
      * @this {ville.ui.menu.Menu}
      * @param {ville.ui.core.AbstractButton|null} value Opener button.
@@ -332,6 +334,12 @@ qx.Class.define("ville.ui.menu.Menu", {
           openerEl.setAttribute("id", openerId);
         }
         contentEl.setAttribute("aria-labelledby", openerId);
+
+        const anchorIdent = `--ville-menu-anchor-${value.toHashCode()}`;
+        openerEl.setStyle("anchor-name", anchorIdent);
+        contentEl.setStyle("position-anchor", anchorIdent);
+        contentEl.setStyle("--ville-anchor", anchorIdent);
+        contentEl.setStyle("--menu-anchor", anchorIdent);
       } else {
         contentEl.removeAttribute("aria-labelledby");
       }

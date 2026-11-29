@@ -1142,7 +1142,6 @@ qx.Theme.define("ville.cssuc.theme.mantine.Appearance", {
             "set-styles": styles
           },
           variant: "default",
-          size: "md",
           radius: "sm",
           fullWidth: false,
           iconPosition: "left",
@@ -1280,31 +1279,26 @@ qx.Theme.define("ville.cssuc.theme.mantine.Appearance", {
 
     "toggle-button": {
       style(states) {
-        //console.log(states);
-
-        let changes = {
-          "set-attributes": {},     
-          "remove-attributes": [],  
-          "set-classes": [],        
-          "remove-classes": [],     
-          "set-styles": {},         
-          "remove-styles": []       
+        const attrs = {
+          "data-auto-width": "true",
+          "data-disabled": states.disabled ? "true" : null,
+          "data-active": states.checked ? "true" : null
         };
+        const styles = {};
 
-        // 1. Base Interaction States
-        if (states.disabled) {
-          changes["set-attributes"]["data-disabled"] = true;
-        } else {
-          changes["remove-attributes"].push("data-disabled");
-        }
-        if (states.checked) {
-          changes["set-attributes"]["data-active"] = true;
-        } else {
-          changes["remove-attributes"].push("data-active");
+        for (const stateName in states) {
+          if (stateName.startsWith("size-")) {
+            attrs["data-size"] = stateName.slice(5);
+          } else if (stateName.startsWith("radius-")) {
+            styles["--toggle-radius"] = `var(--mantine-radius-${stateName.slice(7)})`;
+          }
         }
 
         return {
-          cssStates: changes,
+          cssStates: {
+            "set-attributes": attrs,
+            "set-styles": styles
+          },
           cssUtilityClass: `mantine-focus-auto m_ba2e839b${qx.core.Environment.get("qx.debug") ? ' mantine-Toggle-root' : ''}`
         };
       }
@@ -1701,8 +1695,53 @@ qx.Theme.define("ville.cssuc.theme.mantine.Appearance", {
     "list-search-highlight": {},
 
     /* --- Tier A1 Actions, Toggles, Navigation, Overlays & Form Controls --- */
-    actionicon: "button",
-    "toggle-actionicon": "toggle-button",
+    actionicon: {
+      style(states) {
+        const attrs = {
+          "data-loading": states.loading ? "true" : null,
+          "data-disabled": states.disabled ? "true" : null
+        };
+        const classes = states.disabled ? [] : ["mantine-active"];
+        const styles = {};
+
+        let variant = "default";
+        for (const stateName in states) {
+          if (stateName.startsWith("size-")) {
+            attrs["data-size"] = stateName.slice(5);
+          } else if (stateName.startsWith("variant-")) {
+            variant = stateName.slice(8);
+          } else if (stateName.startsWith("radius-")) {
+            styles["--ai-radius"] = `var(--mantine-radius-${stateName.slice(7)})`;
+          }
+        }
+        attrs["data-variant"] = variant;
+
+        const baseClasses = qx.core.Environment.get("qx.debug")
+          ? "mantine-focus-auto m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+          : "mantine-focus-auto m_8d3f4000 m_87cf2631";
+
+        return {
+          cssUtilityClass: baseClasses,
+          cssStates: {
+            "set-attributes": attrs,
+            "set-classes": classes,
+            "set-styles": styles
+          }
+        };
+      }
+    },
+    "toggle-actionicon": {
+      include: "toggle-button",
+      style() {
+        return {
+          cssStates: {
+            "set-attributes": {
+              "data-auto-width": null
+            }
+          }
+        };
+      }
+    },
     burger: {
       style(states) {
         return {
@@ -1767,7 +1806,13 @@ qx.Theme.define("ville.cssuc.theme.mantine.Appearance", {
     "modal/title": "typography-title",
     "modal/close-button": "actionicon",
     "modal/pane": "vstack",
-    window: "modal",
+    window: {
+      style() {
+        return {
+          cssUtilityClass: "ville-window"
+        };
+      }
+    },
     "window/header": "hgroup",
     "window/title": "typography-title",
     "window/close-button": "actionicon",
@@ -1892,10 +1937,11 @@ qx.Theme.define("ville.cssuc.theme.mantine.Appearance", {
       include: "button",
       style(states) {
         return {
-          cssUtilityClass: "ville-tabview-button",
           cssStates: {
+            "set-classes": ["ville-tabview-button"],
             "set-attributes": {
-              "data-active": states.checked ? "true" : null
+              "data-active": states.checked ? "true" : null,
+              "data-variant": states.checked ? "light" : "subtle"
             }
           }
         };

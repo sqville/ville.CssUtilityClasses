@@ -1,8 +1,8 @@
 /**
  * Mode 3 / Path B Ville UI Application — Tier A1 + Stage 6 (Tier A2, MDataView, & Composite Containers)
  * + Stage 7A Pure Semantic Data Views (`NativeSelect`, `SimpleList`, `SimpleTable`)
- * + Stage 7B Advanced QxLayout-Style Data Views (`Table` + `model.Simple` + `WorkerClient`, `Tree` + `TreeFolder`/`TreeFile`, `List` + `model`, `CSS.highlights`)
  * + Hero UI-Inspired Default `"ville"` Theme + Live 4-Theme Hot-Swapper (`ville`, `mantine`, `obsidian`, `shadcn`)
+ * (Stage 7B widgets temporarily excluded while validating Stages 0–7A across all 4 themes)
  * @asset(villeuiapp/images/*)
  * @external(villeuiapp/css/bundle.min.css)
  */
@@ -39,10 +39,13 @@ qx.Class.define("villeuiapp.Application", {
       const headerBurger = new ville.ui.navigation.Burger();
 
       const villeLogo = new ville.ui.basic.Image(
-        "images/ville_logo.png",
-        "Ville Software Logo",
+        "images/villeui_logo.svg",
+        "Ville UI Official Logo (CC BY-SA 4.0)",
         28,
         28
+      );
+      villeLogo.setToolTipText(
+        "Ville UI Logo — Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
       );
 
       const headerLogoBox = new ville.ui.basic.Label(
@@ -134,7 +137,6 @@ qx.Class.define("villeuiapp.Application", {
        * 2. MAIN CONTENT AREA (`Title`, `Text`, `Button`, `Command`, `ToggleButton`,
        *    `ActionIcon`, `MenuButton`, `Menu`, `ToolTip`, `Modal`, `Window`, `Form`,
        *    + Stage 7A Pure Semantic `NativeSelect`, `SimpleList`, `SimpleTable`,
-       *    + Stage 7B Advanced `Table` (`model.Simple` + `WorkerClient`), `Tree`, `List`,
        *    + Stage 6 `SelectBox`, `ComboBox`, `Spinner`, `Slider`, `DateField`,
        *    `ColorSelector`, `ProgressBar`, `Meter`, `TabView`, `ToolBar`, `SplitPane`)
        * =================================================================== */
@@ -147,7 +149,7 @@ qx.Class.define("villeuiapp.Application", {
 
       const titleH1 = new ville.ui.typography.Title(
         1,
-        "Ville UI — Hero-Inspired Default Theme & Stage 7A/7B Sandbox"
+        "Ville UI — Default Theme & Stage 7A Sandbox"
       );
       const subtitleText = new ville.ui.typography.Text(
         `Active Theme: ${getActiveVendor()} (${metaMgr.getColorScheme()}) · 0 qx.* files · ~15 KB ville.core Kernel`
@@ -280,9 +282,9 @@ qx.Class.define("villeuiapp.Application", {
       overlayRow.add(openModalBtn);
       overlayRow.add(openWindowBtn);
 
-      /* --- Section C: Stage 7A Pure Semantic + Stage 7B Advanced Qx-Style Data Views + Stage 6 Controls --- */
+      /* --- Section C: Stage 7A Pure Semantic Data Views + Stage 6 Controls --- */
       const dividerStage6 = new ville.ui.core.Divider(
-        "Stage 7A Pure Semantic & Stage 7B Advanced Data Views (Table / Tree / List / Web Workers)"
+        "Stage 7A Pure Semantic Data Views & Stage 6 Controls"
       ).set({
         size: "sm"
       });
@@ -314,196 +316,13 @@ qx.Class.define("villeuiapp.Application", {
       tabView.setUseViewTransition(true);
       tabView.setStyles({ width: "100%", maxWidth: "48rem" });
 
-      // Tab 1: Stage 7B — Advanced QxLayout-Style `Table` (`model.Simple` + `WorkerClient`), `Tree` (`TreeFolder`/`TreeFile`), `List` (`model`), & `CSS.highlights`
-      const tabStage7B = new ville.ui.tabview.Page("Stage 7B: Qx-Style Table, Tree & Worker", "FOLDER_OPEN");
-      tabStage7B.setLayout(new ville.ui.layout.VBox(10));
-
-      const stage7BSearchRow = new ville.ui.layout.HGroup("space-between");
-      stage7BSearchRow.setGap("sm");
-
-      const searchInput7B = new ville.ui.form.TextField();
-      searchInput7B.setPlaceholder("Search Table, Tree & List (off-thread Worker + CSS.highlights)...");
-      searchInput7B.setStyles({ flex: "1 1 auto" });
-
-      // Advanced `ville.ui.table.model.Simple` + `ville.ui.table.Table`
-      const tableModel = new ville.ui.table.model.Simple();
-      tableModel.setColumns(
-        ["ID", "Module / Widget", "Stage & Role (Double-Click to Edit)", "DOM Rows"],
-        ["id", "module", "role", "domRows"]
-      );
-      tableModel.setColumnEditable(2, true);
-      tableModel.setUseWorker(true);
-
-      const initialTableRows = [
-        [101, "ville.ui.table.SimpleTable", "Stage 7A: Pure Semantic <table>", 4],
-        [102, "ville.ui.table.Table", "Stage 7B: Qx-Style Table + Tier 2 Windowing", 2500],
-        [103, "ville.ui.table.model.Simple", "Stage 7B: ITableModel + WorkerClient", 0],
-        [104, "ville.ui.tree.Tree", "Stage 7B: Semantic <ul role='tree'> + TreeFolder", 12],
-        [105, "ville.ui.list.List", "Stage 7B: MDataView + MModelSelection List", 50],
-        [106, "ville.core.WorkerClient", "Stage 7B: Off-Thread Web Worker + BroadcastChannel", 0],
-        [107, "MDataView.applyCssHighlight", "Stage 7B: W3C CSS.highlights API (0 DOM mutations)", 0]
-      ];
-      tableModel.setData(initialTableRows);
-
-      const advTable = new ville.ui.table.Table(tableModel);
-      advTable.setViewportHeight("12.5rem");
-      advTable.setColumnWidth(0, 64);
-      advTable.setColumnWidth(1, 210);
-      advTable.setColumnWidth(3, 95);
-
-      const loadVirtualBtn = new ville.ui.form.Button(
-        "Load 2,500 Rows (Tier 2 Windowed + Web Worker)",
-        "AIRPLANE"
-      );
-      loadVirtualBtn.setSize("sm");
-      tableModel.bind("busy", loadVirtualBtn, "loading");
-
-      let isLargeDatasetLoaded = false;
-      loadVirtualBtn.addListener("execute", () => {
-        if (!isLargeDatasetLoaded) {
-          const bigRows = [];
-          const modules = [
-            "ville.ui.table.Table",
-            "ville.ui.tree.Tree",
-            "ville.ui.list.List",
-            "ville.core.WorkerClient",
-            "ville.ui.core.MDataView"
-          ];
-          for (let i = 1; i <= 2500; i++) {
-            const mod = modules[i % modules.length];
-            bigRows.push([
-              1000 + i,
-              `${mod} #${i}`,
-              `Tier 2 Windowed Row ${i} (double-click to edit inline)`,
-              (i * 7) % 500
-            ]);
-          }
-          tableModel.setData(bigRows);
-          isLargeDatasetLoaded = true;
-          loadVirtualBtn.setLabel("Reset to 7 Summary Rows");
-        } else {
-          tableModel.setData(initialTableRows);
-          isLargeDatasetLoaded = false;
-          loadVirtualBtn.setLabel("Load 2,500 Rows (Tier 2 Windowed + Web Worker)");
-        }
-      });
-
-      stage7BSearchRow.add(searchInput7B);
-      stage7BSearchRow.add(loadVirtualBtn);
-
-      // Side-by-side `ville.ui.tree.Tree` (`TreeFolder` / `TreeFile`) & `ville.ui.list.List` (`ville.data.Array`)
-      const treeAndListRow = new ville.ui.layout.HGroup("space-between");
-      treeAndListRow.setGap("sm");
-      treeAndListRow.setStyles({ alignItems: "stretch", width: "100%" });
-
-      // 1. Qooxdoo-compatible `Tree` with `TreeFolder` & `TreeFile`
-      const advTree = new ville.ui.tree.Tree();
-      advTree.setStyles({ flex: "1 1 50%", maxHeight: "11rem", overflowY: "auto" });
-
-      const rootFolder = new ville.ui.tree.TreeFolder("ville (Path B Root)");
-      rootFolder.setOpen(true);
-
-      const coreFolder = new ville.ui.tree.TreeFolder("core (ES2025 Kernel + Worker)");
-      coreFolder.setOpen(true);
-      coreFolder.add(new ville.ui.tree.TreeFile("Kernel.js (~15 KB Reactive OOP)"));
-      coreFolder.add(new ville.ui.tree.TreeFile("WorkerClient.js (Web Worker + BroadcastChannel)"));
-
-      const uiFolder = new ville.ui.tree.TreeFolder("ui (Stage 7A Semantic + Stage 7B Advanced)");
-      uiFolder.setOpen(true);
-      uiFolder.add(new ville.ui.tree.TreeFile("table/SimpleTable.js & table/Table.js"));
-      uiFolder.add(new ville.ui.tree.TreeFile("tree/Tree.js, TreeFolder.js & TreeFile.js"));
-      uiFolder.add(new ville.ui.tree.TreeFile("list/SimpleList.js & list/List.js"));
-
-      rootFolder.add(coreFolder);
-      rootFolder.add(uiFolder);
-      advTree.setRoot(rootFolder);
-
-      // 2. Qooxdoo-compatible `ville.ui.list.List` bound to `ville.data.Array`
-      const advList = new ville.ui.list.List();
-      advList.setStyles({ flex: "1 1 50%", maxHeight: "11rem", overflowY: "auto" });
-      advList.setLabelPath("label");
-      advList.setIconPath("icon");
-      const observableListModel = new ville.data.Array([
-        { label: "Stage 7A: Pure Semantic Base (SimpleTable, SimpleList, NativeSelect)", value: "7a", icon: "CHECK" },
-        { label: "Stage 7B: Advanced Qx-Style Table (ITableModel + model.Simple)", value: "7b-table", icon: "FOLDER" },
-        { label: "Stage 7B: Semantic Tree (Tree + TreeFolder + TreeFile)", value: "7b-tree", icon: "FOLDER_OPEN" },
-        { label: "Stage 7B: Off-Thread WorkerClient + CSS.highlights Search", value: "7b-worker", icon: "AIRPLANE" },
-        { label: "Stage 8 Next: Node.js SSR, Hydration Islands & @villeui/cli", value: "8", icon: "FILE" }
-      ]);
-      advList.setModel(observableListModel);
-
-      const stage7BReadout = new ville.ui.typography.Text(
-        "Tip: Click column headers to sort off-thread via WorkerClient, drag column dividers to resize, double-click 'Stage & Role' cells to edit inline, or type above to highlight via CSS.highlights."
-      );
-
-      advTable.addListener("cellEdited", (e) => {
-        const d = e.getData();
-        if (d) {
-          stage7BReadout.setText(`Edited cell [row ${d.row}, col ${d.col}]: "${d.oldValue}" -> "${d.value}"`);
-        }
-      });
-
-      advTree.addListener("changeValue", (e) => {
-        const node = advTree.getSelectedNode();
-        if (node) {
-          stage7BReadout.setText(`Selected Tree Node: ${node.label} (${e.getData()})`);
-        }
-      });
-
-      advList.addListener("changeValue", (e) => {
-        const item = advList.getSelectedItem();
-        if (item) {
-          stage7BReadout.setText(`Selected List Model Item: ${item.label}`);
-        }
-      });
-
-      searchInput7B.addListener("input", (e) => {
-        const q = String(e.getData() || "");
-        advTable.setSearchQuery(q);
-        advTree.setHighlightQuery(q);
-        advList.setHighlightQuery(q);
-      });
-
-      treeAndListRow.add(advTree);
-      treeAndListRow.add(advList);
-
-      tabStage7B.add(stage7BSearchRow);
-      tabStage7B.add(advTable);
-      tabStage7B.add(treeAndListRow);
-      tabStage7B.add(stage7BReadout);
-
-      // Tab 2: Stage 7A Pure Semantic HTML5 First Cut (`NativeSelect` <select>, `SimpleList` <ul><li>, `SimpleTable` <table>)
+      // Tab 1: Stage 7A Pure Semantic HTML5 First Cut (`SimpleTable` <table>, `SimpleList` <ul><li>; `NativeSelect` <select> in Form FieldSet below)
       const tabSemantic = new ville.ui.tabview.Page("Stage 7A: Pure Semantic (Table / List / Select)", "CHECK");
       tabSemantic.setLayout(new ville.ui.layout.VBox(10));
-
-      const semanticTopRow = new ville.ui.layout.HGroup("space-between");
-      semanticTopRow.setGap("sm");
-
-      const nativeSelect = new ville.ui.form.NativeSelect([
-        {
-          group: "Ville Default & 3-Vendor CSS Triad (Pure <select>)",
-          items: [
-            { label: "Ville Default Theme (<select>)", value: "ville" },
-            { label: "Mantine Theme (<select>)", value: "mantine" },
-            { label: "Obsidian Theme (<select>)", value: "obsidian" },
-            { label: "shadcn Theme (<select>)", value: "shadcn" }
-          ]
-        }
-      ]);
-      nativeSelect.setValue(getActiveVendor());
-      nativeSelect.addListener("changeValue", (e) => {
-        const val = e.getData();
-        if (val && val !== getActiveVendor()) {
-          this.setVendorTheme(val);
-        }
-      });
 
       const semanticSelectionReadout = new ville.ui.typography.Text(
         "Click a table column header (<th>) to sort, or click any row/list item to select."
       );
-
-      semanticTopRow.add(nativeSelect);
-      semanticTopRow.add(semanticSelectionReadout);
 
       const simpleTable = new ville.ui.table.SimpleTable(
         [
@@ -515,8 +334,7 @@ qx.Class.define("villeuiapp.Application", {
         [
           { id: "table", widget: "SimpleTable", tag: "<table><thead><tbody><tr><th><td>", childWidgets: 0, tier: "Stage 7A Pure Semantic" },
           { id: "select", widget: "NativeSelect", tag: "<select><optgroup><option>", childWidgets: 0, tier: "Stage 7A Pure Semantic" },
-          { id: "list", widget: "SimpleList", tag: "<ul role='listbox'><li role='option'>", childWidgets: 0, tier: "Stage 7A Pure Semantic" },
-          { id: "advtable", widget: "Table + model.Simple", tag: "<div><table><thead><tbody> + WorkerClient", childWidgets: 3, tier: "Stage 7B Qx-Style" }
+          { id: "list", widget: "SimpleList", tag: "<ul role='listbox'><li role='option'>", childWidgets: 0, tier: "Stage 7A Pure Semantic" }
         ]
       );
       simpleTable.setStriped(true);
@@ -534,13 +352,13 @@ qx.Class.define("villeuiapp.Application", {
           label: "Stage 7A: Pure Semantic Data Views (SimpleTable, SimpleList, NativeSelect)",
           value: "step1",
           description: "Zero Qooxdoo selection managers, TableScroller, or child Widget rows",
-          badge: "Stage 7A Done"
+          badge: "Active"
         },
         {
-          label: "Stage 7B: Advanced Qx-Compatible Data Grid, Tree, List & Web Workers",
+          label: "Stage 6: Unified MDataView (SelectBox, ComboBox) & Tier A2 Controls",
           value: "step2",
-          description: "Layered on top of Stage 7A (Table + model.Simple, Tree + TreeFolder, List + model, WorkerClient, CSS.highlights)",
-          badge: "Stage 7B Done"
+          description: "Top-Layer Popover API + CSS Anchor Positioning + pre-compiled <template> rows",
+          badge: "Stage 6 Done"
         },
         {
           label: "Stage 8: Node.js SSR, Hydration Islands, Web Components & @villeui/cli",
@@ -549,7 +367,7 @@ qx.Class.define("villeuiapp.Application", {
           badge: "Next Up"
         }
       ]);
-      simpleList.setValue("step2");
+      simpleList.setValue("step1");
       simpleList.addListener("itemClick", (e) => {
         const d = e.getData();
         if (d && d.item) {
@@ -557,11 +375,11 @@ qx.Class.define("villeuiapp.Application", {
         }
       });
 
-      tabSemantic.add(semanticTopRow);
+      tabSemantic.add(semanticSelectionReadout);
       tabSemantic.add(simpleTable);
       tabSemantic.add(simpleList);
 
-      // Tab 3: Unified MDataView (`SelectBox` & `ComboBox`)
+      // Tab 2: Unified MDataView (`SelectBox` & `ComboBox`)
       const tabDataView = new ville.ui.tabview.Page("MDataView & SelectBox", "FOLDER");
       tabDataView.setLayout(new ville.ui.layout.VBox(10));
 
@@ -569,6 +387,7 @@ qx.Class.define("villeuiapp.Application", {
       selectRow.setGap("sm");
 
       const vendorSelect = new ville.ui.form.SelectBox();
+      vendorSelect.setName("vendor-selectbox");
       vendorSelect.setItems([
         { label: "Ville Default (Hero-Inspired)", value: "ville", icon: "AIRPLANE", description: "OKLCH surfaces + scale(0.97) press" },
         { label: "Mantine CSS System", value: "mantine", icon: "CHECK", description: "Layer 2 Mantine v8 slices" },
@@ -584,6 +403,7 @@ qx.Class.define("villeuiapp.Application", {
       });
 
       const frameworkCombo = new ville.ui.form.ComboBox();
+      frameworkCombo.setName("target-runtime");
       frameworkCombo.setPlaceholder("Filter target runtime...");
       frameworkCombo.setItems([
         { label: "Streamed Web Application", value: "web", icon: "AIRPLANE" },
@@ -596,12 +416,12 @@ qx.Class.define("villeuiapp.Application", {
       selectRow.add(frameworkCombo);
 
       const dataViewCaption = new ville.ui.typography.Text(
-        "Backed by ville.ui.core.MDataView: pre-compiled <template> cloning + content-visibility: auto + Tier 2 Windowed Row-Pool Recycling + CSS.highlights."
+        "Backed by ville.ui.core.MDataView: pre-compiled <template> cloning + content-visibility: auto."
       );
       tabDataView.add(selectRow);
       tabDataView.add(dataViewCaption);
 
-      // Tab 4: Numeric, Range, Date, Color & Indicators (`Spinner`, `Slider`, `DateField`, `ColorSelector`, `ProgressBar`, `Meter`)
+      // Tab 3: Numeric, Range, Date, Color & Indicators (`Spinner`, `Slider`, `DateField`, `ColorSelector`, `ProgressBar`, `Meter`)
       const tabControls = new ville.ui.tabview.Page("Controls & Indicators", "CHECK");
       tabControls.setLayout(new ville.ui.layout.VBox(10));
 
@@ -638,6 +458,8 @@ qx.Class.define("villeuiapp.Application", {
       dateColorRow.setGap("sm");
 
       const demoDateField = new ville.ui.form.DateField();
+      demoDateField.setName("release-date");
+      demoDateField.setDomId("ville-demo-datefield");
       demoDateField.setValue(new Date(2026, 10, 27));
 
       const demoColorSelector = new ville.ui.control.ColorSelector();
@@ -650,23 +472,23 @@ qx.Class.define("villeuiapp.Application", {
       tabControls.add(demoMeter);
       tabControls.add(dateColorRow);
 
-      // Tab 5: SplitPane (`Element.setPointerCapture`) & Find-in-Page (`hidden="until-found"`)
+      // Tab 4: SplitPane (`Element.setPointerCapture`) & Find-in-Page (`hidden="until-found"`)
       const tabSplit = new ville.ui.tabview.Page("SplitPane & Find-in-Page", "FILE");
       tabSplit.setLayout(new ville.ui.layout.VBox(8));
 
       const demoSplitPane = new ville.ui.splitpane.Pane("horizontal");
-      demoSplitPane.setStyles({ height: "96px", width: "100%" });
+      demoSplitPane.setStyles({ height: "120px", width: "100%" });
 
       const leftPane = new ville.ui.core.Box();
-      leftPane.setStyles({ padding: "10px" });
+      leftPane.setStyles({ padding: "12px" });
       leftPane.add(
         new ville.ui.typography.Text(
-          "Left Pane (drag splitter bar — uses Element.setPointerCapture)"
+          "Left Pane — Drag the center splitter bar left or right (uses Element.setPointerCapture with zero blocker overlay)."
         )
       );
 
       const rightPane = new ville.ui.core.Box();
-      rightPane.setStyles({ padding: "10px" });
+      rightPane.setStyles({ padding: "12px" });
       rightPane.add(
         new ville.ui.typography.Text(
           "Right Pane — Press Ctrl+F / Cmd+F and search 'QUANTUM_BEFOREMATCH_TOKEN' from another tab to test hidden='until-found' auto-tab activation!"
@@ -677,7 +499,6 @@ qx.Class.define("villeuiapp.Application", {
       demoSplitPane.add(rightPane, 1);
       tabSplit.add(demoSplitPane);
 
-      tabView.add(tabStage7B);
       tabView.add(tabSemantic);
       tabView.add(tabDataView);
       tabView.add(tabControls);
@@ -694,6 +515,7 @@ qx.Class.define("villeuiapp.Application", {
 
       const txtemail = new ville.ui.form.TextField();
       txtemail.setPlaceholder("you@example.com");
+      txtemail.setAutoComplete("email");
       form.add(
         txtemail,
         "Email",
@@ -704,6 +526,7 @@ qx.Class.define("villeuiapp.Application", {
       );
 
       const txtpassword = new ville.ui.form.PasswordField();
+      txtpassword.setAutoComplete("current-password");
       form.add(
         txtpassword,
         "Password",
@@ -713,10 +536,34 @@ qx.Class.define("villeuiapp.Application", {
         { complexity: "password" }
       );
 
+      const nativeSelect = new ville.ui.form.NativeSelect([
+        {
+          group: "Ville Default & 3-Vendor CSS Triad (Pure <select>)",
+          items: [
+            { label: "Ville Default Theme (<select>)", value: "ville" },
+            { label: "Mantine Theme (<select>)", value: "mantine" },
+            { label: "Obsidian Theme (<select>)", value: "obsidian" },
+            { label: "shadcn Theme (<select>)", value: "shadcn" }
+          ]
+        }
+      ]);
+      nativeSelect.setName("theme");
+      nativeSelect.setDomId("ville-field-theme");
+      nativeSelect.setAutoComplete("off");
+      nativeSelect.setValue(getActiveVendor());
+      nativeSelect.addListener("changeValue", (e) => {
+        const val = e.getData();
+        if (val && val !== getActiveVendor()) {
+          this.setVendorTheme(val);
+        }
+      });
+      form.add(nativeSelect, "Theme", null, "theme");
+
       const txtnotes = new ville.ui.form.TextArea();
       txtnotes.setPlaceholder("Deployment notes (auto-sizing textarea)...");
       txtnotes.setRows(2);
       txtnotes.setAutoSize(true);
+      txtnotes.setAutoComplete("off");
       form.add(txtnotes, "Notes", null, "notes");
 
       // CheckBox, Dark Mode Switch & RadioButtonGroup
@@ -798,6 +645,24 @@ qx.Class.define("villeuiapp.Application", {
 
       const loginForm = new ville.ui.form.renderer.TestRenderer(form);
 
+      /* --- Section E: Created by Ville Software Attribution Footer --- */
+      const dividerBrand = new ville.ui.core.Divider("Ville Software").set({
+        size: "xs"
+      });
+      const createdByRow = new ville.ui.layout.HGroup("center");
+      createdByRow.setGap("xs");
+      const villeSoftwareLogo = new ville.ui.basic.Image(
+        "images/ville_logo.svg",
+        "Ville Software Official Logo",
+        22,
+        22
+      );
+      const createdByText = new ville.ui.typography.Text(
+        "Created by Ville Software · Ville UI logo licensed under CC BY-SA 4.0"
+      );
+      createdByRow.add(villeSoftwareLogo);
+      createdByRow.add(createdByText);
+
       /* =====================================================================
        * 3. ASSEMBLE SANDBOX LAYOUT
        * =================================================================== */
@@ -814,6 +679,8 @@ qx.Class.define("villeuiapp.Application", {
       vstack.add(togglesRow);
       vstack.add(radioGroup);
       vstack.add(loginForm);
+      vstack.add(dividerBrand);
+      vstack.add(createdByRow);
 
       centerArea.add(vstack);
       mainArea.add(centerArea);

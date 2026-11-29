@@ -137,6 +137,9 @@ qx.Mixin.define("ville.ui.core.MMovable", {
 
     /**
      * Starts a pointer-captured move session.
+     * Ignores pointerdown events originating on interactive child controls
+     * (such as a window header's close/minimize/maximize `<button>`) so
+     * `setPointerCapture` does not hijack their click events.
      *
      * @param {Object} e Wrapped native pointerdown event.
      * @protected
@@ -146,14 +149,40 @@ qx.Mixin.define("ville.ui.core.MMovable", {
         return;
       }
 
-      const parent = this.getLayoutParent() || this.getApplicationRoot();
-      const parentLocation = parent
-        ? parent.getContentLocation()
-        : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-      const parentBounds = parent
-        ? parent.getBounds()
-        : { width: window.innerWidth, height: window.innerHeight };
+      const nativeEvt = e?.getNativeEvent ? e.getNativeEvent() : null;
+      const rawTarget = /** @type {Element|null} */ (nativeEvt?.target || null);
+      if (
+        rawTarget &&
+        typeof rawTarget.closest === "function" &&
+        rawTarget.closest("button, input, select, textarea, a, [role='button'], [data-no-drag]")
+      ) {
+        return;
+      }
+      const targetWidget = typeof e.getTarget === "function" ? e.getTarget() : null;
+      if (
+        targetWidget &&
+        targetWidget !== this.__moveHandle &&
+        targetWidget instanceof ville.ui.core.AbstractButton
+      ) {
+        return;
+      }
 
+      const isFixed =
+        this.getContentElement().getNodeName() === "dialog" ||
+        this.getContentElement().getStyle("position") === "fixed";
+
+      const parent = this.getLayoutParent() || this.getApplicationRoot();
+      const parentLocation =
+        !isFixed && parent
+          ? parent.getContentLocation()
+          : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      const parentBounds =
+        !isFixed && parent
+          ? parent.getBounds()
+          : { width: window.innerWidth, height: window.innerHeight };
+
+      this.__isFixedMove = isFixed;
+      this.__hasMoved = false;
       this.__dragRange = {
         left: parentLocation.left,
         top: parentLocation.top,
@@ -188,12 +217,21 @@ qx.Mixin.define("ville.ui.core.MMovable", {
         return;
       }
 
+      this.__hasMoved = true;
       const coords = this.__computeMoveCoordinates(e);
       if (this.getUseMoveFrame()) {
         this.__getMoveFrame().setDomPosition(
           coords.viewportLeft,
           coords.viewportTop
         );
+      } else if (this.__isFixedMove) {
+        this.getContentElement().setStyles({
+          position: "fixed",
+          margin: "0",
+          left: `${coords.viewportLeft}px`,
+          top: `${coords.viewportTop}px`
+        });
+        ville.html.Element.flush();
       } else {
         const parent = this.getLayoutParent();
         const insets = parent ? parent.getInsets() : { left: 0, top: 0 };
@@ -220,13 +258,25 @@ qx.Mixin.define("ville.ui.core.MMovable", {
       this.removeState("move");
       this.__moveHandle.releaseCapture(e.getPointerId());
 
-      const coords = this.__computeMoveCoordinates(e);
-      const parent = this.getLayoutParent();
-      const insets = parent ? parent.getInsets() : { left: 0, top: 0 };
-      this.setLayoutProperties({
-        left: coords.parentLeft - (insets.left || 0),
-        top: coords.parentTop - (insets.top || 0)
-      });
+      if (this.__hasMoved) {
+        const coords = this.__computeMoveCoordinates(e);
+        if (this.__isFixedMove) {
+          this.getContentElement().setStyles({
+            position: "fixed",
+            margin: "0",
+            left: `${coords.viewportLeft}px`,
+            top: `${coords.viewportTop}px`
+          });
+          ville.html.Element.flush();
+        } else {
+          const parent = this.getLayoutParent();
+          const insets = parent ? parent.getInsets() : { left: 0, top: 0 };
+          this.setLayoutProperties({
+            left: coords.parentLeft - (insets.left || 0),
+            top: coords.parentTop - (insets.top || 0)
+          });
+        }
+      }
 
       if (this.getUseMoveFrame()) {
         this.__getMoveFrame().exclude();

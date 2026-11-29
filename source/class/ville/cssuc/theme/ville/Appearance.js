@@ -350,7 +350,20 @@ qx.Theme.define("ville.cssuc.theme.ville.Appearance", {
     textarea: "input",
 
     /* --- Tier A1 Actions, Toggles, Navigation, Overlays & Form Controls --- */
-    actionicon: "button",
+    actionicon: {
+      include: "button",
+      style() {
+        return {
+          cssStates: {
+            "set-styles": {
+              "padding-inline": "0",
+              width: "var(--button-height, 2.25rem)",
+              "min-width": "var(--button-height, 2.25rem)"
+            }
+          }
+        };
+      }
+    },
     "toggle-button": {
       include: "button",
       style(states) {
@@ -436,7 +449,13 @@ qx.Theme.define("ville.cssuc.theme.ville.Appearance", {
     "modal/title": "typography-title",
     "modal/close-button": "actionicon",
     "modal/pane": "vstack",
-    window: "modal",
+    window: {
+      style() {
+        return {
+          cssUtilityClass: "ville-window"
+        };
+      }
+    },
     "window/header": "hgroup",
     "window/title": "typography-title",
     "window/close-button": "actionicon",
@@ -561,7 +580,7 @@ qx.Theme.define("ville.cssuc.theme.ville.Appearance", {
       include: "button",
       style(states) {
         return {
-          cssUtilityClass: "ville-tabview-button",
+          cssUtilityClass: "ville-btn ville-tabview-button",
           cssStates: {
             "set-attributes": {
               "data-active": states.checked ? "true" : null,

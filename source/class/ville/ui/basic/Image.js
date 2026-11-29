@@ -223,9 +223,7 @@ qx.Class.define("ville.ui.basic.Image", {
         if (app && app.classname) {
           const appNs = app.classname.split(".")[0];
           const namespacedId = appNs + "/" + source;
-          if (rm.has(namespacedId)) {
-            return rm.toUri(namespacedId);
-          }
+          return rm.toUri(namespacedId);
         }
       }
 
