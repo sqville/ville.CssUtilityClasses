@@ -732,21 +732,24 @@ ol.ville-simplelist[data-with-border="true"] {
 .ville-simplelist-item-badge {
   font-size: 0.72rem;
   font-weight: 600;
-  padding: 0.125rem 0.45rem;
+  padding: 0.125rem 0.5rem;
   border-radius: 9999px;
-  border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25))));
-  opacity: 0.85;
+  border: 1px solid var(--villeui-color-light, var(--border, rgba(128, 128, 128, 0.25)));
+  background-color: var(--villeui-color-light, #40c05726);
+  color: var(--villeui-color-light-color, var(--villeui-color-3, inherit));
 }
 
 @media (hover: hover) {
   .ville-simplelist-item:hover:not([data-disabled="true"]) {
-    background-color: var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.12))));
+    background-color: var(--default, var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.12)))));
   }
 }
 
 .ville-simplelist-item[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
+  background-color: var(--villeui-color-light, #40c05726);
+  color: var(--villeui-color-light-color, inherit);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 0 var(--villeui-color-filled, #30a133);
 }
 
 /* Pure Semantic <table> (`SimpleTable`) vendor-neutral baseline mechanics */
@@ -756,6 +759,8 @@ table.ville-simpletable {
   border-spacing: 0;
   font-size: 0.85rem;
   border-radius: var(--radius, var(--radius-s, var(--mantine-radius-sm, 0.375rem)));
+  background-color: var(--surface, var(--card, var(--background-secondary, var(--mantine-color-body, transparent))));
+  overflow: hidden;
 }
 
 table.ville-simpletable[data-tabular-nums="true"] {
@@ -766,19 +771,40 @@ table.ville-simpletable[data-with-table-border="true"] {
   border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
 }
 
+.ville-simpletable-thead {
+  background-color: color-mix(in srgb, currentColor 4%, transparent);
+}
+
 .ville-simpletable-th,
 .ville-simpletable-td {
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
 }
 
 .ville-simpletable-th {
   font-weight: 600;
   border-bottom: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25))));
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.ville-simpletable-th[data-sortable="true"]:hover {
+  background-color: var(--villeui-color-light, rgba(128, 128, 128, 0.12));
+}
+
+.ville-simpletable-th[aria-sort="ascending"],
+.ville-simpletable-th[aria-sort="descending"] {
+  color: var(--villeui-color-text, var(--villeui-color-4, inherit));
+}
+
+.ville-simpletable-th[data-with-column-border="true"]:not(:last-child),
+.ville-simpletable-td[data-with-column-border="true"]:not(:last-child) {
+  border-inline-end: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
 }
 
 .ville-simpletable-sort-icon {
   font-size: 0.7rem;
-  opacity: 0.65;
+  opacity: 0.75;
+  margin-inline-start: 0.25rem;
+  color: var(--villeui-color-text, currentColor);
 }
 
 .ville-simpletable-tr[data-with-row-border="true"] {
@@ -792,20 +818,22 @@ table.ville-simpletable[data-with-table-border="true"] {
 
 @media (hover: hover) {
   .ville-simpletable-tbody > .ville-simpletable-tr[data-hover="true"]:hover {
-    background-color: var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.1))));
+    background-color: var(--default, var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.1)))));
     cursor: pointer;
   }
 }
 
 .ville-simpletable-tbody > .ville-simpletable-tr[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
+  background-color: var(--villeui-color-light, #40c05726) !important;
+  color: var(--villeui-color-light-color, inherit);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 0 var(--villeui-color-filled, #30a133);
 }
 
 .ville-simpletable-caption {
   font-size: 0.75rem;
-  opacity: 0.7;
-  padding-top: 0.375rem;
+  opacity: 0.75;
+  padding-top: 0.45rem;
 }
 
 /* ============================================================================
@@ -820,10 +848,33 @@ table.ville-simpletable[data-with-table-border="true"] {
   color: #111111;
 }
 
-/* Advanced `ville.ui.table.Table` Wrapper, Scroll Viewport, Resizer & Inline Editor */
+/* Advanced `ville.ui.table.Table` Wrapper, Scroll Viewport, Sticky Header, Resizer & Inline Editor */
 .ville-table {
   border-radius: var(--radius, var(--radius-s, var(--mantine-radius-sm, 0.375rem)));
-  background-color: var(--card, var(--background-secondary, var(--mantine-color-body, transparent)));
+  border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
+  background-color: var(--surface, var(--card, var(--background-secondary, var(--mantine-color-body, transparent))));
+  overflow: hidden;
+  width: 100%;
+}
+
+/* Remove inner table overflow/border inside `.ville-table-viewport` so `position: sticky` on `<th>` sticks to `.ville-table-viewport` */
+.ville-table-viewport > table.ville-simpletable {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+.ville-simpletable-thead[data-sticky="true"] > tr > .ville-simpletable-th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--surface, var(--card, var(--colorNeutralBackground1, var(--background-secondary, var(--mantine-color-body, #18181b)))));
+  box-shadow: inset 0 -1px 0 0 var(--border, var(--colorNeutralStroke2, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.25)))));
+}
+
+.ville-table-statusbar {
+  border-top: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.2))));
+  background-color: color-mix(in srgb, currentColor 2.5%, transparent);
 }
 
 .ville-table-th[data-sortable="true"]:hover {
@@ -850,7 +901,14 @@ table.ville-simpletable[data-with-table-border="true"] {
 .ville-list {
   border-radius: var(--radius, var(--radius-s, var(--mantine-radius-sm, 0.375rem)));
   border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
-  background-color: var(--card, var(--background-secondary, var(--mantine-color-body, transparent)));
+  background-color: var(--surface, var(--card, var(--background-secondary, var(--mantine-color-body, transparent))));
+}
+
+.ville-dataview-item[data-selected="true"] {
+  background-color: var(--villeui-color-light, #40c05726);
+  color: var(--villeui-color-light-color, inherit);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 0 var(--villeui-color-filled, #30a133);
 }
 
 /* Advanced `ville.ui.tree.Tree` (`<ul role="tree">` + `<li role="treeitem">`) */
@@ -865,7 +923,7 @@ ul.ville-tree {
   padding: 0.375rem;
   border-radius: var(--radius, var(--radius-s, var(--mantine-radius-sm, 0.375rem)));
   border: 1px solid var(--border, var(--background-modifier-border, var(--mantine-color-default-border, rgba(128, 128, 128, 0.22))));
-  background-color: var(--card, var(--background-secondary, var(--mantine-color-body, transparent)));
+  background-color: var(--surface, var(--card, var(--background-secondary, var(--mantine-color-body, transparent))));
   font-size: 0.875rem;
 }
 
@@ -892,14 +950,15 @@ ul.ville-tree[data-with-lines="true"] ul.ville-tree-subtree {
 
 @media (hover: hover) {
   .ville-tree-label:hover:not([data-disabled="true"]) {
-    background-color: var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.12))));
+    background-color: var(--default, var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.12)))));
   }
 }
 
 .ville-tree-label[data-selected="true"] {
-  background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
-  color: var(--accent-foreground, var(--text-normal, var(--mantine-primary-color-light-color, inherit)));
+  background-color: var(--villeui-color-light, #40c05726);
+  color: var(--villeui-color-light-color, inherit);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 0 var(--villeui-color-filled, #30a133);
 }
 
 .ville-tree-chevron {

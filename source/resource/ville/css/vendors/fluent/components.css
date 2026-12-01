@@ -1,0 +1,673 @@
+/**
+ * Ville UI — Layer 2 Fluent 2 Theme (`"ville.cssEngine": "fluent"`)
+ * Component Rules Adapted from `@fluentui/web-components` v3 (`*.styles.css`),
+ * Fluent UI v9 Slot Classes (`.fui-*`), and `ville.theme.fluent.Decoration`
+ * Copyright (c) 2025-2026 Chris Eskew (Ville Software). Released under the MIT License.
+ *
+ * Authentic Fluent 2 / WinUI 3 Visual Signatures:
+ *  - `4px` (`--borderRadiusMedium`) controls & `8px` (`--borderRadiusXLarge`) elevated cards/dialogs
+ *  - Signature bottom-accented TextField/ComboBox/Select (`1px` `NeutralStroke1` top/sides +
+ *    `NeutralStrokeAccessible` bottom at rest -> `2px` `--colorCompoundBrandStroke` bottom focus bar
+ *    animated with `--durationUltraFast` and `--curveAccelerateMid`)
+ *  - `Semibold` (600) button typography with crisp `NeutralStroke1` borders and dual-ring focus
+ *  - `3px` rounded brand pill indicators (`--colorCompoundBrandStroke`) on active tabs, tree rows,
+ *    list items, and table selections
+ *  - Dual-layer ambient + key elevation (`--shadow4` cards, `--shadow16` flyouts/menus, `--shadow64` modals)
+ *  - Fluent 2 Wait UX (`--colorNeutralStencil1` / `--colorNeutralStencil2` shimmer) and
+ *    Windows Contrast Theme (`@media (forced-colors: active)`) compliance.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-color: var(--colorNeutralStroke2);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--colorNeutralStroke1) transparent;
+}
+
+body {
+  margin: 0;
+  background-color: var(--colorNeutralBackground2);
+  color: var(--colorNeutralForeground1);
+  font-family: var(--fontFamilyBase);
+  font-size: var(--fontSizeBase300);
+  line-height: var(--lineHeightBase300);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================================================================
+ * 1. APPSHELL & LAYOUT CONTAINERS (`AppShell`, `HGroup`, `VStack`, `Center`, `Paper` / `.fui-Card`)
+ * ========================================================================== */
+
+.ville-appshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background-color: var(--colorNeutralBackground2);
+  color: var(--colorNeutralForeground1);
+}
+
+.ville-appshell-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 3.25rem;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  background-color: color-mix(in srgb, var(--colorNeutralBackground1) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--shadow2);
+}
+
+.ville-appshell-main {
+  flex: 1;
+  padding: 1.5rem 1.25rem;
+}
+
+.ville-hgroup {
+  display: flex;
+  flex-direction: row;
+  align-items: var(--group-align, center);
+  justify-content: var(--group-justify, flex-start);
+  gap: var(--group-gap, 0.625rem);
+  flex-wrap: var(--group-wrap, wrap);
+}
+
+.ville-vstack {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--stack-align, stretch);
+  justify-content: var(--stack-justify, flex-start);
+  gap: var(--stack-gap, 0.875rem);
+}
+
+.ville-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fui-Card,
+.ville-card {
+  border-radius: var(--borderRadiusXLarge);
+  border: 1px solid var(--colorNeutralStroke2);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow4);
+}
+
+/* ============================================================================
+ * 2. FLUENT 2 BUTTONS (`.fui-Button` / `.ville-btn` — Adapted from `@fluentui/web-components` `button.styles.css`)
+ *    4px (`--borderRadiusMedium`), Semibold (600), `NeutralStroke1` border, Dual Focus Ring
+ * ========================================================================== */
+
+.fui-Button,
+.ville-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border-radius: var(--button-radius, var(--borderRadiusMedium));
+  font-family: var(--fontFamilyBase);
+  font-size: var(--button-fz, var(--fontSizeBase300));
+  font-weight: var(--fontWeightSemibold);
+  line-height: var(--lineHeightBase300);
+  height: var(--button-height, 2rem);
+  min-height: 2rem;
+  padding-inline: var(--button-padding-x, 0.75rem);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition:
+    background-color var(--durationFaster) var(--curveEasyEase),
+    border-color var(--durationFaster) var(--curveEasyEase),
+    color var(--durationFaster) var(--curveEasyEase),
+    box-shadow var(--durationFaster) var(--curveEasyEase);
+}
+
+@media (hover: hover) {
+  .fui-Button:hover:not([disabled]):not([aria-disabled="true"]),
+  .ville-btn:hover:not([disabled]):not([aria-disabled="true"]) {
+    background-color: var(--colorNeutralBackground1Hover);
+    border-color: var(--colorNeutralStroke1Hover);
+    color: var(--colorNeutralForeground1Hover);
+  }
+}
+
+.fui-Button:active:not([disabled]):not([aria-disabled="true"]),
+.ville-btn:active:not([disabled]):not([aria-disabled="true"]) {
+  background-color: var(--colorNeutralBackground1Pressed);
+  border-color: var(--colorNeutralStroke1Pressed);
+  color: var(--colorNeutralForeground1Pressed);
+}
+
+/* Fluent 2 Dual-Ring Keyboard Focus (`StrokeFocus1` inner + `StrokeFocus2` outer) */
+.fui-Button:focus-visible,
+.ville-btn:focus-visible {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px var(--colorStrokeFocus1) inset,
+    0 0 0 2px var(--colorStrokeFocus2);
+  outline: none;
+}
+
+.fui-Button[disabled],
+.fui-Button[aria-disabled="true"],
+.ville-btn[disabled],
+.ville-btn[aria-disabled="true"],
+.ville-btn[data-disabled="true"] {
+  background-color: var(--colorNeutralBackgroundDisabled);
+  border-color: var(--colorNeutralStrokeDisabled);
+  color: var(--colorNeutralForegroundDisabled);
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* Fluent 2 Wait UX on busy/loading buttons */
+.fui-Button[data-loading="true"],
+.ville-btn[data-loading="true"] {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--colorNeutralStencil1Alpha) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  cursor: progress;
+}
+
+/* --- Variant: Primary / Filled (`data-variant="filled"` | `"primary"`) --- */
+.fui-Button[data-variant="filled"],
+.fui-Button[data-variant="primary"],
+.ville-btn[data-variant="filled"],
+.ville-btn[data-variant="primary"] {
+  background-color: var(--colorBrandBackground);
+  border-color: transparent;
+  color: var(--colorNeutralForegroundOnBrand);
+  box-shadow: var(--shadow2Brand);
+}
+
+@media (hover: hover) {
+  .fui-Button[data-variant="filled"]:hover:not([disabled]),
+  .fui-Button[data-variant="primary"]:hover:not([disabled]),
+  .ville-btn[data-variant="filled"]:hover:not([disabled]),
+  .ville-btn[data-variant="primary"]:hover:not([disabled]) {
+    background-color: var(--colorBrandBackgroundHover);
+    border-color: transparent;
+    color: var(--colorNeutralForegroundOnBrand);
+  }
+}
+
+.fui-Button[data-variant="filled"]:active:not([disabled]),
+.fui-Button[data-variant="primary"]:active:not([disabled]),
+.ville-btn[data-variant="filled"]:active:not([disabled]),
+.ville-btn[data-variant="primary"]:active:not([disabled]) {
+  background-color: var(--colorBrandBackgroundPressed);
+  border-color: transparent;
+}
+
+/* --- Variant: Subtle / Ghost (`data-variant="subtle"` | `"ghost"`) --- */
+.fui-Button[data-variant="subtle"],
+.fui-Button[data-variant="ghost"],
+.ville-btn[data-variant="subtle"],
+.ville-btn[data-variant="ghost"] {
+  background-color: var(--colorSubtleBackground);
+  border-color: transparent;
+  color: var(--colorNeutralForeground2);
+}
+
+@media (hover: hover) {
+  .fui-Button[data-variant="subtle"]:hover:not([disabled]),
+  .fui-Button[data-variant="ghost"]:hover:not([disabled]),
+  .ville-btn[data-variant="subtle"]:hover:not([disabled]),
+  .ville-btn[data-variant="ghost"]:hover:not([disabled]) {
+    background-color: var(--colorSubtleBackgroundHover);
+    border-color: transparent;
+    color: var(--colorNeutralForeground2Hover);
+  }
+}
+
+/* --- Variant: Light / Brand Tint (`data-variant="light"`) --- */
+.fui-Button[data-variant="light"],
+.ville-btn[data-variant="light"] {
+  background-color: var(--colorBrandBackground2);
+  border-color: var(--colorBrandStroke2);
+  color: var(--colorBrandForeground1);
+}
+
+/* --- Variant: Outline (`data-variant="outline"`) --- */
+.fui-Button[data-variant="outline"],
+.ville-btn[data-variant="outline"] {
+  background-color: transparent;
+  border-color: var(--colorNeutralStroke1);
+  color: var(--colorNeutralForeground1);
+}
+
+/* --- ToggleButton Active State (`data-active="true"`) --- */
+.fui-Button[data-active="true"],
+.ville-btn[data-active="true"] {
+  background-color: var(--colorBrandBackground);
+  border-color: transparent;
+  color: var(--colorNeutralForegroundOnBrand);
+}
+
+/* ============================================================================
+ * 3. FLUENT 2 INPUTS, SELECTS, COMBOBOX & FIELDSETS (`STRAT-EXC-01` Pilot)
+ *    Center-Outward Growing/Shrinking `2px` Bottom Focus Line without Extra DOM Spans:
+ *    - Single-root `<input>` / `<textarea>` (`.fui-Input` / `.ville-input`): Since `<input>` is a
+ *      void element that cannot host `::after`, animates a bottom-anchored `2px` brand gradient
+ *      from `background-size: 0% 2px` (shrink on blur via `--durationNormal` + `--curveDecelerateMid`)
+ *      to `background-size: 100% 2px` (grow on focus via `--durationUltraFast` + `--curveAccelerateMid`).
+ *    - Composite `.ville-combobox` container: Uses `ville.Fluent`'s exact `::after` +
+ *      `:focus-within::after` `clip-path: inset(calc(100% - 2px) 0px 0px)` and `transform: scaleX(0 -> 1)`
+ *      so the animated bottom bar spans the full control width including the inline chevron button.
+ * ========================================================================== */
+
+.fui-Input,
+.ville-input {
+  display: block;
+  height: var(--input-height, 2rem);
+  min-height: 2rem;
+  width: 100%;
+  border-radius: var(--borderRadiusMedium);
+  border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-left: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStrokeAccessible);
+  background-color: var(--colorNeutralBackground1);
+  background-image: linear-gradient(
+    var(--colorCompoundBrandStroke),
+    var(--colorCompoundBrandStroke)
+  );
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: 0% var(--strokeWidthThick);
+  padding: 0.25rem 0.625rem;
+  font-family: var(--fontFamilyBase);
+  font-size: var(--fontSizeBase300);
+  line-height: var(--lineHeightBase300);
+  color: var(--colorNeutralForeground1);
+  outline: none;
+  transition:
+    background-size var(--durationNormal) var(--curveDecelerateMid),
+    border-color var(--durationNormal) var(--curveDecelerateMid),
+    background-color var(--durationFaster) var(--curveEasyEase);
+}
+
+.fui-Input::placeholder,
+.ville-input::placeholder {
+  color: var(--colorNeutralForeground4);
+}
+
+@media (hover: hover) {
+  .fui-Input:hover:not(:focus):not([disabled]),
+  .ville-input:hover:not(:focus):not([disabled]) {
+    border-top-color: var(--colorNeutralStroke1Hover);
+    border-left-color: var(--colorNeutralStroke1Hover);
+    border-right-color: var(--colorNeutralStroke1Hover);
+    border-bottom-color: var(--colorNeutralStrokeAccessibleHover);
+  }
+}
+
+/* Signature Fluent 2 Center-Outward Growing Focus Line (`0% 2px` -> `100% 2px`) */
+.fui-Input:focus,
+.fui-Input:focus-visible,
+.ville-input:focus,
+.ville-input:focus-visible {
+  border-top-color: var(--colorNeutralStroke1Pressed);
+  border-left-color: var(--colorNeutralStroke1Pressed);
+  border-right-color: var(--colorNeutralStroke1Pressed);
+  border-bottom-color: var(--colorCompoundBrandStroke);
+  background-size: 100% var(--strokeWidthThick);
+  outline: none;
+  transition:
+    background-size var(--durationUltraFast) var(--curveAccelerateMid),
+    border-color var(--durationUltraFast) var(--curveAccelerateMid);
+}
+
+/* NativeSelect already uses background-image for its Tier 1 fallback chevron */
+select.fui-Select.ville-nativeselect:not(:open):focus {
+  border-bottom-color: var(--colorCompoundBrandStroke);
+  box-shadow: inset 0 -1px 0 0 var(--colorCompoundBrandStroke);
+}
+
+/* Composite `.ville-combobox`: `ville.Fluent` `::after` + `clip-path` + `scaleX(0 -> 1)` */
+html[data-ville-theme="fluent"] .ville-combobox {
+  border-radius: var(--borderRadiusMedium);
+}
+
+html[data-ville-theme="fluent"] .ville-combobox > .ville-input:focus {
+  background-size: 0% var(--strokeWidthThick);
+}
+
+html[data-ville-theme="fluent"] .ville-combobox::after {
+  position: absolute;
+  content: "";
+  border-bottom: var(--strokeWidthThick) solid var(--colorCompoundBrandStroke);
+  border-bottom-left-radius: var(--borderRadiusMedium);
+  border-bottom-right-radius: var(--borderRadiusMedium);
+  left: 0;
+  bottom: 0;
+  right: 0;
+  clip-path: inset(calc(100% - 2px) 0px 0px);
+  height: max(2px, 4px);
+  box-sizing: border-box;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: scaleX(0);
+  transition: transform var(--durationNormal) var(--curveDecelerateMid);
+}
+
+html[data-ville-theme="fluent"] .ville-combobox:focus-within::after {
+  transform: scaleX(1);
+  transition: transform var(--durationUltraFast) var(--curveAccelerateMid);
+}
+
+.fui-Input[data-invalid="true"],
+.fui-Input[aria-invalid="true"],
+.ville-input-invalid,
+.ville-input[data-invalid="true"],
+.ville-input[aria-invalid="true"] {
+  border-color: var(--colorPaletteRedBorder2);
+  background-image: linear-gradient(
+    var(--colorPaletteRedBorder2),
+    var(--colorPaletteRedBorder2)
+  );
+  background-size: 100% var(--strokeWidthThick);
+}
+
+.fui-Label,
+.ville-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--fontFamilyBase);
+  font-size: var(--fontSizeBase300);
+  font-weight: var(--fontWeightRegular);
+  line-height: var(--lineHeightBase300);
+  color: var(--colorNeutralForeground1);
+  width: 100%;
+}
+
+.fui-Fieldset,
+.ville-fieldset {
+  border-radius: var(--borderRadiusXLarge);
+  border: 1px solid var(--colorNeutralStroke2);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  padding: 1.125rem 1.25rem;
+  margin: 0;
+  box-shadow: var(--shadow4);
+}
+
+.ville-fieldset-legend {
+  font-size: var(--fontSizeBase300);
+  font-weight: var(--fontWeightSemibold);
+  padding: 0 0.375rem;
+  color: var(--colorNeutralForeground1);
+}
+
+/* ============================================================================
+ * 4. FLUENT 2 CHECKBOX (`2px` radius), SWITCH (`40x20px` WinUI 3 pill) & RADIOBUTTON
+ * ========================================================================== */
+
+html[data-ville-theme="fluent"] .ville-checkbox > span[aria-hidden="true"] {
+  border-radius: var(--borderRadiusSmall);
+  border-color: var(--colorNeutralStrokeAccessible);
+}
+
+html[data-ville-theme="fluent"] .ville-radiobutton > span[aria-hidden="true"] {
+  border-color: var(--colorNeutralStrokeAccessible);
+}
+
+html[data-ville-theme="fluent"] .ville-switch > span[aria-hidden="true"] {
+  width: 2.5rem;   /* 40px WinUI 3 proportion */
+  height: 1.25rem; /* 20px */
+  border: 1px solid var(--colorNeutralStrokeAccessible);
+  background-color: transparent;
+}
+
+html[data-ville-theme="fluent"] .ville-switch > span[aria-hidden="true"]::after {
+  width: 0.875rem;
+  height: 0.875rem;
+  background-color: var(--colorNeutralForeground2);
+}
+
+html[data-ville-theme="fluent"] .ville-switch > input:checked + span[aria-hidden="true"] {
+  background-color: var(--colorCompoundBrandBackground);
+  border-color: var(--colorCompoundBrandBackground);
+}
+
+html[data-ville-theme="fluent"] .ville-switch > input:checked + span[aria-hidden="true"]::after {
+  background-color: var(--colorNeutralForegroundOnBrand);
+  transform: translateX(1.25rem);
+}
+
+/* ============================================================================
+ * 5. FLUENT 2 MENUS, POPOVERS, DIALOGS & TEACHING OVERLAYS (Handoffs & Onboarding)
+ * ========================================================================== */
+
+.fui-MenuList,
+.ville-menu.ville-menu-dropdown {
+  border-radius: var(--borderRadiusMedium);
+  border: 1px solid var(--colorNeutralStroke1);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  padding: 0.25rem;
+  box-shadow: var(--shadow16);
+}
+
+.fui-MenuItem,
+.ville-menu-item-el.ville-menu-item {
+  border-radius: var(--borderRadiusMedium);
+  padding: 0.375rem 0.625rem;
+  font-family: var(--fontFamilyBase);
+  font-size: var(--fontSizeBase300);
+  font-weight: var(--fontWeightRegular);
+  color: var(--colorNeutralForeground2);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color var(--durationFaster) var(--curveEasyEase),
+    color var(--durationFaster) var(--curveEasyEase);
+}
+
+@media (hover: hover) {
+  .fui-MenuItem:hover:not([disabled]):not([aria-disabled="true"]),
+  .ville-menu-item-el.ville-menu-item:hover:not([disabled]):not([aria-disabled="true"]) {
+    background-color: var(--colorNeutralBackground1Hover);
+    color: var(--colorNeutralForeground2Hover);
+  }
+}
+
+.ville-menu-separator {
+  height: 1px;
+  background-color: var(--colorNeutralStroke2);
+  margin: 0.25rem -0.25rem;
+  border: none;
+}
+
+html[data-ville-theme="fluent"] dialog.ville-modal,
+html[data-ville-theme="fluent"] dialog.ville-window {
+  border-radius: var(--borderRadiusXLarge);
+  border: 1px solid var(--colorNeutralStroke1);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  box-shadow: var(--shadow64);
+}
+
+html[data-ville-theme="fluent"] .ville-popover,
+html[data-ville-theme="fluent"] .ville-tooltip {
+  border-radius: var(--borderRadiusMedium);
+  border: 1px solid var(--colorNeutralStroke1);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  box-shadow: var(--shadow16);
+}
+
+/* ============================================================================
+ * 6. FLUENT 2 TABVIEW (`3px` Brand Pill Indicator — `ville.Fluent/Decoration.js`),
+ *    TOOLBAR, SPLITPANE & STAGE 7A/7B DATA VIEWS (`SimpleTable`, `SimpleList`)
+ * ========================================================================== */
+
+html[data-ville-theme="fluent"] .ville-tabview-bar {
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  gap: 0.125rem;
+  padding-bottom: 0;
+}
+
+html[data-ville-theme="fluent"] .ville-tabview-button {
+  position: relative;
+  border: none !important;
+  border-radius: var(--borderRadiusMedium) !important;
+  background-color: transparent !important;
+  color: var(--colorNeutralForeground2) !important;
+  font-weight: var(--fontWeightRegular);
+  padding-inline: 0.75rem;
+}
+
+html[data-ville-theme="fluent"] .ville-tabview-button::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: var(--borderRadiusCircular);
+  background-color: transparent;
+  transform: scaleX(0.35);
+  transition:
+    transform var(--durationNormal) var(--curveDecelerateMid),
+    background-color var(--durationFaster) var(--curveEasyEase);
+}
+
+@media (hover: hover) {
+  html[data-ville-theme="fluent"] .ville-tabview-button:hover:not([data-active="true"]) {
+    background-color: var(--colorSubtleBackgroundHover) !important;
+    color: var(--colorNeutralForeground1) !important;
+  }
+
+  html[data-ville-theme="fluent"] .ville-tabview-button:hover:not([data-active="true"])::after {
+    background-color: var(--colorNeutralStroke1Hover);
+    transform: scaleX(0.75);
+  }
+}
+
+html[data-ville-theme="fluent"] .ville-tabview-button[data-active="true"] {
+  color: var(--colorNeutralForeground1) !important;
+  font-weight: var(--fontWeightSemibold);
+}
+
+html[data-ville-theme="fluent"] .ville-tabview-button[data-active="true"]::after {
+  background-color: var(--colorCompoundBrandStroke);
+  transform: scaleX(1);
+}
+
+html[data-ville-theme="fluent"] .ville-toolbar,
+html[data-ville-theme="fluent"] .ville-datechooser,
+html[data-ville-theme="fluent"] .ville-colorselector,
+html[data-ville-theme="fluent"] .ville-splitpane,
+html[data-ville-theme="fluent"] table.ville-simpletable,
+html[data-ville-theme="fluent"] ul.ville-simplelist,
+html[data-ville-theme="fluent"] .ville-table,
+html[data-ville-theme="fluent"] .ville-list,
+html[data-ville-theme="fluent"] ul.ville-tree {
+  border-radius: var(--borderRadiusLarge);
+  border: 1px solid var(--colorNeutralStroke2);
+  background-color: var(--colorNeutralBackground1);
+  box-shadow: var(--shadow2);
+}
+
+html[data-ville-theme="fluent"] .ville-table-viewport > table.ville-simpletable {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ============================================================================
+ * 7. TYPOGRAPHY, DIVIDERS & ANCHORS
+ * ========================================================================== */
+
+.ville-divider {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.75rem;
+  margin-block: 0.625rem;
+  color: var(--colorNeutralForeground3);
+  font-size: var(--fontSizeBase200);
+  font-weight: var(--fontWeightSemibold);
+}
+
+.ville-divider::before,
+.ville-divider::after {
+  content: "";
+  flex: 1;
+  border-top: var(--divider-size, 1px) solid var(--colorNeutralStroke2);
+}
+
+.ville-title {
+  margin: 0;
+  font-family: var(--fontFamilyBase);
+  font-weight: var(--fontWeightSemibold);
+  letter-spacing: -0.015em;
+  color: var(--colorNeutralForeground1);
+}
+
+.ville-text {
+  margin: 0;
+  font-size: var(--fontSizeBase300);
+  color: var(--colorNeutralForeground2);
+}
+
+.ville-anchor {
+  font-family: var(--fontFamilyBase);
+  font-size: var(--fontSizeBase300);
+  font-weight: var(--fontWeightRegular);
+  color: var(--colorBrandForegroundLink);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+.ville-anchor:hover {
+  color: var(--colorBrandForegroundLinkHover);
+  text-decoration: underline;
+}
+
+/* ============================================================================
+ * 8. WINDOWS HIGH CONTRAST THEME COMPLIANCE (`@media (forced-colors: active)`)
+ * ========================================================================== */
+
+@media (forced-colors: active) {
+  .fui-Button,
+  .ville-btn,
+  .fui-Input,
+  .ville-input,
+  dialog.ville-modal,
+  dialog.ville-window {
+    forced-color-adjust: auto;
+    border-color: ButtonText;
+  }
+
+  .fui-Button[data-variant="filled"],
+  .ville-btn[data-variant="filled"],
+  .ville-tabview-button[data-active="true"]::after {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}

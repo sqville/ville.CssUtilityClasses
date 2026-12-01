@@ -29,6 +29,7 @@ qx.Class.define("ville.ui.table.SimpleTable", {
 
     const el = this.getContentElement();
     el.addListener("click", this._onTableClick, this);
+    el.addListener("keydown", this._onTableKeyDown, this);
 
     if (Array.isArray(columns)) {
       this.setColumns(columns);
@@ -302,13 +303,41 @@ qx.Class.define("ville.ui.table.SimpleTable", {
           : "";
       const stickyAttr = this.getStickyHeader() ? ' data-sticky="true"' : "";
 
+      const vendor =
+        (ville.ui.theme &&
+          ville.ui.theme.manager &&
+          ville.ui.theme.manager.Meta &&
+          ville.ui.theme.manager.Meta.getInstance().getVendorTheme()) ||
+        ville.core.Environment.get("ville.cssEngine") ||
+        "ville";
+      const isMantine = vendor === "mantine";
+
+      const captionCls = isMantine
+        ? "m_9e5a3ac7 mantine-Table-caption ville-simpletable-caption"
+        : "ville-simpletable-caption";
+      const theadCls = isMantine
+        ? "m_b242d975 mantine-Table-thead ville-simpletable-thead"
+        : "ville-simpletable-thead";
+      const trCls = isMantine
+        ? "m_4e7aa4fd mantine-Table-tr ville-simpletable-tr"
+        : "ville-simpletable-tr";
+      const thCls = isMantine
+        ? "m_4e7aa4f3 mantine-Table-th ville-simpletable-th"
+        : "ville-simpletable-th";
+      const tbodyCls = isMantine
+        ? "m_b2404537 mantine-Table-tbody ville-simpletable-tbody"
+        : "ville-simpletable-tbody";
+      const tdCls = isMantine
+        ? "m_4e7aa4ef mantine-Table-td ville-simpletable-td"
+        : "ville-simpletable-td";
+
       const parts = [];
 
       // 1. Optional <caption>
       const caption = this.getCaption();
       if (caption) {
         parts.push(
-          `<caption class="m_9e5a3ac7 mantine-Table-caption ville-simpletable-caption" data-side="${this.getCaptionSide()}">${escape(
+          `<caption class="${captionCls}" data-side="${this.getCaptionSide()}">${escape(
             caption
           )}</caption>`
         );
@@ -316,18 +345,16 @@ qx.Class.define("ville.ui.table.SimpleTable", {
 
       // 2. Semantic <thead>
       if (cols.length > 0) {
-        parts.push(
-          `<thead class="m_b242d975 mantine-Table-thead ville-simpletable-thead"${stickyAttr}>`
-        );
-        parts.push(
-          `<tr class="m_4e7aa4fd mantine-Table-tr ville-simpletable-tr"${rowBorderAttr}>`
-        );
+        parts.push(`<thead class="${theadCls}"${stickyAttr}>`);
+        parts.push(`<tr class="${trCls}"${rowBorderAttr}>`);
 
         for (let c = 0; c < cols.length; c++) {
           const col = cols[c];
           const isSorted = this.__sortColumnKey === col.key;
           const ariaSort = isSorted
             ? ` aria-sort="${this.__sortDirection === "asc" ? "ascending" : "descending"}"`
+            : col.sortable
+            ? ' aria-sort="none"'
             : "";
           const sortIndicator = col.sortable
             ? isSorted
@@ -337,7 +364,7 @@ qx.Class.define("ville.ui.table.SimpleTable", {
               : " ⇅"
             : "";
           const sortAttr = col.sortable
-            ? ` data-sort-key="${escape(col.key)}" data-sortable="true"`
+            ? ` data-sort-key="${escape(col.key)}" data-sortable="true" tabindex="0"`
             : "";
           const styleParts = [`text-align:${escape(col.align || "left")};`];
           if (col.width) {
@@ -348,7 +375,7 @@ qx.Class.define("ville.ui.table.SimpleTable", {
           }
 
           parts.push(
-            `<th scope="col" class="m_4e7aa4f3 mantine-Table-th ville-simpletable-th"${colBorderAttr}${sortAttr}${ariaSort} style="${styleParts.join(
+            `<th scope="col" class="${thCls}"${colBorderAttr}${sortAttr}${ariaSort} style="${styleParts.join(
               ""
             )}">${escape(col.label)}<span class="ville-simpletable-sort-icon" aria-hidden="true">${sortIndicator}</span></th>`
           );
@@ -358,9 +385,7 @@ qx.Class.define("ville.ui.table.SimpleTable", {
       }
 
       // 3. Semantic <tbody>
-      parts.push(
-        `<tbody class="m_b2404537 mantine-Table-tbody ville-simpletable-tbody">`
-      );
+      parts.push(`<tbody class="${tbodyCls}">`);
 
       const keyProp = this.getRowKeyProperty() || "id";
       const selKey = this.getSelectedRowKey();
@@ -378,11 +403,12 @@ qx.Class.define("ville.ui.table.SimpleTable", {
           : selectable
           ? ' aria-selected="false"'
           : "";
+        const tabAttr = selectable ? ' tabindex="0"' : "";
 
         parts.push(
-          `<tr class="m_4e7aa4fd mantine-Table-tr ville-simpletable-tr" data-row-index="${r}" data-row-key="${escape(
+          `<tr class="${trCls}" data-row-index="${r}" data-row-key="${escape(
             rowKey
-          )}"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr} style="content-visibility:auto;contain-intrinsic-size:auto 36px;">`
+          )}"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr}${tabAttr} style="content-visibility:auto;contain-intrinsic-size:auto 36px;">`
         );
 
         for (let c = 0; c < cols.length; c++) {
@@ -394,7 +420,7 @@ qx.Class.define("ville.ui.table.SimpleTable", {
               ? row[col.key]
               : "";
           parts.push(
-            `<td class="m_4e7aa4ef mantine-Table-td ville-simpletable-td"${colBorderAttr} style="text-align:${escape(
+            `<td class="${tdCls}"${colBorderAttr} style="text-align:${escape(
               col.align || "left"
             )};">${escape(cellVal)}</td>`
           );
@@ -407,6 +433,45 @@ qx.Class.define("ville.ui.table.SimpleTable", {
 
       el.setAttribute("html", parts.join(""));
       ville.ui.core.Widget.scheduleFlush();
+    },
+
+    _onTableKeyDown(e) {
+      if (!this.getEnabled()) return;
+      const nativeEvt = e && typeof e.getNativeEvent === "function" ? e.getNativeEvent() : e;
+      const key = typeof e.getKey === "function" ? e.getKey() : nativeEvt ? nativeEvt.key : "";
+      const target = /** @type {HTMLElement|null} */ (nativeEvt ? nativeEvt.target : null);
+      if (!target || typeof target.closest !== "function") return;
+
+      // 1. Keyboard sorting on focused <th>[data-sort-key] via Enter or Space
+      const th = target.closest("th[data-sort-key]");
+      if (th && (key === "Enter" || key === " " || key === "Spacebar")) {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        const sortKey = th.getAttribute("data-sort-key");
+        if (sortKey) {
+          this.sortBy(sortKey);
+        }
+        return;
+      }
+
+      // 2. Keyboard row selection / ArrowUp & ArrowDown on focused <tr>[data-row-key]
+      const tr = target.closest("tr[data-row-key]");
+      if (!tr || !this.getSelectable()) return;
+
+      if (key === "Enter" || key === " " || key === "Spacebar") {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        tr.click();
+        return;
+      }
+
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        const sibling =
+          key === "ArrowDown" ? tr.nextElementSibling : tr.previousElementSibling;
+        if (sibling && sibling.hasAttribute("data-row-key")) {
+          /** @type {HTMLElement} */ (sibling).focus();
+          /** @type {HTMLElement} */ (sibling).click();
+        }
+      }
     },
 
     _onTableClick(e) {

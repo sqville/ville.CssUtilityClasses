@@ -2268,6 +2268,56 @@ qx.Class.define("ville.ui.core.Widget", {
     },
 
     /**
+     * Convenience wrapper to add one or more CSS classes to the root content element.
+     *
+     * @param {string} cls CSS class name (or whitespace-separated class names).
+     * @returns {this}
+     */
+    addClass(cls) {
+      if (cls) {
+        const el = this.getContentElement();
+        const parts = String(cls).trim().split(/\s+/);
+        for (let i = 0; i < parts.length; i++) {
+          if (parts[i]) {
+            el.addClass(parts[i]);
+          }
+        }
+        ville.ui.core.Widget.scheduleFlush();
+      }
+      return this;
+    },
+
+    /**
+     * Convenience wrapper to remove one or more CSS classes from the root content element.
+     *
+     * @param {string} cls CSS class name (or whitespace-separated class names).
+     * @returns {this}
+     */
+    removeClass(cls) {
+      if (cls) {
+        const el = this.getContentElement();
+        const parts = String(cls).trim().split(/\s+/);
+        for (let i = 0; i < parts.length; i++) {
+          if (parts[i]) {
+            el.removeClass(parts[i]);
+          }
+        }
+        ville.ui.core.Widget.scheduleFlush();
+      }
+      return this;
+    },
+
+    /**
+     * Checks whether the root content element has the given CSS class.
+     *
+     * @param {string} cls CSS class name.
+     * @returns {boolean}
+     */
+    hasClass(cls) {
+      return Boolean(cls && this.getContentElement().hasClass(cls));
+    },
+
+    /**
      * Stores arbitrary user data on this widget instance (Qooxdoo compatibility helper).
      *
      * @param {string} key Data key.

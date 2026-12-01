@@ -41,13 +41,13 @@ try {
   // Optional esbuild accelerator
 }
 
-const SUPPORTED_VENDORS = ["ville", "mantine", "obsidian", "shadcn"];
+const SUPPORTED_VENDORS = ["ville", "mantine", "obsidian", "shadcn", "fluent"];
 
 /**
- * Resolves the map file and CSS directory for a given vendor (`ville`, `mantine`, `obsidian`, `shadcn`).
+ * Resolves the map file and CSS directory for a given vendor (`ville`, `mantine`, `obsidian`, `shadcn`, `fluent`).
  *
  * @param {string} cwd Working directory.
- * @param {string} cssEngine Vendor identifier (`"ville"`, `"mantine"`, `"obsidian"`, `"shadcn"`).
+ * @param {string} cssEngine Vendor identifier (`"ville"`, `"mantine"`, `"obsidian"`, `"shadcn"`, `"fluent"`).
  * @param {Object} options Optional overrides (`mapPath`, `stylesDir`).
  * @returns {{ mapPath: string, stylesRoot: string }}
  */
@@ -58,6 +58,16 @@ function resolveVendorPaths(cwd, cssEngine, options = {}) {
       stylesRoot: path.resolve(
         cwd,
         options.stylesDir || "source/resource/ville/css/vendors/ville"
+      )
+    };
+  }
+
+  if (cssEngine === "fluent") {
+    return {
+      mapPath: path.resolve(cwd, options.mapPath || "source/resource/ville/fluent-map.json"),
+      stylesRoot: path.resolve(
+        cwd,
+        options.stylesDir || "source/resource/ville/css/vendors/fluent"
       )
     };
   }

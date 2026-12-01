@@ -5,6 +5,7 @@
  * @require(ville.cssuc.theme.mantine.Theme)
  * @require(ville.cssuc.theme.obsidian.Theme)
  * @require(ville.cssuc.theme.shadcn.Theme)
+ * @require(ville.cssuc.theme.fluent.Theme)
  */
 qx.Theme.define("villeuiapp.theme.Theme", {
   meta: {

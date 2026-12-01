@@ -239,6 +239,21 @@ qx.Class.define("ville.ui.tree.Tree", {
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
 
+      const activeVendor =
+        ville.ui.theme.manager.Meta.getInstance().getVendorTheme() ||
+        ville.core.Environment.get("ville.cssEngine") ||
+        "ville";
+      const isMantine = activeVendor === "mantine";
+      const subtreeCls = isMantine
+        ? "m_75f3ecf mantine-Tree-subtree ville-tree-subtree"
+        : "ville-tree-subtree";
+      const nodeCls = isMantine
+        ? "m_f6970eb1 mantine-Tree-node ville-tree-node"
+        : "ville-tree-node";
+      const labelCls = isMantine
+        ? "m_dc283425 mantine-Tree-label ville-tree-label"
+        : "ville-tree-label";
+
       const renderNodeHtml = (node, level) => {
         const hash = node.toHashCode();
         this.__nodeByHash.set(hash, node);
@@ -284,16 +299,16 @@ qx.Class.define("ville.ui.tree.Tree", {
           for (let i = 0; i < children.length; i++) {
             childParts.push(renderNodeHtml(children[i], level + 1));
           }
-          subtreeHtml = `<ul role="group" class="m_75f3ecf mantine-Tree-subtree ville-tree-subtree">${childParts.join(
+          subtreeHtml = `<ul role="group" class="${subtreeCls}">${childParts.join(
             ""
           )}</ul>`;
         }
 
         return (
-          `<li role="treeitem" class="m_f6970eb1 mantine-Tree-node ville-tree-node" data-node-hash="${hash}" data-level="${level}" aria-selected="${
+          `<li role="treeitem" class="${nodeCls}" data-node-hash="${hash}" data-level="${level}" aria-selected="${
             isSelected ? "true" : "false"
           }"${ariaExpanded} style="--label-offset:calc(${level - 1} * 1.25rem);">` +
-            `<div class="m_dc283425 mantine-Tree-label ville-tree-label"${selAttr}>` +
+            `<div class="${labelCls}"${selAttr}>` +
               `<span class="ville-tree-chevron" aria-hidden="true">${chevronChar}</span>` +
               iconSvgHtml +
               `<span class="ville-tree-text">${escape(node.getLabel())}</span>` +
@@ -357,16 +372,33 @@ qx.Class.define("ville.ui.tree.Tree", {
     },
 
     _onKeyDown(e) {
-      if (!this.getEnabled() || !this.__selectedNode) return;
+      if (!this.getEnabled()) return;
       const key = typeof e.getKey === "function" ? e.getKey() : e.key;
-      const node = this.__selectedNode;
+      const visibleNodes = Array.from(this.__nodeByHash.values());
+      if (visibleNodes.length === 0) return;
 
-      if (key === "ArrowRight" && node.isFolder() && !node.getOpen()) {
+      const node = this.__selectedNode || visibleNodes[0];
+
+      if (key === "ArrowRight" && node.isFolder()) {
         if (typeof e.preventDefault === "function") e.preventDefault();
-        node.setOpen(true);
+        if (!node.getOpen()) {
+          node.setOpen(true);
+        } else if (node.hasChildren()) {
+          this.setSelection([node.getChildren()[0]]);
+        }
       } else if (key === "ArrowLeft" && node.isFolder() && node.getOpen()) {
         if (typeof e.preventDefault === "function") e.preventDefault();
         node.setOpen(false);
+      } else if (key === "ArrowDown" || key === "ArrowUp") {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        const idx = visibleNodes.indexOf(node);
+        const nextIdx =
+          key === "ArrowDown"
+            ? Math.min(visibleNodes.length - 1, idx + 1)
+            : Math.max(0, idx - 1);
+        if (visibleNodes[nextIdx]) {
+          this.setSelection([visibleNodes[nextIdx]]);
+        }
       }
     },
 

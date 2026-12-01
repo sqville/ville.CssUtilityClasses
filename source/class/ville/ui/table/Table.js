@@ -44,6 +44,12 @@ qx.Class.define("ville.ui.table.Table", {
     this._createChildControl("scroll-viewport");
     this._createChildControl("statusbar");
 
+    this.__vendorThemeListenerId = ville.ui.theme.manager.Meta.getInstance().addListener(
+      "changeVendorTheme",
+      this._scheduleTableRender,
+      this
+    );
+
     if (tableModel) {
       this.setTableModel(tableModel);
     } else {
@@ -215,6 +221,7 @@ qx.Class.define("ville.ui.table.Table", {
           });
           tblEl.addListener("click", this._onTableClick, this);
           tblEl.addListener("dblclick", this._onTableDblClick, this);
+          tblEl.addListener("keydown", this._onTableKeyDown, this);
           tblEl.addListener("pointerdown", this._onHeaderResizePointerDown, this);
           break;
         }
@@ -401,15 +408,36 @@ qx.Class.define("ville.ui.table.Table", {
           ? ' data-striped="even"'
           : "";
 
+      const activeVendor =
+        ville.ui.theme.manager.Meta.getInstance().getVendorTheme() ||
+        ville.core.Environment.get("ville.cssEngine") ||
+        "ville";
+      const isMantine = activeVendor === "mantine";
+      const theadCls = isMantine
+        ? "m_b242d975 mantine-Table-thead ville-simpletable-thead"
+        : "ville-simpletable-thead";
+      const trCls = isMantine
+        ? "m_4e7aa4fd mantine-Table-tr ville-simpletable-tr"
+        : "ville-simpletable-tr";
+      const thCls = isMantine
+        ? "m_4e7aa4f3 mantine-Table-th ville-simpletable-th"
+        : "ville-simpletable-th";
+      const tbodyCls = isMantine
+        ? "m_b2404537 mantine-Table-tbody ville-simpletable-tbody"
+        : "ville-simpletable-tbody";
+      const tdCls = isMantine
+        ? "m_4e7aa4ef mantine-Table-td ville-simpletable-td"
+        : "ville-simpletable-td";
+
       const parts = [];
 
       // 1. Sticky Semantic <thead> with sort indicators & pointer-captured resize handles
       if (colCount > 0) {
         parts.push(
-          `<thead class="m_b242d975 mantine-Table-thead ville-simpletable-thead" data-sticky="true">`
+          `<thead class="${theadCls}" data-sticky="true">`
         );
         parts.push(
-          `<tr class="m_4e7aa4fd mantine-Table-tr ville-simpletable-tr"${rowBorderAttr}>`
+          `<tr class="${trCls}"${rowBorderAttr}>`
         );
 
         for (let c = 0; c < colCount; c++) {
@@ -435,8 +463,8 @@ qx.Class.define("ville.ui.table.Table", {
           const cursorStyle = sortable ? "cursor:pointer;user-select:none;" : "";
 
           parts.push(
-            `<th scope="col" class="m_4e7aa4f3 mantine-Table-th ville-simpletable-th" data-col-index="${c}"${
-              sortable ? ' data-sortable="true"' : ""
+            `<th scope="col" class="${thCls}" data-col-index="${c}"${
+              sortable ? ' data-sortable="true" tabindex="0"' : ""
             }${colBorderAttr}${ariaSort} style="position:relative;text-align:${align};${widthStyle}${cursorStyle}">` +
               `<span>${escape(colName)}${editBadge}</span>` +
               `<span class="ville-simpletable-sort-icon" aria-hidden="true">${sortIndicator}</span>` +
@@ -450,7 +478,7 @@ qx.Class.define("ville.ui.table.Table", {
 
       // 2. Semantic <tbody> (Tier 1 content-visibility: auto OR Tier 2 windowed DOM pool)
       parts.push(
-        `<tbody class="m_b2404537 mantine-Table-tbody ville-simpletable-tbody">`
+        `<tbody class="${tbodyCls}">`
       );
 
       const threshold = this.getVirtualThreshold() || 250;
@@ -492,7 +520,7 @@ qx.Class.define("ville.ui.table.Table", {
           : `content-visibility:auto;contain-intrinsic-size:auto ${rowH}px;`;
 
         parts.push(
-          `<tr class="m_4e7aa4fd mantine-Table-tr ville-simpletable-tr" data-row-index="${r}"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr} style="${cvStyle}">`
+          `<tr class="${trCls}" data-row-index="${r}" tabindex="0"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr} style="${cvStyle}">`
         );
 
         for (let c = 0; c < colCount; c++) {
@@ -505,7 +533,7 @@ qx.Class.define("ville.ui.table.Table", {
             : "";
 
           parts.push(
-            `<td class="m_4e7aa4ef mantine-Table-td ville-simpletable-td" data-row-index="${r}" data-col-index="${c}"${editableAttr}${colBorderAttr} style="text-align:${align};">${escape(
+            `<td class="${tdCls}" data-row-index="${r}" data-col-index="${c}"${editableAttr}${colBorderAttr} style="text-align:${align};">${escape(
               val
             )}</td>`
           );
@@ -757,10 +785,83 @@ qx.Class.define("ville.ui.table.Table", {
       handle.addEventListener("pointermove", onMove);
       handle.addEventListener("pointerup", onUp);
       handle.addEventListener("pointercancel", onUp);
+    },
+
+    /**
+     * Handles keyboard sorting (`Enter`/`Space` on `th[data-col-index]`), row navigation
+     * (`ArrowDown`/`ArrowUp` on `tr[data-row-index]`), and `F2` inline cell editing.
+     *
+     * @param {Object} e
+     * @protected
+     */
+    _onTableKeyDown(e) {
+      if (!this.getEnabled()) return;
+      const model = this.getTableModel();
+      if (!model) return;
+
+      const nativeEvt = e && typeof e.getNativeEvent === "function" ? e.getNativeEvent() : e;
+      const target = /** @type {HTMLElement|null} */ (nativeEvt ? nativeEvt.target : null);
+      if (!target || typeof target.closest !== "function" || target.tagName === "INPUT") {
+        return;
+      }
+
+      const key = typeof e.getKey === "function" ? e.getKey() : nativeEvt.key;
+
+      // 1. Header keyboard sort
+      const th = target.closest("th[data-col-index]");
+      if (th && (key === "Enter" || key === " " || key === "Spacebar")) {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        const colIdx = Number(th.getAttribute("data-col-index"));
+        if (model.isColumnSortable(colIdx)) {
+          const nextAsc =
+            model.getSortColumnIndex() === colIdx ? !model.isSortAscending() : true;
+          model.sortByColumn(colIdx, nextAsc);
+        }
+        return;
+      }
+
+      // 2. Row keyboard navigation & selection
+      const tr = target.closest("tr[data-row-index]");
+      if (!tr) return;
+
+      const rowIdx = Number(tr.getAttribute("data-row-index"));
+      const rowCount = model.getRowCount();
+
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        const nextIdx =
+          key === "ArrowDown"
+            ? Math.min(rowCount - 1, rowIdx + 1)
+            : Math.max(0, rowIdx - 1);
+        this.setSelectedRowIndices([nextIdx]);
+        const rowData =
+          typeof model.getRowDataAsMap === "function"
+            ? model.getRowDataAsMap(nextIdx)
+            : model.getRowData(nextIdx);
+        this.fireDataEvent("rowSelect", {
+          rowIndex: nextIdx,
+          rowData,
+          selectedIndices: [nextIdx]
+        });
+        this.fireDataEvent("changeSelection", [nextIdx]);
+        queueMicrotask(() => {
+          const tblEl = this.getChildControl("table-el", true)?.getContentElement()?.getDomElement();
+          const nextTr = /** @type {HTMLElement|null} */ (
+            tblEl ? tblEl.querySelector(`tr[data-row-index="${nextIdx}"]`) : null
+          );
+          if (nextTr) nextTr.focus();
+        });
+      }
     }
   },
 
   destruct() {
+    if (this.__vendorThemeListenerId) {
+      ville.ui.theme.manager.Meta.getInstance().removeListenerById(
+        this.__vendorThemeListenerId
+      );
+      this.__vendorThemeListenerId = null;
+    }
     const model = this.getTableModel();
     if (model && this.__modelListenerIds) {
       for (const id of this.__modelListenerIds) {

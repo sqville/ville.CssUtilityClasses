@@ -29,7 +29,8 @@ qx.Mixin.define("ville.ui.core.MDataView", {
   statics: {
     /**
      * Applies zero-DOM-mutation text highlighting inside `containerEl` using the
-     * W3C CSS Custom Highlight API (`CSS.highlights` + `Highlight` + `Range` — `STRAT-CORE-06`).
+     * W3C CSS Custom Highlight API (`CSS.highlights` + `Highlight` + `Range` — `STRAT-CORE-06`)
+     * backed by a single-pass `TreeWalker` (`NodeFilter.SHOW_TEXT`).
      * Styled in Layer 1 CSS via `::highlight(ville-search-match)`.
      *
      * @param {HTMLElement|null} containerEl Root DOM container to scan for text matches.
@@ -63,17 +64,21 @@ qx.Mixin.define("ville.ui.core.MDataView", {
       const qLen = trimmed.length;
 
       while (textNode) {
-        const text = textNode.nodeValue || "";
-        const lower = text.toLowerCase();
-        let startPos = 0;
-        let matchIdx = lower.indexOf(trimmed, startPos);
-        while (matchIdx !== -1) {
-          const range = new Range();
-          range.setStart(textNode, matchIdx);
-          range.setEnd(textNode, matchIdx + qLen);
-          ranges.push(range);
-          startPos = matchIdx + qLen;
-          matchIdx = lower.indexOf(trimmed, startPos);
+        const parentTag =
+          textNode.parentElement && textNode.parentElement.tagName;
+        if (parentTag !== "SCRIPT" && parentTag !== "STYLE") {
+          const text = textNode.nodeValue || "";
+          const lower = text.toLowerCase();
+          let startPos = 0;
+          let matchIdx = lower.indexOf(trimmed, startPos);
+          while (matchIdx !== -1) {
+            const range = new Range();
+            range.setStart(textNode, matchIdx);
+            range.setEnd(textNode, matchIdx + qLen);
+            ranges.push(range);
+            startPos = matchIdx + qLen;
+            matchIdx = lower.indexOf(trimmed, startPos);
+          }
         }
         textNode = walker.nextNode();
       }
@@ -89,9 +94,22 @@ qx.Mixin.define("ville.ui.core.MDataView", {
   },
 
   construct() {
-    this.__dataItems = [];
-    this.__itemChangeListeners = new Map();
-    this.__virtualScrollTop = 0;
+    if (!this.__dataItems) {
+      this.__dataItems = [];
+    }
+    if (!this.__itemChangeListeners) {
+      this.__itemChangeListeners = new Map();
+    }
+    if (this.__virtualScrollTop === undefined || this.__virtualScrollTop === null) {
+      this.__virtualScrollTop = 0;
+    }
+    if (!this.__vendorThemeListenerId) {
+      this.__vendorThemeListenerId = ville.ui.theme.manager.Meta.getInstance().addListener(
+        "changeVendorTheme",
+        this._applyItemAppearance,
+        this
+      );
+    }
   },
 
   properties: {
@@ -208,6 +226,9 @@ qx.Mixin.define("ville.ui.core.MDataView", {
      * @private
      */
     __watchDataItem(item) {
+      if (!this.__itemChangeListeners) {
+        this.__itemChangeListeners = new Map();
+      }
       if (!item || this.__itemChangeListeners.has(item)) {
         return;
       }
@@ -246,6 +267,9 @@ qx.Mixin.define("ville.ui.core.MDataView", {
      * @returns {this}
      */
     setItems(items) {
+      if (!this.__dataItems) {
+        this.__dataItems = [];
+      }
       this.removeAll();
       const arr =
         items instanceof ville.data.Array
@@ -289,6 +313,9 @@ qx.Mixin.define("ville.ui.core.MDataView", {
      * @returns {this}
      */
     add(...items) {
+      if (!this.__dataItems) {
+        this.__dataItems = [];
+      }
       for (const raw of items) {
         if (!raw) continue;
         const item = this._normalizeDataItem(raw);
@@ -310,6 +337,9 @@ qx.Mixin.define("ville.ui.core.MDataView", {
      * @returns {this}
      */
     addAt(rawItem, index) {
+      if (!this.__dataItems) {
+        this.__dataItems = [];
+      }
       const item = this._normalizeDataItem(rawItem);
       const existingIdx = this.__dataItems.indexOf(item);
       if (existingIdx !== -1) {
@@ -420,7 +450,10 @@ qx.Mixin.define("ville.ui.core.MDataView", {
       if (typeof document === "undefined") {
         return null;
       }
-      const vendor = ville.core.Environment.get("ville.cssEngine") || "mantine";
+      const vendor =
+        ville.ui.theme.manager.Meta.getInstance().getVendorTheme() ||
+        ville.core.Environment.get("ville.cssEngine") ||
+        "ville";
       const selector = this.getItemAppearance() || "listitem";
       const rowH = this.getRowHeight() || 32;
       const cacheKey = `${vendor}:${selector}:${rowH}`;

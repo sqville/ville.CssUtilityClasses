@@ -1247,18 +1247,18 @@
             ObjectRegistry.register(this);
           }
 
-          if (userConstruct) {
-            userConstruct.apply(this, args);
-          } else {
-            superClass.apply(this, args);
-          }
-
-          // Run only ownMixins for this class level so chaining SuperClass.constructor.call(this)
-          // never invokes ancestor mixin constructors multiple times.
+          // Run ownMixins before userConstruct so mixin state (e.g. MDataView.__dataItems)
+          // is ready when userConstruct calls mixin methods (e.g. new List(modelOrItems)).
           for (let i = 0; i < ownMixins.length; i++) {
             if (ownMixins[i].$$constructor) {
               ownMixins[i].$$constructor.apply(this, args);
             }
+          }
+
+          if (userConstruct) {
+            userConstruct.apply(this, args);
+          } else {
+            superClass.apply(this, args);
           }
 
           this.$$initialized = true;
