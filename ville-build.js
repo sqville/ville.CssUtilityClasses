@@ -386,6 +386,19 @@ function bundleVilleApp(options = {}) {
   }
   emittedThemeBundles.unshift("bundle.min.css");
 
+  // Sync third-party JS assets in `source/resource/<appName>/js/` to `compiled/<target>/resource/<appName>/js/`
+  const appJsDir = path.resolve(cwd, "source/resource", appName, "js");
+  if (fs.existsSync(appJsDir)) {
+    const compiledJsDir = path.join(outputDir, "resource", appName, "js");
+    fs.mkdirSync(compiledJsDir, { recursive: true });
+    for (const file of fs.readdirSync(appJsDir)) {
+      const srcJsFile = path.join(appJsDir, file);
+      if (fs.statSync(srcJsFile).isFile()) {
+        fs.copyFileSync(srcJsFile, path.join(compiledJsDir, file));
+      }
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // 3. Path B Self-Contained Single-File JS Bundle (`ville-bundle.js`)
   // ---------------------------------------------------------------------------

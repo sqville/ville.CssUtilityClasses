@@ -287,7 +287,205 @@ body {
 }
 
 /* ============================================================================
- * 3. FORMS, INPUTS, LABELS & FIELDSETS (`TextField`, `NativeSelect`, `FieldSet`)
+ * 3. NAVIGATION (`ville.ui.navigation.NavLink` & `ville.ui.navigation.Breadcrumbs`)
+ * ========================================================================== */
+
+.ville-navlink {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 0.45rem;
+  font-family: var(--ville-font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-foreground, #a1a1aa);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  outline: none;
+  transition:
+    background-color 120ms var(--ease-smooth),
+    color 120ms var(--ease-smooth),
+    border-color 120ms var(--ease-smooth);
+}
+
+@media (hover: hover) {
+  .ville-navlink:hover:not([disabled]) {
+    background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+    color: var(--foreground);
+  }
+}
+
+.ville-navlink[data-active="true"],
+.ville-navlink[aria-current="page"] {
+  background-color: var(--accent-soft, rgba(72, 205, 74, 0.14));
+  color: var(--accent-soft-foreground, var(--accent, #48cd4a));
+  font-weight: 600;
+}
+
+.ville-navlink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.ville-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ville-breadcrumbs-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ville-breadcrumbs-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ville-breadcrumbs-link {
+  background: transparent;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  border-radius: 0.35rem;
+  font: inherit;
+  color: var(--muted-foreground, #a1a1aa);
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.ville-breadcrumbs-link:hover {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.ville-breadcrumbs-separator {
+  color: var(--muted, #71717a);
+  user-select: none;
+  font-size: 0.8rem;
+}
+
+.ville-breadcrumbs-current {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+/* ============================================================================
+ * 4. TABVIEW 3-VARIANT SYSTEM (`default`, `outline`, `pills` — Horizontal & Vertical)
+ * ========================================================================== */
+
+.ville-tabview {
+  width: 100%;
+}
+
+.ville-tabview-bar {
+  flex-shrink: 0;
+}
+
+.ville-tabview[data-orientation="vertical"] > .ville-tabview-bar {
+  min-width: 11.5rem;
+}
+
+.ville-tabview-button {
+  justify-content: flex-start !important;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  height: 2.15rem;
+  padding-inline: 0.85rem;
+  position: relative;
+}
+
+/* Variant 1: `default` (Mantine/Hero indicator underline for horizontal, side bar for vertical) */
+.ville-tabview-bar[data-tab-variant="default"][aria-orientation="horizontal"] {
+  border-bottom: 1px solid var(--separator);
+  padding-bottom: 0;
+}
+
+.ville-tabview-bar[data-tab-variant="default"][aria-orientation="vertical"] {
+  border-right: 1px solid var(--separator);
+  padding-right: 0.5rem;
+}
+
+.ville-tabview-button[data-tab-variant="default"] {
+  border-radius: 0.35rem;
+  background-color: transparent !important;
+  color: var(--muted-foreground);
+}
+
+.ville-tabview-button[data-tab-variant="default"][data-active="true"] {
+  color: var(--foreground) !important;
+  font-weight: 600;
+}
+
+.ville-tabview-bar[aria-orientation="horizontal"] > .ville-tabview-button[data-tab-variant="default"][data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--accent);
+}
+
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="default"][data-active="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  right: -0.5rem;
+  width: 2px;
+  border-radius: 2px;
+  background-color: var(--accent);
+}
+
+/* Variant 2: `outline` (Bordered tab button) */
+.ville-tabview-button[data-tab-variant="outline"] {
+  background-color: transparent !important;
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
+}
+
+.ville-tabview-button[data-tab-variant="outline"][data-active="true"] {
+  border-color: var(--border) !important;
+  background-color: var(--surface) !important;
+  color: var(--foreground) !important;
+  box-shadow: var(--surface-shadow);
+}
+
+/* Variant 3: `pills` (Filled rounded pill highlight — Horizontal & Vertical) */
+.ville-tabview-button[data-tab-variant="pills"] {
+  border-radius: 0.5rem;
+  background-color: transparent !important;
+  color: var(--muted-foreground);
+}
+
+.ville-tabview-button[data-tab-variant="pills"]:hover:not([data-active="true"]) {
+  background-color: color-mix(in oklab, var(--foreground) 6%, transparent) !important;
+  color: var(--foreground);
+}
+
+.ville-tabview-button[data-tab-variant="pills"][data-active="true"] {
+  background-color: var(--default) !important;
+  color: var(--foreground) !important;
+  font-weight: 600;
+}
+
+/* ============================================================================
+ * 5. FORMS, INPUTS, LABELS & FIELDSETS (`TextField`, `NativeSelect`, `FieldSet`)
  *    100% Hero UI Default: 12px (`--field-radius`) + `--field-shadow` Elevation
  * ========================================================================== */
 
@@ -369,7 +567,7 @@ select.ville-input optgroup {
 }
 
 /* ============================================================================
- * 4. MENUS, POPOVERS & OVERLAYS (`Menu`, `Popup`, `ToolTip`, `Modal`, `Window`)
+ * 6. MENUS, POPOVERS & OVERLAYS (`Menu`, `Popup`, `ToolTip`, `Modal`, `Window`)
  * ========================================================================== */
 
 .ville-menu.ville-menu-dropdown {
@@ -410,7 +608,7 @@ select.ville-input optgroup {
 }
 
 /* ============================================================================
- * 5. TYPOGRAPHY, DIVIDERS & ANCHORS (`Title`, `Text`, `Divider`, `Anchor`)
+ * 7. TYPOGRAPHY, DIVIDERS & ANCHORS (`Title`, `Text`, `Divider`, `Anchor`)
  * ========================================================================== */
 
 .ville-divider {
@@ -464,7 +662,7 @@ select.ville-input optgroup {
 }
 
 /* ============================================================================
- * 6. STAGE 6 & 7A/7B SURFACES IN DEFAULT `"ville"` THEME (`Toolbar`, `Tabs`, `Table`, `Tree`, `List`)
+ * 8. STAGE 6 & 7A/7B SURFACES IN DEFAULT `"ville"` THEME (`Toolbar`, `Tabs`, `Table`, `Tree`, `List`)
  * ========================================================================== */
 
 html[data-ville-theme="ville"] .ville-toolbar,

@@ -10,10 +10,11 @@
  * Built-in widget chrome icons (`CHECK`, `INDETERMINATE`, `RADIO_DOT`,
  * `CHEVRON_DOWN`, `CHEVRON_UP`, `CHEVRON_RIGHT`, `CHEVRON_LEFT`,
  * `CHEVRON_UP_DOWN`, `CLOSE`, `EYE`, `EYE_OFF`, `SORT_ASC`, `SORT_DESC`,
- * `FOLDER`, `FOLDER_OPEN`, `FILE`, `CALENDAR`) are stored as compact static
- * SVG descriptors and automatically deduplicated via a single hidden DOM
- * `<svg id="ville-icon-sprite-sheet"><defs>` block for high-density scalability
- * in `Table`, `Tree`, `List`, `Menu`, and `Form` widgets.
+ * `FOLDER`, `FOLDER_OPEN`, `FILE`, `CALENDAR`, `DASHBOARD`, `MOUNTAIN`,
+ * `SETTINGS`, `LOGOUT`, `MONITOR`, `HEART`, `HEART_FILLED`, `SIDEBAR`, `SEARCH`)
+ * are stored as compact static SVG descriptors and automatically deduplicated
+ * via a single hidden DOM `<svg id="ville-icon-sprite-sheet"><defs>` block for
+ * high-density scalability in `Table`, `Tree`, `List`, `Menu`, and `Form` widgets.
  */
 qx.Class.define("ville.ui.icon.Default", {
   statics: {
@@ -42,7 +43,7 @@ qx.Class.define("ville.ui.icon.Default", {
     /**
      * Built-in glyph library for core Ville UI widgets (`CheckBox`, `RadioButton`,
      * `PasswordField`, `SelectBox`, `ComboBox`, `Spinner`, `DateField`, `Menu`,
-     * `Tree`, `Table`, `Modal`, `Window`).
+     * `Tree`, `Table`, `Modal`, `Window`, `NavLink`, `Breadcrumbs`).
      */
     GLYPHS: {
       CHECK: {
@@ -235,6 +236,113 @@ qx.Class.define("ville.ui.icon.Default", {
         markup: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
       },
 
+      MONITOR: {
+        id: "ville-icon-monitor",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>'
+      },
+
+      DASHBOARD: {
+        id: "ville-icon-dashboard",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'
+      },
+
+      MOUNTAIN: {
+        id: "ville-icon-mountain",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>'
+      },
+
+      SETTINGS: {
+        id: "ville-icon-settings",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
+      },
+
+      LOGOUT: {
+        id: "ville-icon-logout",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>'
+      },
+
+      HEART: {
+        id: "ville-icon-heart",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'
+      },
+
+      HEART_FILLED: {
+        id: "ville-icon-heart-filled",
+        viewBox: "0 0 24 24",
+        fill: "currentColor",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'
+      },
+
+      SIDEBAR: {
+        id: "ville-icon-sidebar",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'
+      },
+
+      SEARCH: {
+        id: "ville-icon-search",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'
+      },
+
       AIRPLANE: {
         id: "ville-icon-airplane",
         viewBox: "0 0 20 20",
@@ -322,12 +430,7 @@ qx.Class.define("ville.ui.icon.Default", {
 
     /**
      * Creates a native `ville.html.Element` for any icon specification with zero
-     * `ville.ui.core.Widget` instance overhead:
-     *
-     * 1. Built-in glyph key (`"CHECK"`, `"CHEVRON_DOWN"`, `"AIRPLANE"`, etc.) or descriptor object
-     * 2. Iconify CSS token (`"i-tabler-check"`, `"i-fluent-airplane-20-regular"`) -> `<span class="i-..." aria-hidden="true">`
-     * 3. Raw inline `<svg ...>...</svg>` string -> `<svg>` via `useMarkup()`
-     * 4. Raster/SVG image file URI (`"images/ville_logo.png"`) -> `<img src="..." alt="" aria-hidden="true">`
+     * `ville.ui.core.Widget` instance overhead.
      *
      * @param {string|Object|ville.html.Element} iconSpec Icon key, Iconify CSS class, raw `<svg>`, descriptor, or image URI.
      * @param {{ size?: number|string, cssClass?: string, useSprite?: boolean }} [options] Optional rendering config.
@@ -347,7 +450,6 @@ qx.Class.define("ville.ui.icon.Default", {
       const cssClass = opts.cssClass;
       const useSprite = opts.useSprite !== undefined ? Boolean(opts.useSprite) : false;
 
-      // 1. Check if iconSpec is a built-in GLYPHS key (e.g., "CHECK", "CHEVRON_DOWN") or glyph descriptor object
       let glyph = null;
       if (typeof iconSpec === "string") {
         const upperKey = iconSpec.toUpperCase().replace(/-/g, "_");
@@ -384,7 +486,6 @@ qx.Class.define("ville.ui.icon.Default", {
       if (typeof iconSpec === "string") {
         const trimmed = iconSpec.trim();
 
-        // 2. Raw inline <svg> markup string
         if (trimmed.startsWith("<svg")) {
           const el = new ville.html.Element("svg");
           el.useMarkup(trimmed);
@@ -398,7 +499,6 @@ qx.Class.define("ville.ui.icon.Default", {
           return el;
         }
 
-        // 3. Iconify / Pure CSS Icon class token (e.g., "i-tabler-check", "i-fluent-airplane-20-regular")
         if (trimmed.startsWith("i-") || trimmed.includes(":")) {
           const iconClass = trimmed.includes(":")
             ? "i-" + trimmed.replace(/:/g, "-")
@@ -413,7 +513,6 @@ qx.Class.define("ville.ui.icon.Default", {
           return el;
         }
 
-        // 4. Image asset URI (e.g., "images/ville_logo.png")
         const imgEl = new ville.html.Element("img");
         imgEl.setAttribute("src", ville.ui.icon.Default.resolveImageUri(trimmed));
         imgEl.setAttribute("alt", "");
@@ -435,8 +534,7 @@ qx.Class.define("ville.ui.icon.Default", {
 
     /**
      * Materializes a live browser DOM `Element` (`<svg>`, `<span>`, or `<img>`)
-     * directly for high-density `<template>` row cloning in `MDataView` (`SelectBox`,
-     * `ComboBox`, `List`, `Tree`, `Table`), defaulting to `useSprite: true` for built-in glyphs.
+     * directly for high-density `<template>` row cloning in `MDataView`.
      *
      * @param {string|Object|ville.html.Element} iconSpec Icon key, Iconify class, raw `<svg>`, or image URI.
      * @param {{ size?: number|string, cssClass?: string, useSprite?: boolean }} [options] Optional rendering config.

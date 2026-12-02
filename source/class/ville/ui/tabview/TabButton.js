@@ -60,12 +60,95 @@ qx.Class.define("ville.ui.tabview.TabButton", {
       check: "Boolean",
       init: false,
       apply: "_applyShowCloseButton"
+    },
+
+    /**
+     * Visual tab button variant (inherited when themes include `"button"`).
+     */
+    variant: {
+      init: "default",
+      check: ["default", "filled", "light", "outline", "subtle", "transparent", "white", "pills"],
+      nullable: true,
+      themeable: true,
+      apply: "_applyVariant",
+      event: "changeVariant"
+    },
+
+    /**
+     * Tab button size scale.
+     */
+    size: {
+      check: [
+        "xs", "sm", "md", "lg", "xl",
+        "compact-xs", "compact-sm", "compact-md", "compact-lg", "compact-xl"
+      ],
+      nullable: true,
+      themeable: true,
+      apply: "_applySize"
+    },
+
+    /**
+     * Border radius scale (`"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"`).
+     */
+    radius: {
+      check: ["xs", "sm", "md", "lg", "xl"],
+      nullable: true,
+      themeable: true,
+      apply: "_applyRadius"
+    },
+
+    /**
+     * Whether the tab button expands to fill 100% of its container width.
+     */
+    fullWidth: {
+      check: "Boolean",
+      init: false,
+      themeable: true,
+      apply: "_applyFullWidth"
+    },
+
+    /**
+     * Placement of the icon relative to the label (`"left"` or `"right"`).
+     */
+    iconPosition: {
+      check: ["left", "right"],
+      init: "left",
+      themeable: true,
+      apply: "_applyIconPosition"
     }
   },
 
   members: {
     /** @type {ville.html.Element|null} @private */
     __closeBtnEl: null,
+
+    _isIconRight() {
+      return this.getIconPosition() === "right";
+    },
+
+    _applyVariant(value, old) {
+      this._syncModifierState("variant", value, old);
+    },
+
+    _applySize(value, old) {
+      this._syncModifierState("size", value, old);
+    },
+
+    _applyRadius(value, old) {
+      this._syncModifierState("radius", value, old);
+    },
+
+    _applyFullWidth(value) {
+      if (value) {
+        this.addState("fullWidth");
+      } else {
+        this.removeState("fullWidth");
+      }
+    },
+
+    _applyIconPosition(value, old) {
+      this._syncModifierState("iconPosition", value, old);
+    },
 
     _applyGroup(value, old) {
       if (old) {

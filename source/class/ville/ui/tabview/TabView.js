@@ -4,6 +4,8 @@
  *
  * Baseline 2025 Enhancements:
  * - Semantic ARIA tablist (`role="tablist"`), tab (`role="tab"`), and tabpanel (`role="tabpanel"`).
+ * - Supports 3 visual variants (`"default"`, `"outline"`, `"pills"`) across both
+ *   horizontal (`"top"`, `"bottom"`) and vertical (`"left"`, `"right"`) orientations.
  * - Inactive pages use `visibility: "until-found"` (`hidden="until-found"`) by default so
  *   native browser Find-in-Page (`Ctrl+F` / `Cmd+F`) searches across all tabs and fires
  *   the `"beforematch"` event to auto-activate the matching tab.
@@ -22,8 +24,9 @@ qx.Class.define("ville.ui.tabview.TabView", {
 
   /**
    * @param barPosition {String?"top"} Initial bar position (`"top"`, `"bottom"`, `"left"`, `"right"`)
+   * @param variant {String?"default"} Initial tab variant (`"default"`, `"outline"`, `"pills"`)
    */
-  construct(barPosition) {
+  construct(barPosition, variant) {
     super();
 
     this.__barPositionToState = {
@@ -44,6 +47,12 @@ qx.Class.define("ville.ui.tabview.TabView", {
       this.setBarPosition(barPosition);
     } else {
       this.initBarPosition();
+    }
+
+    if (variant != null) {
+      this.setVariant(variant);
+    } else {
+      this.initVariant();
     }
 
     this.addListener("keydown", this._onKeyDown, this);
@@ -67,6 +76,18 @@ qx.Class.define("ville.ui.tabview.TabView", {
       check: ["left", "right", "top", "bottom"],
       init: "top",
       apply: "_applyBarPosition"
+    },
+
+    /**
+     * Visual variant of the TabView tab buttons (`"default"`, `"outline"`, `"pills"`),
+     * supporting both horizontal (`top`/`bottom`) and vertical (`left`/`right`) orientations.
+     */
+    variant: {
+      check: ["default", "outline", "pills"],
+      init: "default",
+      themeable: true,
+      apply: "_applyVariant",
+      event: "changeVariant"
     },
 
     /**
@@ -117,7 +138,6 @@ qx.Class.define("ville.ui.tabview.TabView", {
         pane.add(page);
       }
 
-      // Set Initial Hidden / Visible State before registering with RadioGroup
       const currentSelection = this.__radioGroup.getSelection();
       if (currentSelection.length === 0) {
         this.__selectedPage = page;
@@ -127,7 +147,11 @@ qx.Class.define("ville.ui.tabview.TabView", {
       }
 
       this.__radioGroup.add(button);
-      page.addState(this.__barPositionToState[this.getBarPosition()]);
+      const barPosState = this.__barPositionToState[this.getBarPosition()];
+      page.addState(barPosState);
+      button.addState(barPosState);
+      button.addState("variant-" + this.getVariant());
+      button.setAttribute("data-tab-variant", this.getVariant());
 
       page.addListener("close", this._onPageClose, this);
     },
@@ -156,7 +180,9 @@ qx.Class.define("ville.ui.tabview.TabView", {
         }
       }
 
-      page.removeState(this.__barPositionToState[this.getBarPosition()]);
+      const barPosState = this.__barPositionToState[this.getBarPosition()];
+      page.removeState(barPosState);
+      button.removeState(barPosState);
     },
 
     /**
@@ -199,13 +225,14 @@ qx.Class.define("ville.ui.tabview.TabView", {
       const horizontal = value === "top" || value === "bottom";
 
       bar.setAttribute("aria-orientation", horizontal ? "horizontal" : "vertical");
+      this._setAttribute("data-orientation", horizontal ? "horizontal" : "vertical");
+      this._setAttribute("data-bar-position", value);
 
-      // Re-arrange layout direction and child order
       this._removeAll();
 
       if (horizontal) {
         this._setLayout(new ville.ui.layout.VBox());
-        bar.setLayout(new ville.ui.layout.HBox(2));
+        bar.setLayout(new ville.ui.layout.HBox(4));
         if (value === "top") {
           this._add(bar);
           this._add(pane, { flex: 1 });
@@ -214,8 +241,8 @@ qx.Class.define("ville.ui.tabview.TabView", {
           this._add(bar);
         }
       } else {
-        this._setLayout(new ville.ui.layout.HBox());
-        bar.setLayout(new ville.ui.layout.VBox(2));
+        this._setLayout(new ville.ui.layout.HBox(24));
+        bar.setLayout(new ville.ui.layout.VBox(4));
         if (value === "left") {
           this._add(bar);
           this._add(pane, { flex: 1 });
@@ -233,6 +260,7 @@ qx.Class.define("ville.ui.tabview.TabView", {
         pane.removeState(oldState);
         for (let i = 0; i < pages.length; i++) {
           pages[i].removeState(oldState);
+          pages[i].getButton().removeState(oldState);
         }
       }
 
@@ -243,6 +271,24 @@ qx.Class.define("ville.ui.tabview.TabView", {
         pane.addState(newState);
         for (let i = 0; i < pages.length; i++) {
           pages[i].addState(newState);
+          pages[i].getButton().addState(newState);
+        }
+      }
+    },
+
+    _applyVariant(value, old) {
+      this._syncModifierState("variant", value, old);
+      const bar = this.getChildControl("bar");
+      bar._syncModifierState("variant", value, old);
+      this._setAttribute("data-tab-variant", value);
+      bar.setAttribute("data-tab-variant", value);
+
+      const pages = this.getChildren();
+      for (let i = 0; i < pages.length; i++) {
+        const btn = pages[i].getButton();
+        if (btn) {
+          btn._syncModifierState("variant", value, old);
+          btn.setAttribute("data-tab-variant", value);
         }
       }
     },

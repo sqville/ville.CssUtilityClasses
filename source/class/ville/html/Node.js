@@ -447,14 +447,10 @@ qx.Class.define("ville.html.Node", {
         for (let i = 0; i < length; i++) {
           const child = children[i];
           if (child.isVisible() && child._included) {
-            if (!child._domNode) {
+            if (!child._domNode || child._modifiedChildren) {
               child.flush();
             } else {
               child._syncData();
-              if (child._modifiedChildren) {
-                child._syncChildren();
-                child._modifiedChildren = false;
-              }
             }
           }
         }
@@ -580,6 +576,9 @@ qx.Class.define("ville.html.Node", {
       for (let i = 0; i < dataLength; i++) {
         const dataChild = dataChildren[i];
         if (dataChild._included) {
+          if (!dataChild._domNode && dataChild.isVisible()) {
+            dataChild.flush();
+          }
           const dataEl = dataChild._domNode;
           const domEl = domChildren[domPos];
           if (!dataEl) {

@@ -396,9 +396,17 @@ qx.Theme.define("ville.cssuc.theme.ville.Appearance", {
           cssUtilityClass: "ville-navlink",
           cssStates: {
             "set-attributes": {
-              "data-active": states.active ? "true" : null
+              "data-active": states.active ? "true" : null,
+              "data-opened": states.opened ? "true" : null
             }
           }
+        };
+      }
+    },
+    breadcrumbs: {
+      style() {
+        return {
+          cssUtilityClass: "ville-breadcrumbs"
         };
       }
     },
