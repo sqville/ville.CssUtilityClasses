@@ -181,6 +181,10 @@ qx.Class.define("ville.ui.form.NativeSelect", {
      *
      * @returns {Array<Object>}
      */
+    setOptions(items) {
+      return this.setItems(items);
+    },
+
     getItems() {
       return this.__items ? this.__items.slice() : [];
     },

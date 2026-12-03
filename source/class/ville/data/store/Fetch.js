@@ -13,6 +13,12 @@
  *   `timeout` is configured.
  * - Uses `ville.data.marshal.Json` (`Proxy`-backed reactive JSON marshaling) with
  *   zero runtime `qx.Class.define` overhead.
+ *
+ * @ignore(fetch)
+ * @ignore(AbortController)
+ * @ignore(AbortSignal)
+ * @ignore(AbortSignal.any)
+ * @ignore(AbortSignal.timeout)
  */
 qx.Class.define("ville.data.store.Fetch", {
   extend: qx.core.Object,

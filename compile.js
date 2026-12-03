@@ -11,6 +11,93 @@ qx.Class.define("ville.compiler.CompilerApi", {
         command.addListener("writingApplication", this._onWritingApplication, this);
         command.addListener("writtenApplication", this._onWrittenApplication, this);
       }
+      if (
+        qx.tool.cli.commands.Serve &&
+        command instanceof qx.tool.cli.commands.Serve
+      ) {
+        command.addListener("beforeStart", this._onBeforeServeStart, this);
+      }
+    },
+
+    /**
+     * Registers SPA history-fallback routing and Chrome DevTools `.well-known`
+     * endpoint handling on `qx serve`'s Express instance so clean pathname routes
+     * (`/villeuiapp/welcome`, `/villeuiapp/dashboard`, `/villeuiapp/ranges/chisos-mountains`)
+     * support direct page loads and browser refreshes (`Cmd+R`) without 404 or CSP errors.
+     */
+    _onBeforeServeStart(evt) {
+      const data = evt.getData ? evt.getData() : null;
+      if (!data || !data.application || !data.outputdir) {
+        return;
+      }
+
+      const app = data.application;
+      const outputDir = path.resolve(process.cwd(), data.outputdir);
+
+      // 1. Silence Chrome DevTools automatic workspace probe so it never hits Express's 404 CSP handler
+      app.get("/.well-known/appspecific/com.chrome.devtools.json", (req, res) => {
+        res.status(200).type("application/json").send("{}");
+      });
+
+      // 2. SPA clean-pathname fallback middleware for standalone apps (e.g. /villeuiapp/*)
+      app.use((req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          return next();
+        }
+
+        const reqPath = req.path || "/";
+
+        // If a nested route accidentally requested /<appName>/resource/..., rewrite to /resource/...
+        const nestedResMatch = reqPath.match(/^\/[^/]+\/resource\/(.+)$/);
+        if (nestedResMatch) {
+          const candidateRes = path.join(outputDir, "resource", nestedResMatch[1]);
+          if (fs.existsSync(candidateRes) && fs.statSync(candidateRes).isFile()) {
+            return res.sendFile(candidateRes);
+          }
+        }
+
+        // Only apply SPA HTML fallback to extensionless routes (e.g. /villeuiapp/welcome, /villeuiapp/ranges/chisos-mountains)
+        if (path.extname(reqPath) !== "") {
+          return next();
+        }
+
+        const segments = reqPath.split("/").filter(Boolean);
+        if (segments.length === 0) {
+          return next();
+        }
+
+        // Check both /<appName>/... and /compiled/<target>/<appName>/...
+        let appName = segments[0];
+        let basePrefix = `/${appName}/`;
+        let appIndexHtml = path.join(outputDir, appName, "index.html");
+
+        if (
+          !fs.existsSync(appIndexHtml) &&
+          segments.length >= 3 &&
+          segments[0] === "compiled"
+        ) {
+          appName = segments[2];
+          basePrefix = `/${segments[0]}/${segments[1]}/${appName}/`;
+          appIndexHtml = path.join(outputDir, appName, "index.html");
+        }
+
+        if (!fs.existsSync(appIndexHtml)) {
+          return next();
+        }
+
+        let html = fs.readFileSync(appIndexHtml, "utf8");
+        if (!html.includes("<base ")) {
+          html = html.replace(
+            /<head(\s[^>]*)?>/i,
+            (m) => `${m}\n  <base href="${basePrefix}" />`
+          );
+        }
+        res.status(200).type("text/html; charset=utf-8").send(html);
+      });
+
+      qx.tool.compiler.Console.info(
+        "[ville-serve] Enabled SPA clean-pathname routing fallback & Chrome DevTools .well-known handler."
+      );
     },
 
     /**

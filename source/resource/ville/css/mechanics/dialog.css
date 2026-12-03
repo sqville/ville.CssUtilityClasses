@@ -36,6 +36,13 @@ dialog.ville-modal {
   margin: auto;
 }
 
+dialog.ville-modal[data-size="xs"] { --ville-modal-size: 22rem; }
+dialog.ville-modal[data-size="sm"] { --ville-modal-size: 26rem; }
+dialog.ville-modal[data-size="md"] { --ville-modal-size: 34rem; }
+dialog.ville-modal[data-size="lg"] { --ville-modal-size: 48rem; }
+dialog.ville-modal[data-size="xl"] { --ville-modal-size: 64rem; }
+dialog.ville-modal[data-size="full"] { --ville-modal-size: 94dvw; }
+
 dialog.ville-window {
   position: fixed;
   inset: auto;

@@ -321,8 +321,8 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   box-sizing: border-box;
   background-color: var(--wtx-bg-canvas);
   border-right: none;
-  z-index: 20;
-  overflow: hidden;
+  z-index: 40;
+  overflow: visible;
 }
 
 .wtx-sidebar[data-collapsed="true"] {
@@ -400,14 +400,14 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   display: none !important;
 }
 
-.wtx-sidebar[data-collapsed="true"] .ville-navlink {
+.wtx-sidebar[data-collapsed="true"] .wtx-sidebar-top .ville-navlink {
   justify-content: center;
   padding: 0.5rem;
   font-size: 0;
   gap: 0;
 }
 
-.wtx-sidebar[data-collapsed="true"] .ville-navlink svg {
+.wtx-sidebar[data-collapsed="true"] .wtx-sidebar-top .ville-navlink svg {
   width: 1.15rem;
   height: 1.15rem;
 }
@@ -484,7 +484,7 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   border-radius: 0.65rem;
   box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55);
   padding: 0.35rem;
-  z-index: 50;
+  z-index: 120;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -808,18 +808,40 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
-  padding: 0.25rem 0.65rem !important;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0 !important;
   border-radius: 9999px !important;
   cursor: pointer;
   transition: transform 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
+.wtx-detail-heart-btn svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.wtx-card-fav-heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ef4444;
+  flex-shrink: 0;
+  padding-top: 0.1rem;
+}
+
 .wtx-detail-heart-btn[data-active="true"],
 .wtx-detail-heart-btn[aria-pressed="true"] {
-  background-color: var(--wtx-theme-accent-soft) !important;
-  border-color: var(--wtx-theme-accent) !important;
-  color: var(--wtx-theme-accent-text) !important;
+  background-color: var(--wtx-bg-elevated) !important;
+  border-color: var(--wtx-border) !important;
+  color: #ef4444 !important;
+}
+
+.wtx-detail-heart-btn[data-active="true"]:hover,
+.wtx-detail-heart-btn[aria-pressed="true"]:hover {
+  background-color: var(--wtx-bg-hover) !important;
+  border-color: var(--wtx-border-strong) !important;
+  color: #ef4444 !important;
 }
 
 .wtx-detail-sub-pill {
@@ -1016,4 +1038,377 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   background-color: var(--wtx-bg-elevated);
   border: 1px solid var(--wtx-border);
   border-radius: 0.55rem;
+}
+
+
+/* ============================================================================
+ * 10. DEMO APP 2 — TEXAS 6-MAN FOOTBALL STATS TOP-HEADER APPSHELL
+ * ========================================================================== */
+.sixman-appshell {
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--wtx-bg-canvas);
+  color: var(--wtx-text-primary);
+  font-family: var(--ville-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+.sixman-header {
+  height: 3.75rem;
+  min-height: 3.75rem;
+  width: 100%;
+  padding: 0 1.35rem;
+  box-sizing: border-box;
+  background-color: var(--wtx-bg-surface);
+  border-bottom: 1px solid var(--wtx-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.sixman-brand-badge {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.5rem;
+  background-color: var(--wtx-theme-accent-soft);
+  border: 1px solid var(--wtx-theme-accent);
+  color: var(--wtx-theme-accent-text);
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sixman-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sixman-header-navlink {
+  width: auto !important;
+  padding: 0.42rem 0.85rem !important;
+  border-radius: 0.5rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+
+.sixman-main {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  padding: 1.15rem 1.35rem 1.35rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  overflow: hidden;
+  background-color: var(--wtx-bg-surface);
+}
+
+.sixman-title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.sixman-sql-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--wtx-theme-accent-text);
+  background-color: var(--wtx-bg-canvas);
+  border: 1px solid var(--wtx-border);
+  border-radius: 0.4rem;
+  padding: 0.22rem 0.6rem;
+}
+
+.sixman-kpi-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.32rem 0.7rem;
+  border-radius: 0.45rem;
+  background-color: var(--wtx-bg-canvas);
+  border: 1px solid var(--wtx-border);
+  color: var(--wtx-text-primary);
+}
+
+.sixman-brand-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.sixman-header-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.sixman-theme-select {
+  width: 11rem !important;
+  min-width: 11rem !important;
+  max-width: 11rem !important;
+  flex: 0 0 11rem !important;
+}
+
+.sixman-filter-select {
+  width: auto !important;
+  min-width: 11.5rem !important;
+  max-width: 14.5rem !important;
+  flex: 0 0 auto !important;
+}
+
+.sixman-brand-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  line-height: 1.15;
+}
+
+.sixman-brand-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--wtx-text-primary);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.sixman-brand-sub {
+  font-size: 0.71rem;
+  color: var(--wtx-text-secondary);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.sixman-duckdb-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  border-radius: 9999px;
+  background-color: var(--wtx-theme-accent-soft);
+  border: 1px solid color-mix(in oklab, var(--wtx-theme-accent) 45%, transparent);
+  color: var(--wtx-theme-accent-text);
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.sixman-duckdb-badge:hover,
+.sixman-duckdb-badge:focus-visible {
+  border-color: var(--wtx-theme-accent);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.sixman-duckdb-badge[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  padding: 0.42rem 0.7rem;
+  border-radius: 0.45rem;
+  background-color: var(--wtx-bg-elevated);
+  border: 1px solid var(--wtx-border-strong);
+  color: var(--wtx-text-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+  pointer-events: none;
+  z-index: 200;
+}
+
+.sixman-duckdb-badge[data-tooltip]::before {
+  content: "";
+  position: absolute;
+  top: calc(100% + 0.22rem);
+  right: 0.68rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: var(--wtx-bg-elevated);
+  border-top: 1px solid var(--wtx-border-strong);
+  border-left: 1px solid var(--wtx-border-strong);
+  transform: rotate(45deg);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 140ms ease, visibility 140ms ease;
+  pointer-events: none;
+  z-index: 201;
+}
+
+.sixman-duckdb-badge[data-tooltip]:hover::after,
+.sixman-duckdb-badge[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.sixman-duckdb-badge[data-tooltip]:hover::before,
+.sixman-duckdb-badge[data-tooltip]:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sixman-table-view {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.sixman-sql-runner-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  background-color: var(--wtx-bg-canvas);
+  border: 1px solid var(--wtx-border);
+  border-radius: 0.6rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.sixman-sql-preset-select {
+  width: 18.5rem !important;
+  min-width: 15rem !important;
+  max-width: 20rem !important;
+  flex: 0 0 auto !important;
+}
+
+.sixman-sql-input input,
+input.sixman-sql-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.78rem !important;
+  color: var(--wtx-theme-accent-text) !important;
+}
+
+.sixman-analytics-view {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 1.5rem;
+}
+
+.sixman-analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.sixman-charts-grid-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+@media (max-width: 1080px) {
+  .sixman-analytics-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sixman-charts-grid-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sixman-modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.sixman-modal-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--wtx-border);
+}
+
+.sixman-modal-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.sixman-modal-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.sixman-modal-kpi-card {
+  background-color: var(--wtx-bg-canvas);
+  border: 1px solid var(--wtx-border);
+  border-radius: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sixman-modal-chart-card {
+  background-color: var(--wtx-bg-canvas);
+  border: 1px solid var(--wtx-border);
+  border-radius: 0.6rem;
+  padding: 0.75rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+@media (max-width: 900px) {
+  .sixman-modal-stack {
+    min-width: 90vw;
+  }
+  .sixman-modal-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

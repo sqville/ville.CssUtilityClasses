@@ -1,0 +1,403 @@
+/**
+ * Ville UI — Layer 2 Material UI v9 Theme (`"ville.cssEngine": "mui"`)
+ * Component Rules Adapted from `@mui/material` v9.6.0 (`.Mui*`)
+ *
+ * Authentic Material UI Visual Signatures:
+ *  - `.MuiPaper-root` & `.MuiCard-root` with 3-part Umbra/Penumbra/Ambient elevation shadows
+ *    (`--mui-shadows-1` .. `24`) and dark-mode elevation overlays (`--mui-overlays-*`)
+ *  - `.MuiButton-root` (`--mui-shape-borderRadius: 4px`, `font-weight: 500`,
+ *    `letter-spacing: 0.02857em`, contained buttons with `--mui-shadows-2` -> `--mui-shadows-4`
+ *    on hover and `--mui-shadows-6` on active press)
+ *  - `.MuiOutlinedInput-root` (`1px solid var(--mui-palette-outlined-border)` at rest,
+ *    darkening to `var(--mui-palette-text-primary)` on hover, and expanding to a crisp
+ *    `2px solid var(--mui-palette-primary-main)` ring on `:focus`)
+ *  - `.MuiTab-root` & `.ville-navlink` with Material Blue active selection and `2px` bottom
+ *    indicator bar (`--mui-palette-primary-main`).
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-color: var(--mui-palette-divider);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mui-palette-outlined-border) transparent;
+}
+
+body {
+  margin: 0;
+  background-color: var(--mui-palette-background-default);
+  color: var(--mui-palette-text-primary);
+  font-family: var(--mui-font-family);
+  font-size: 0.875rem;
+  line-height: 1.43;
+  letter-spacing: 0.01071em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================================================================
+ * 1. APPSHELL, PAPER & CARDS (`.MuiPaper-root`, `.MuiCard-root`)
+ * ========================================================================== */
+
+.ville-appshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background-color: var(--mui-palette-background-default);
+  color: var(--mui-palette-text-primary);
+}
+
+.ville-appshell-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 3.5rem;
+  border-bottom: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-4);
+  box-shadow: var(--mui-shadows-4);
+}
+
+.ville-appshell-main {
+  flex: 1;
+  padding: 1.5rem;
+}
+
+.ville-hgroup {
+  display: flex;
+  flex-direction: row;
+  align-items: var(--group-align, center);
+  justify-content: var(--group-justify, flex-start);
+  gap: var(--group-gap, 0.5rem);
+  flex-wrap: var(--group-wrap, wrap);
+}
+
+.ville-vstack {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--stack-align, stretch);
+  justify-content: var(--stack-justify, flex-start);
+  gap: var(--stack-gap, 1rem);
+}
+
+.ville-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.MuiPaper-root,
+.MuiCard-root,
+.ville-card {
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-1);
+  color: var(--mui-palette-text-primary);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--mui-shadows-1);
+  transition: box-shadow 300ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+}
+
+/* Apply Material UI Paper elevation & surface overlays to app cards when MUI theme is active */
+html[data-ville-theme="mui"] .wtx-stat-card,
+html[data-ville-theme="mui"] .wtx-activity-panel,
+html[data-ville-theme="mui"] .wtx-range-card,
+html[data-ville-theme="mui"] .wtx-ranges-toolbar,
+html[data-ville-theme="mui"] .wtx-detail-data-card,
+html[data-ville-theme="mui"] .wtx-detail-notes-card,
+html[data-ville-theme="mui"] .wtx-welcome-card,
+html[data-ville-theme="mui"] .sixman-sql-runner-bar,
+html[data-ville-theme="mui"] .sixman-modal-kpi-card,
+html[data-ville-theme="mui"] .sixman-modal-chart-card {
+  border-radius: var(--mui-shape-borderRadius);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-1);
+  box-shadow: var(--mui-shadows-2);
+}
+
+html[data-ville-theme="mui"] .wtx-range-card:hover {
+  box-shadow: var(--mui-shadows-6);
+}
+
+/* ============================================================================
+ * 2. MATERIAL UI BUTTONS (`.MuiButton-root` / `.ville-btn`)
+ *    4px radius, 500 weight, 0.02857em tracking, Umbra/Penumbra elevation shadows
+ * ========================================================================== */
+
+.MuiButton-root,
+.ville-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border-radius: var(--button-radius, var(--mui-shape-borderRadius));
+  font-family: var(--mui-font-family);
+  font-size: var(--button-fz, 0.875rem);
+  font-weight: 500;
+  line-height: 1.75;
+  letter-spacing: 0.02857em;
+  height: var(--button-height, 2.25rem);
+  min-height: 2rem;
+  padding-inline: var(--button-padding-x, 1rem);
+  border: 1px solid var(--mui-palette-outlined-border);
+  background-color: var(--mui-palette-background-paper);
+  color: var(--mui-palette-text-primary);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition:
+    background-color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+    box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+    border-color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+    color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+}
+
+@media (hover: hover) {
+  .MuiButton-root:hover:not([disabled]):not([aria-disabled="true"]),
+  .ville-btn:hover:not([disabled]):not([aria-disabled="true"]) {
+    background-color: var(--mui-palette-action-hover);
+    border-color: var(--mui-palette-text-primary);
+  }
+}
+
+.MuiButton-root:focus-visible,
+.ville-btn:focus-visible {
+  outline: 2px solid var(--mui-palette-primary-main);
+  outline-offset: 2px;
+}
+
+.MuiButton-root[disabled],
+.MuiButton-root[aria-disabled="true"],
+.ville-btn[disabled],
+.ville-btn[aria-disabled="true"],
+.ville-btn[data-disabled="true"] {
+  background-color: var(--mui-palette-action-disabledBackground);
+  border-color: transparent;
+  color: var(--mui-palette-action-disabled);
+  box-shadow: none;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* --- Variant: Contained / Filled (`data-variant="filled"` | `"primary"`) --- */
+.MuiButton-root[data-variant="filled"],
+.MuiButton-root[data-variant="primary"],
+.ville-btn[data-variant="filled"],
+.ville-btn[data-variant="primary"] {
+  background-color: var(--mui-palette-primary-main);
+  border-color: transparent;
+  color: var(--mui-palette-primary-contrastText);
+  box-shadow: var(--mui-shadows-2);
+}
+
+@media (hover: hover) {
+  .MuiButton-root[data-variant="filled"]:hover:not([disabled]),
+  .MuiButton-root[data-variant="primary"]:hover:not([disabled]),
+  .ville-btn[data-variant="filled"]:hover:not([disabled]),
+  .ville-btn[data-variant="primary"]:hover:not([disabled]) {
+    background-color: var(--mui-palette-primary-dark);
+    border-color: transparent;
+    color: var(--mui-palette-primary-contrastText);
+    box-shadow: var(--mui-shadows-4);
+  }
+}
+
+.MuiButton-root[data-variant="filled"]:active:not([disabled]),
+.MuiButton-root[data-variant="primary"]:active:not([disabled]),
+.ville-btn[data-variant="filled"]:active:not([disabled]),
+.ville-btn[data-variant="primary"]:active:not([disabled]) {
+  box-shadow: var(--mui-shadows-6);
+}
+
+/* --- Variant: Text / Subtle (`data-variant="subtle"` | `"ghost"`) --- */
+.MuiButton-root[data-variant="subtle"],
+.MuiButton-root[data-variant="ghost"],
+.ville-btn[data-variant="subtle"],
+.ville-btn[data-variant="ghost"] {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--mui-palette-text-secondary);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .MuiButton-root[data-variant="subtle"]:hover:not([disabled]),
+  .MuiButton-root[data-variant="ghost"]:hover:not([disabled]),
+  .ville-btn[data-variant="subtle"]:hover:not([disabled]),
+  .ville-btn[data-variant="ghost"]:hover:not([disabled]) {
+    background-color: var(--mui-palette-action-hover);
+    border-color: transparent;
+    color: var(--mui-palette-text-primary);
+  }
+}
+
+/* --- Variant: Outlined (`data-variant="outline"` | `"light"`) --- */
+.MuiButton-root[data-variant="outline"],
+.MuiButton-root[data-variant="light"],
+.ville-btn[data-variant="outline"],
+.ville-btn[data-variant="light"] {
+  background-color: transparent;
+  border-color: rgba(var(--mui-palette-primary-mainChannel), 0.5);
+  color: var(--mui-palette-primary-main);
+}
+
+@media (hover: hover) {
+  .MuiButton-root[data-variant="outline"]:hover:not([disabled]),
+  .MuiButton-root[data-variant="light"]:hover:not([disabled]),
+  .ville-btn[data-variant="outline"]:hover:not([disabled]),
+  .ville-btn[data-variant="light"]:hover:not([disabled]) {
+    background-color: var(--mui-palette-action-selected);
+    border-color: var(--mui-palette-primary-main);
+  }
+}
+
+/* --- ToggleButton Active State (`data-active="true"`) --- */
+.MuiButton-root[data-active="true"],
+.ville-btn[data-active="true"] {
+  background-color: var(--mui-palette-action-selected);
+  border-color: var(--mui-palette-primary-main);
+  color: var(--mui-palette-primary-main);
+}
+
+/* ============================================================================
+ * 3. MATERIAL UI OUTLINED INPUTS & SELECTS (`.MuiOutlinedInput-root`)
+ *    `1px solid --mui-palette-outlined-border` -> hover `text-primary` ->
+ *    focus `2px solid --mui-palette-primary-main`
+ * ========================================================================== */
+
+.MuiOutlinedInput-root,
+.ville-input {
+  display: block;
+  height: var(--input-height, 2.25rem);
+  min-height: 2.25rem;
+  width: 100%;
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-outlined-border);
+  background-color: var(--mui-palette-background-paper);
+  padding: 0.375rem 0.875rem;
+  font-family: var(--mui-font-family);
+  font-size: 0.875rem;
+  line-height: 1.4375em;
+  color: var(--mui-palette-text-primary);
+  outline: none;
+  transition:
+    border-color 200ms cubic-bezier(0, 0, 0.2, 1) 0ms,
+    box-shadow 200ms cubic-bezier(0, 0, 0.2, 1) 0ms;
+}
+
+.MuiOutlinedInput-root::placeholder,
+.ville-input::placeholder {
+  color: var(--mui-palette-text-disabled);
+}
+
+@media (hover: hover) {
+  .MuiOutlinedInput-root:hover:not(:focus):not([disabled]),
+  .ville-input:hover:not(:focus):not([disabled]) {
+    border-color: var(--mui-palette-text-primary);
+  }
+}
+
+.MuiOutlinedInput-root:focus,
+.MuiOutlinedInput-root:focus-visible,
+.ville-input:focus,
+.ville-input:focus-visible {
+  border-color: var(--mui-palette-primary-main);
+  box-shadow: inset 0 0 0 1px var(--mui-palette-primary-main);
+  outline: none;
+}
+
+.Mui-error,
+.ville-input-invalid,
+.ville-input[data-invalid="true"],
+.ville-input[aria-invalid="true"] {
+  border-color: var(--mui-palette-error-main);
+  box-shadow: inset 0 0 0 1px var(--mui-palette-error-main);
+}
+
+.MuiFormLabel-root,
+.ville-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-family: var(--mui-font-family);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mui-palette-text-secondary);
+  width: 100%;
+}
+
+/* ============================================================================
+ * 4. MATERIAL UI TABS (`.MuiTab-root`), NAVLINKS, MENUS & DIALOGS
+ * ========================================================================== */
+
+html[data-ville-theme="mui"] .ville-navlink[data-active="true"] {
+  background-color: var(--mui-palette-action-selected) !important;
+  color: var(--mui-palette-primary-main) !important;
+  font-weight: 600 !important;
+}
+
+html[data-ville-theme="mui"] .ville-tabview-bar {
+  border-bottom: 1px solid var(--mui-palette-divider);
+  gap: 0.25rem;
+}
+
+html[data-ville-theme="mui"] .ville-tabview-button {
+  position: relative;
+  border-radius: var(--mui-shape-borderRadius) var(--mui-shape-borderRadius) 0 0 !important;
+  border: none !important;
+  background-color: transparent !important;
+  color: var(--mui-palette-text-secondary) !important;
+  font-weight: 500;
+  letter-spacing: 0.02857em;
+}
+
+html[data-ville-theme="mui"] .ville-tabview-button[data-active="true"] {
+  color: var(--mui-palette-primary-main) !important;
+  border-bottom: 2px solid var(--mui-palette-primary-main) !important;
+}
+
+.MuiMenu-paper,
+.ville-menu.ville-menu-dropdown {
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-8);
+  color: var(--mui-palette-text-primary);
+  padding: 0.5rem 0;
+  box-shadow: var(--mui-shadows-8);
+}
+
+.MuiMenuItem-root,
+.ville-menu-item-el.ville-menu-item {
+  padding: 0.45rem 1rem;
+  font-family: var(--mui-font-family);
+  font-size: 0.875rem;
+  color: var(--mui-palette-text-primary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .MuiMenuItem-root:hover:not([disabled]),
+  .ville-menu-item-el.ville-menu-item:hover:not([disabled]) {
+    background-color: var(--mui-palette-action-hover);
+  }
+}
+
+html[data-ville-theme="mui"] dialog.ville-modal,
+html[data-ville-theme="mui"] dialog.ville-window {
+  border-radius: 8px;
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-24);
+  color: var(--mui-palette-text-primary);
+  box-shadow: var(--mui-shadows-24);
+}

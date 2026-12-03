@@ -1300,8 +1300,8 @@ qx.Class.define("villeuiapp.data.LocalData", {
     },
 
     computeInitials(nameStr) {
-      const clean = String(nameStr || "West Texas Mountains Enthusiast").trim();
-      if (!clean || clean === "West Texas Mountains Enthusiast") return "WE";
+      const clean = String(nameStr || "WTM Enthusiast").trim();
+      if (!clean || clean === "WTM Enthusiast") return "WE";
       const parts = clean.split(/\s+/).filter(Boolean);
       if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
       return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -1336,7 +1336,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
   properties: {
     userName: {
       check: "String",
-      init: "West Texas Mountains Enthusiast",
+      init: "WTM Enthusiast",
       event: "changeUserName"
     },
 
@@ -1391,11 +1391,15 @@ qx.Class.define("villeuiapp.data.LocalData", {
     _loadFromLocalStorage() {
       const KEYS = villeuiapp.data.LocalData.STORAGE_KEYS;
       const savedUser = this._readJson(KEYS.USER, {
-        name: "West Texas Mountains Enthusiast",
+        name: "WTM Enthusiast",
         email: "wtxmnts@villeui.com",
         initials: "WE"
       });
       if (savedUser && savedUser.name) {
+        if (savedUser.name === "West Texas Mountains Enthusiast") {
+          savedUser.name = "WTM Enthusiast";
+          this._writeJson(KEYS.USER, savedUser);
+        }
         this.setUserName(savedUser.name);
         this.setUserEmail(savedUser.email || "wtxmnts@villeui.com");
         this.setUserInitials(
@@ -1412,7 +1416,17 @@ qx.Class.define("villeuiapp.data.LocalData", {
       const defaultNotes = this.getDefaultSeedNotes();
       const loadedNotes = this._readJson(KEYS.NOTES, null);
       if (Array.isArray(loadedNotes)) {
-        this.__notes = loadedNotes;
+        let migratedNotes = false;
+        this.__notes = loadedNotes.map((n) => {
+          if (n && n.authorName === "West Texas Mountains Enthusiast") {
+            migratedNotes = true;
+            return Object.assign({}, n, { authorName: "WTM Enthusiast" });
+          }
+          return n;
+        });
+        if (migratedNotes) {
+          this._writeJson(KEYS.NOTES, this.__notes);
+        }
       } else {
         this.__notes = defaultNotes;
         this._writeJson(KEYS.NOTES, this.__notes);
@@ -1434,7 +1448,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
     },
 
     getDefaultSeedNotes() {
-      const author = this.getUserName() || "West Texas Mountains Enthusiast";
+      const author = this.getUserName() || "WTM Enthusiast";
       return [
         {
           id: "note-seed-1",
@@ -1564,7 +1578,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
     },
 
     updateUserProfile(name, email) {
-      const cleanName = String(name || "").trim() || "West Texas Mountains Enthusiast";
+      const cleanName = String(name || "").trim() || "WTM Enthusiast";
       const cleanEmail = String(email || "").trim() || "wtxmnts@villeui.com";
       const initials = villeuiapp.data.LocalData.computeInitials(cleanName);
       this.setUserName(cleanName);
@@ -1582,7 +1596,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
       const KEYS = villeuiapp.data.LocalData.STORAGE_KEYS;
       this.__visitedIds = [];
       this.__favoriteIds = [];
-      this.setUserName("West Texas Mountains Enthusiast");
+      this.setUserName("WTM Enthusiast");
       this.setUserEmail("wtxmnts@villeui.com");
       this.setUserInitials("WE");
       this.__notes = this.getDefaultSeedNotes();
@@ -1590,7 +1604,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
       this._writeJson(KEYS.FAVORITES, this.__favoriteIds);
       this._writeJson(KEYS.NOTES, this.__notes);
       this._writeJson(KEYS.USER, {
-        name: "West Texas Mountains Enthusiast",
+        name: "WTM Enthusiast",
         email: "wtxmnts@villeui.com",
         initials: "WE"
       });

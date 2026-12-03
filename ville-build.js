@@ -41,13 +41,13 @@ try {
   // Optional esbuild accelerator
 }
 
-const SUPPORTED_VENDORS = ["ville", "mantine", "obsidian", "shadcn", "fluent"];
+const SUPPORTED_VENDORS = ["ville", "mantine", "obsidian", "shadcn", "fluent", "carbon", "mui"];
 
 /**
- * Resolves the map file and CSS directory for a given vendor (`ville`, `mantine`, `obsidian`, `shadcn`, `fluent`).
+ * Resolves the map file and CSS directory for a given vendor (`ville`, `mantine`, `obsidian`, `shadcn`, `fluent`, `carbon`, `mui`).
  *
  * @param {string} cwd Working directory.
- * @param {string} cssEngine Vendor identifier (`"ville"`, `"mantine"`, `"obsidian"`, `"shadcn"`, `"fluent"`).
+ * @param {string} cssEngine Vendor identifier (`"ville"`, `"mantine"`, `"obsidian"`, `"shadcn"`, `"fluent"`, `"carbon"`, `"mui"`).
  * @param {Object} options Optional overrides (`mapPath`, `stylesDir`).
  * @returns {{ mapPath: string, stylesRoot: string }}
  */
@@ -68,6 +68,26 @@ function resolveVendorPaths(cwd, cssEngine, options = {}) {
       stylesRoot: path.resolve(
         cwd,
         options.stylesDir || "source/resource/ville/css/vendors/fluent"
+      )
+    };
+  }
+
+  if (cssEngine === "carbon") {
+    return {
+      mapPath: path.resolve(cwd, options.mapPath || "source/resource/ville/carbon-map.json"),
+      stylesRoot: path.resolve(
+        cwd,
+        options.stylesDir || "source/resource/ville/css/vendors/carbon"
+      )
+    };
+  }
+
+  if (cssEngine === "mui") {
+    return {
+      mapPath: path.resolve(cwd, options.mapPath || "source/resource/ville/mui-map.json"),
+      stylesRoot: path.resolve(
+        cwd,
+        options.stylesDir || "source/resource/ville/css/vendors/mui"
       )
     };
   }
@@ -386,15 +406,17 @@ function bundleVilleApp(options = {}) {
   }
   emittedThemeBundles.unshift("bundle.min.css");
 
-  // Sync third-party JS assets in `source/resource/<appName>/js/` to `compiled/<target>/resource/<appName>/js/`
-  const appJsDir = path.resolve(cwd, "source/resource", appName, "js");
-  if (fs.existsSync(appJsDir)) {
-    const compiledJsDir = path.join(outputDir, "resource", appName, "js");
-    fs.mkdirSync(compiledJsDir, { recursive: true });
-    for (const file of fs.readdirSync(appJsDir)) {
-      const srcJsFile = path.join(appJsDir, file);
-      if (fs.statSync(srcJsFile).isFile()) {
-        fs.copyFileSync(srcJsFile, path.join(compiledJsDir, file));
+  // Sync third-party JS and JSON/Parquet data assets in `source/resource/<appName>/{js,data}/`
+  for (const subDir of ["js", "data"]) {
+    const appDataDir = path.resolve(cwd, "source/resource", appName, subDir);
+    if (fs.existsSync(appDataDir)) {
+      const compiledSubDir = path.join(outputDir, "resource", appName, subDir);
+      fs.mkdirSync(compiledSubDir, { recursive: true });
+      for (const file of fs.readdirSync(appDataDir)) {
+        const srcFile = path.join(appDataDir, file);
+        if (fs.statSync(srcFile).isFile()) {
+          fs.copyFileSync(srcFile, path.join(compiledSubDir, file));
+        }
       }
     }
   }

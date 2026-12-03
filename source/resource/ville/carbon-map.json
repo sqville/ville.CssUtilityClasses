@@ -1,13 +1,10 @@
 {
   "order": [
-    "scss/reset",
-    "scss/theme",
-    "scss/components/button",
-    "scss/components/text-input"
+    "tokens.css",
+    "components.css"
   ],
   "map": {
-    "ville.ui.form.Button": [
-      "scss/components/button"
-    ]
+    "ville.ui.application.Standalone": ["tokens.css", "components.css"],
+    "ville.ui.core.Widget": ["tokens.css", "components.css"]
   }
 }

@@ -23,10 +23,10 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
     );
     this.__searchInput.setStyles({ minWidth: "18rem", flex: "1 1 18rem" });
 
-    this.__btnFavorites = new ville.ui.form.ToggleButton("♥ Favorites", "HEART");
+    this.__btnFavorites = new ville.ui.form.ToggleButton("Favorites", "HEART");
     this.__btnFavorites.setSize("sm");
 
-    this.__btnVisited = new ville.ui.form.ToggleButton("✓ Visited", "CHECK");
+    this.__btnVisited = new ville.ui.form.ToggleButton("Visited", "CHECK");
     this.__btnVisited.setSize("sm");
 
     this.__btnTableMode = new ville.ui.form.ToggleButton("Stage 7B Table", "DASHBOARD");

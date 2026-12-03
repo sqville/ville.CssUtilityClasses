@@ -233,30 +233,7 @@ qx.Class.define("villeuiapp.pages.settings.Profile", {
       }, 50);
     };
 
-    deletePhraseInput.addListener("input", () => {
-      const matches = (deletePhraseInput.getValue() || "").trim() === "Delete my account";
-      btnConfirmDelete.setEnabled(matches);
-      if (matches && !isDeleting) {
-        startFiveSecondDelete();
-      }
-    });
-
-    btnConfirmDelete.addListener("execute", () => {
-      if ((deletePhraseInput.getValue() || "").trim() === "Delete my account") {
-        startFiveSecondDelete();
-      }
-    });
-
-    btnCancelDelete.addListener("execute", () => {
-      if (deleteTimerId) {
-        clearInterval(deleteTimerId);
-        deleteTimerId = null;
-      }
-      isDeleting = false;
-      deleteWarnDialog.close("cancel");
-    });
-
-    btnDeleteAccount.addListener("execute", () => {
+    const resetDeleteModalState = () => {
       if (deleteTimerId) {
         clearInterval(deleteTimerId);
         deleteTimerId = null;
@@ -268,6 +245,34 @@ qx.Class.define("villeuiapp.pages.settings.Profile", {
       btnCancelDelete.setEnabled(true);
       deleteProgressBar.setValue(0);
       deleteProgressBox.exclude();
+    };
+
+    deletePhraseInput.addListener("input", () => {
+      const matches =
+        (deletePhraseInput.getValue() || "").trim() === "Delete my account";
+      btnConfirmDelete.setEnabled(matches && !isDeleting);
+    });
+
+    btnConfirmDelete.addListener("execute", () => {
+      if (
+        !isDeleting &&
+        (deletePhraseInput.getValue() || "").trim() === "Delete my account"
+      ) {
+        startFiveSecondDelete();
+      }
+    });
+
+    btnCancelDelete.addListener("execute", () => {
+      resetDeleteModalState();
+      deleteWarnDialog.close("cancel");
+    });
+
+    deleteWarnDialog.addListener("close", () => {
+      resetDeleteModalState();
+    });
+
+    btnDeleteAccount.addListener("execute", () => {
+      resetDeleteModalState();
       deleteWarnDialog.open();
     });
 

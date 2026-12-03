@@ -1,0 +1,222 @@
+{
+  "version": "1.0.0",
+  "strategyId": "STRAT-QX7-02",
+  "title": "Qooxdoo v7.9.x to Ville UI (@villeui/core Path B) Canonical Class & Architecture Map",
+  "migrationTiers": {
+    "tier1_drop_in": "1:1 class replacement preserving constructor, reactive properties, and data bindings while upgrading to native CSS layout and semantic HTML5.",
+    "tier2_property_or_layout": "1:1 or 1:Many replacement where JS pixel layout arguments (flex, width, edge) move to CSS flex/grid or semantic props (variant, size, gap).",
+    "tier3_web_api_native": "Legacy Qooxdoo subsystem replaced by a modern Baseline 2024–2026 Web API or Ville UI first-class service (Navigation API Router, Fetch Store, Web Worker / Wasm, Popover / Top-Layer <dialog>)."
+  },
+  "classes": {
+    "qx.application.Standalone": {
+      "target": "ville.ui.application.Standalone",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Preserves main() and getRoot(). Eliminates qx.html.Root flush loop in favor of ville.html.Root and 3-Layer CSS bundle."
+    },
+    "qx.core.Environment": {
+      "target": "ville.core.Environment",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Drops legacy IE/Flash/VML/Silverlight checks; adds 18 memoized Baseline 2024–2026 _lazyChecks (webapi.navigation, webapi.popover, webapi.dialog, webapi.wasm, webapi.worker, css.baseSelect, css.anchorPositioning)."
+    },
+    "qx.bom.History": {
+      "target": "ville.core.Router",
+      "tier": "tier3_web_api_native",
+      "pattern": "1:1",
+      "notes": "Upgrades legacy hash-only qx.bom.History to W3C Navigation API (window.navigation) with automatic HTML5 History API fallback, clean pathname routing (mode: 'path'), URLPattern matching, and AbortSignal cancellation."
+    },
+    "qx.ui.core.Widget": {
+      "target": "ville.ui.core.Widget",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Zero JS layout-queue calculation; delegates box geometry to native CSS Flexbox/Grid and Appearance theme utility classes + data-* state attributes."
+    },
+    "qx.ui.container.Composite": {
+      "target": "ville.ui.core.Box",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:1",
+      "notes": "Accepts semantic HTML tag name (new ville.ui.core.Box('section' | 'nav' | 'header' | 'main' | 'aside' | 'div')) or a Ville layout manager (VBox, HBox, Grow)."
+    },
+    "qx.ui.container.Stack": {
+      "target": "ville.ui.core.Box",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:1",
+      "notes": "Use child.show() / child.exclude() inside ville.ui.core.Box or bind active view to ville.core.Router."
+    },
+    "qx.ui.container.Scroll": {
+      "target": "ville.ui.core.Box",
+      "tier": "tier2_property_or_layout",
+      "pattern": "CSS-Replaced",
+      "notes": "Eliminates synthetic JS scrollbar widgets; use native CSS overflow-y: auto on semantic containers."
+    },
+    "qx.ui.splitpane.Pane": {
+      "target": "ville.ui.splitpane.Pane",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Uses CSS Flexbox + pointer-captured Splitter (setPointerCapture) without legacy blocker div overlays."
+    },
+    "qx.ui.layout.VBox": {
+      "target": "ville.ui.layout.VStack",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:1",
+      "notes": "ville.ui.layout.VBox is also available as a direct 1:1 layout manager; VStack provides a single-element CSS flex-column container."
+    },
+    "qx.ui.layout.HBox": {
+      "target": "ville.ui.layout.HGroup",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:1",
+      "notes": "ville.ui.layout.HBox is also available as a direct 1:1 layout manager; HGroup provides a single-element CSS flex-row container."
+    },
+    "qx.ui.basic.Label": {
+      "target": "ville.ui.basic.Label",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "For semantic headings and body paragraphs, prefer ville.ui.typography.Title (<h1>-<h6>) and ville.ui.typography.Text (<p>)."
+    },
+    "qx.ui.basic.Image": {
+      "target": "ville.ui.basic.Image",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders a native <img loading='lazy' decoding='async'> without qx.io.ImageLoader."
+    },
+    "qx.ui.basic.Atom": {
+      "target": "ville.ui.core.Box",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:Many",
+      "notes": "Compose icon via ville.ui.icon.Default.createElement() + ville.ui.basic.Label or use ville.ui.navigation.NavLink."
+    },
+    "qx.ui.form.Button": {
+      "target": "ville.ui.form.Button",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders native <button type='button'> with themeable variant ('filled', 'default', 'subtle', 'outline'), size, radius, and loading state."
+    },
+    "qx.ui.form.ToggleButton": {
+      "target": "ville.ui.form.ToggleButton",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Synchronizes aria-pressed and checked state automatically."
+    },
+    "qx.ui.form.TextField": {
+      "target": "ville.ui.form.TextField",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders native <input type='text'> participating in <form> FormData and HTML5 Constraint Validation."
+    },
+    "qx.ui.form.PasswordField": {
+      "target": "ville.ui.form.PasswordField",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders native <input type='password'> with optional visibility toggle."
+    },
+    "qx.ui.form.TextArea": {
+      "target": "ville.ui.form.TextArea",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders native <textarea> with CSS field-sizing: content support."
+    },
+    "qx.ui.form.CheckBox": {
+      "target": "ville.ui.form.CheckBox",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders semantic <label><input type='checkbox'><span>...</span></label>; use ville.ui.form.Switch for toggle switches."
+    },
+    "qx.ui.form.RadioButton": {
+      "target": "ville.ui.form.RadioButton",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Pair with ville.ui.form.RadioGroup."
+    },
+    "qx.ui.form.SelectBox": {
+      "target": "ville.ui.form.NativeSelect",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:Many",
+      "notes": "Use ville.ui.form.NativeSelect (upgraded with CSS appearance: base-select) for native form selects, or ville.ui.form.SelectBox (Popover + MDataView) for custom rich option templates."
+    },
+    "qx.ui.form.List": {
+      "target": "ville.ui.list.List",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Powered by ville.ui.core.MDataView (<template> cloning + content-visibility: auto + W3C CSS.highlights)."
+    },
+    "qx.ui.form.Form": {
+      "target": "ville.ui.form.Form",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Pairs with ville.ui.form.Validator and ville.ui.form.renderer.Abstract subclasses."
+    },
+    "qx.ui.table.Table": {
+      "target": "ville.ui.table.Table",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Preserves ITableModel and ville.ui.table.model.Simple API while replacing TableScroller/TablePane with a semantic <table> supporting Tier 1 content-visibility (<250 rows) and Tier 2 windowed DOM virtualization (100k+ rows), pointer-captured column resize, inline cell editing, and W3C CSS.highlights."
+    },
+    "qx.ui.table.model.Simple": {
+      "target": "ville.ui.table.model.Simple",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "100% compatible with setColumns(names, ids), setData(rows), sortByColumn(), and setValue()."
+    },
+    "qx.ui.tree.Tree": {
+      "target": "ville.ui.tree.Tree",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:1",
+      "notes": "Renders semantic WAI-ARIA <ul role='tree'> and <li role='treeitem'>."
+    },
+    "qx.ui.tabview.TabView": {
+      "target": "ville.ui.tabview.TabView",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Uses hidden='until-found' on inactive ville.ui.tabview.Page panels so browser Ctrl+F find-in-page can search across hidden tabs."
+    },
+    "qx.ui.tabview.Page": {
+      "target": "ville.ui.tabview.Page",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 replacement."
+    },
+    "qx.ui.window.Window": {
+      "target": "ville.ui.overlay.Modal",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:Many",
+      "notes": "Use ville.ui.overlay.Modal for modal dialogs (native Top-Layer <dialog>.showModal()) or ville.ui.overlay.Window for non-modal floating windows. Eliminates qx.ui.window.Manager z-index stacking bugs."
+    },
+    "qx.ui.menu.Menu": {
+      "target": "ville.ui.menu.Menu",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Uses W3C Popover API (popover='auto') and CSS Anchor Positioning in #top-layer instead of body-appended absolute divs."
+    },
+    "qx.ui.indicator.ProgressBar": {
+      "target": "ville.ui.indicator.ProgressBar",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders native <progress class='ville-progressbar'>."
+    },
+    "qx.data.Array": {
+      "target": "ville.data.Array",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Provided directly by ville-kernel.js with reactive change/changeLength events."
+    },
+    "qx.data.marshal.Json": {
+      "target": "ville.data.marshal.Json",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Uses ES6 Proxy reactive models instead of generating dynamic qx.Class.define classes at runtime."
+    },
+    "qx.data.store.Json": {
+      "target": "ville.data.store.Fetch",
+      "tier": "tier3_web_api_native",
+      "pattern": "1:1",
+      "notes": "Replaces qx.io.request.Xhr with native fetch() + AbortController + AbortSignal.timeout()."
+    },
+    "qx.data.controller.Form": {
+      "target": "ville.data.controller.Form",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Bidirectional synchronization between ville.ui.form.Form and Proxy-backed models."
+    }
+  }
+}

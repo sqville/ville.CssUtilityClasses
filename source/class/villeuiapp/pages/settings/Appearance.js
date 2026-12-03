@@ -55,24 +55,26 @@ qx.Class.define("villeuiapp.pages.settings.Appearance", {
 
     segmentedBar.add(btnLight, btnDark, btnSystem);
 
-    // 5-Theme Selector
-    const vendorTitle = new ville.ui.typography.Title(4, "Ville UI CSS Theme Engine");
+    // 7-Theme Selector
+    const vendorTitle = new ville.ui.typography.Title(4, "Ville UI CSS Theme Engine (7-Theme Roster)");
     vendorTitle.setStyles({
       fontSize: "0.95rem",
       fontWeight: "600",
       margin: "1rem 0 0"
     });
     const vendorSub = new ville.ui.typography.Text(
-      "Switch live across all 5 Ville UI CSS theme architectures (saved to localStorage)"
+      "Switch live across all 7 Ville UI 1.0 CSS theme architectures (saved to localStorage)"
     );
     vendorSub.setStyles({ color: "var(--wtx-text-secondary)", fontSize: "0.82rem" });
 
     const vendorSelect = new ville.ui.form.NativeSelect([
       {
-        group: "Ville UI Main Themes",
+        group: "Ville UI 1.0 Theme Roster",
         items: [
           { label: "Ville Default (Hero-Inspired Flagship Green)", value: "ville" },
           { label: "Microsoft Fluent 2 (with STRAT-EXC-01 Focus Line)", value: "fluent" },
+          { label: "IBM Carbon v11 (g10 / g100 Design System)", value: "carbon" },
+          { label: "Material UI v9 (MUI Elevation & Outlined Design)", value: "mui" },
           { label: "Mantine v8/v9 Theme", value: "mantine" },
           { label: "Obsidian Desktop Theme", value: "obsidian" },
           { label: "shadcn/ui OKLCH Theme", value: "shadcn" }

@@ -31,6 +31,10 @@ qx.Class.define("villeuiapp.pages.RangeSearch", {
 
     this.__toolbar = new villeuiapp.components.search.SearchToolbar();
     this.__resultView = new villeuiapp.components.search.RangeResultView();
+    this.setStyles({
+      flex: "1 1 0%",
+      minHeight: "0"
+    });
 
     this.__toolbar.addListener("changeFilter", () => {
       this.refresh();

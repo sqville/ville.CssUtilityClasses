@@ -10,6 +10,10 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
   construct() {
     super("stretch");
     this.setGap("md");
+    this.setStyles({
+      flex: "1 1 0%",
+      minHeight: "0"
+    });
 
     this.__cardsGrid = new ville.ui.core.Box("div");
     this.__cardsGrid.addClass("wtx-ranges-grid");
@@ -30,7 +34,12 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
     );
 
     this.__stage7BTable = new ville.ui.table.Table(this.__tableModel);
-    this.__stage7BTable.setViewportHeight(480);
+    this.__stage7BTable.setViewportHeight("none");
+    this.__stage7BTable.setStyles({
+      flex: "1 1 0%",
+      minHeight: "0",
+      height: "100%"
+    });
     this.__stage7BTable.setColumnWidth(0, 190);
     this.__stage7BTable.setColumnWidth(1, 175);
     this.__stage7BTable.setColumnWidth(2, 120);

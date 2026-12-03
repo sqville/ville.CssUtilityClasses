@@ -1,0 +1,311 @@
+/**
+ * Ville UI — Layer 2 IBM Carbon v11 Theme (`"ville.cssEngine": "carbon"`)
+ * Clean-Room Apache-2.0 / MIT Design Tokens (`@carbon/styles` v1.119.0 / `@carbon/themes` v11)
+ *
+ * Maps the complete IBM Carbon v11 Gray 10 (`g10`) Light & Gray 100 (`g100`) Dark token specification:
+ *  - Carbon Layer Model (`--cds-background`, `--cds-layer-01`, `--cds-layer-02`, `--cds-layer-03`,
+ *    `--cds-field-01`, `--cds-field-02`, `--cds-layer-hover-01`, `--cds-layer-selected-01`)
+ *  - Carbon Typography Scale (`IBM Plex Sans`, `IBM Plex Mono`, `--cds-body-compact-01`,
+ *    `--cds-label-01`, `--cds-heading-compact-01`, `--cds-productive-heading-*`)
+ *  - Carbon Interactive & Brand Palette (`IBM Blue 60` `#0f62fe` in Light, `IBM Blue 60/40`
+ *    `#0f62fe` / `#78a9ff` in Dark, Secondary Gray 80 `#393939` / Gray 60 `#6f6f6f`,
+ *    Danger Red 60 `#da1e28`, Focus inset ring `--cds-focus`)
+ *  - Carbon Productive Motion (`70ms` / `110ms` / `150ms` with `cubic-bezier(0.2, 0, 0.38, 0.9)`)
+ *  - Carbon Architectural Geometry (`0px` sharp square corners on buttons, inputs, tiles, and tables)
+ *  - Seamless cross-theme aliases (`--background`, `--surface`, `--foreground`, `--primary`,
+ *    `--accent`, `--border`, `--wtx-theme-accent`) so all Ville UI apps adapt immediately.
+ */
+
+:root,
+.light,
+html[data-theme="light"],
+html[data-carbon-theme="g10"] {
+  color-scheme: light;
+
+  /* --- 1. IBM Plex Typography Scale (`@carbon/type` v11) --- */
+  --cds-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cds-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --cds-label-01-font-size: 0.75rem;         /* 12px */
+  --cds-label-01-line-height: 1.33333;       /* 16px */
+  --cds-label-01-letter-spacing: 0.32px;
+
+  --cds-helper-text-01-font-size: 0.75rem;   /* 12px */
+  --cds-body-compact-01-font-size: 0.875rem; /* 14px */
+  --cds-body-compact-01-font-weight: 400;
+  --cds-body-compact-01-line-height: 1.28572;/* 18px */
+  --cds-body-compact-01-letter-spacing: 0.16px;
+
+  --cds-body-01-font-size: 0.875rem;         /* 14px */
+  --cds-body-01-line-height: 1.42857;        /* 20px */
+  --cds-heading-compact-01-font-size: 0.875rem;
+  --cds-heading-compact-01-font-weight: 600;
+  --cds-heading-compact-01-line-height: 1.28572;
+
+  --cds-heading-02-font-size: 1rem;          /* 16px */
+  --cds-heading-02-font-weight: 600;
+  --cds-heading-03-font-size: 1.25rem;       /* 20px */
+  --cds-heading-03-font-weight: 400;
+
+  /* --- 2. Carbon Layout Density & Sizing Tokens (`@carbon/layout` v11) --- */
+  --cds-spacing-01: 0.125rem; /* 2px */
+  --cds-spacing-02: 0.25rem;  /* 4px */
+  --cds-spacing-03: 0.5rem;   /* 8px */
+  --cds-spacing-04: 0.75rem;  /* 12px */
+  --cds-spacing-05: 1rem;     /* 16px */
+  --cds-spacing-06: 1.5rem;   /* 24px */
+  --cds-spacing-07: 2rem;     /* 32px */
+  --cds-spacing-08: 2.5rem;   /* 40px */
+  --cds-spacing-09: 3rem;     /* 48px */
+
+  --cds-layout-size-height-xs: 1.5rem;  /* 24px */
+  --cds-layout-size-height-sm: 2rem;    /* 32px */
+  --cds-layout-size-height-md: 2.5rem;  /* 40px */
+  --cds-layout-size-height-lg: 3rem;    /* 48px */
+  --cds-layout-size-height-xl: 4rem;    /* 64px */
+  --cds-button-radius: 0px;
+
+  /* --- 3. Carbon Productive Motion (`@carbon/motion` v11) --- */
+  --cds-duration-fast-01: 70ms;
+  --cds-duration-fast-02: 110ms;
+  --cds-duration-moderate-01: 150ms;
+  --cds-duration-moderate-02: 240ms;
+  --cds-motion-standard-productive: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --cds-motion-entrance-productive: cubic-bezier(0, 0, 0.38, 0.9);
+  --cds-motion-exit-productive: cubic-bezier(0.2, 0, 1, 0.9);
+
+  /* --- 4. Carbon Gray 10 (`g10`) Light Theme Layers & Surfaces --- */
+  --cds-background: #f4f4f4;                  /* Gray 10 canvas */
+  --cds-background-hover: rgba(141, 141, 141, 0.12);
+  --cds-background-active: rgba(141, 141, 141, 0.5);
+  --cds-background-selected: rgba(141, 141, 141, 0.2);
+  --cds-background-selected-hover: rgba(141, 141, 141, 0.32);
+  --cds-background-inverse: #393939;          /* Gray 80 */
+  --cds-background-brand: #0f62fe;            /* Blue 60 */
+
+  --cds-layer-01: #ffffff;                    /* White tile / surface on g10 */
+  --cds-layer-02: #f4f4f4;                    /* Gray 10 nested layer */
+  --cds-layer-03: #ffffff;
+  --cds-layer-hover-01: #e8e8e8;
+  --cds-layer-hover-02: #e8e8e8;
+  --cds-layer-active-01: #c6c6c6;
+  --cds-layer-selected-01: #e0e0e0;
+  --cds-layer-selected-hover-01: #cacaca;
+  --cds-layer-selected-inverse: #161616;
+  --cds-layer-accent-01: #e0e0e0;
+
+  --cds-field-01: #ffffff;
+  --cds-field-02: #f4f4f4;
+  --cds-field-hover-01: #e8e8e8;
+  --cds-field-hover-02: #e8e8e8;
+
+  /* --- 5. Carbon Gray 10 (`g10`) Text & Icons --- */
+  --cds-text-primary: #161616;                /* Gray 100 */
+  --cds-text-secondary: #525252;              /* Gray 70 */
+  --cds-text-placeholder: #a8a8a8;            /* Gray 40 */
+  --cds-text-helper: #6f6f6f;                 /* Gray 60 */
+  --cds-text-error: #da1e28;                  /* Red 60 */
+  --cds-text-inverse: #ffffff;
+  --cds-text-on-color: #ffffff;
+  --cds-text-on-color-disabled: #8d8d8d;
+  --cds-text-disabled: rgba(22, 22, 22, 0.25);
+
+  --cds-link-primary: #0f62fe;                /* Blue 60 */
+  --cds-link-primary-hover: #0043ce;          /* Blue 70 */
+  --cds-link-secondary: #0043ce;
+  --cds-link-visited: #8a3ffc;                /* Purple 60 */
+
+  --cds-icon-primary: #161616;
+  --cds-icon-secondary: #525252;
+  --cds-icon-on-color: #ffffff;
+  --cds-icon-disabled: rgba(22, 22, 22, 0.25);
+
+  /* --- 6. Carbon Gray 10 (`g10`) Borders, Interactive & Buttons --- */
+  --cds-border-subtle-00: #e0e0e0;            /* Gray 20 */
+  --cds-border-subtle-01: #e0e0e0;
+  --cds-border-subtle-02: #c6c6c6;            /* Gray 30 */
+  --cds-border-strong-01: #8d8d8d;            /* Gray 50 (Input bottom border!) */
+  --cds-border-strong-02: #8d8d8d;
+  --cds-border-inverse: #161616;
+  --cds-border-interactive: #0f62fe;          /* Blue 60 */
+  --cds-border-disabled: #c6c6c6;
+
+  --cds-interactive: #0f62fe;
+  --cds-focus: #0f62fe;
+  --cds-focus-inset: #ffffff;
+  --cds-focus-inverse: #ffffff;
+
+  --cds-button-primary: #0f62fe;              /* Blue 60 */
+  --cds-button-primary-hover: #0050e6;        /* Blue 60 Hover */
+  --cds-button-primary-active: #002d9c;       /* Blue 80 */
+  --cds-button-secondary: #393939;            /* Gray 80 */
+  --cds-button-secondary-hover: #4c4c4c;
+  --cds-button-secondary-active: #6f6f6f;
+  --cds-button-tertiary: #0f62fe;
+  --cds-button-tertiary-hover: #0050e6;
+  --cds-button-tertiary-active: #002d9c;
+  --cds-button-danger-primary: #da1e28;       /* Red 60 */
+  --cds-button-danger-secondary: #da1e28;
+  --cds-button-danger-hover: #b81921;
+  --cds-button-danger-active: #750e13;        /* Red 80 */
+  --cds-button-separator: #e0e0e0;
+  --cds-button-disabled: #c6c6c6;
+
+  --cds-support-error: #da1e28;               /* Red 60 */
+  --cds-support-success: #24a148;             /* Green 50 */
+  --cds-support-warning: #f1c21b;             /* Yellow 30 */
+  --cds-support-info: #0043ce;                /* Blue 70 */
+
+  --cds-skeleton-background: #e5e5e5;
+  --cds-skeleton-element: #c6c6c6;
+  --cds-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+
+  /* --- 7. Cross-Theme Layer 1 & App Compatibility Aliases --- */
+  --ville-font-sans: var(--cds-font-sans);
+  --ville-font-display: var(--cds-font-sans);
+  --ville-font-mono: var(--cds-font-mono);
+
+  --villeui-color-filled: var(--cds-button-primary);
+  --villeui-color-filled-hover: var(--cds-button-primary-hover);
+  --villeui-color-text: var(--cds-link-primary);
+  --villeui-color-light: rgba(15, 98, 254, 0.12);
+  --villeui-color-light-hover: rgba(15, 98, 254, 0.2);
+  --villeui-color-outline: var(--cds-button-tertiary);
+
+  --radius: 0px;
+  --field-radius: 0px;
+  --container-radius: 0px;
+
+  --background: var(--cds-background);
+  --foreground: var(--cds-text-primary);
+  --surface: var(--cds-layer-01);
+  --surface-secondary: var(--cds-layer-02);
+  --surface-foreground: var(--cds-text-primary);
+  --overlay: var(--cds-layer-01);
+  --overlay-foreground: var(--cds-text-primary);
+  --card: var(--cds-layer-01);
+  --card-foreground: var(--cds-text-primary);
+  --popover: var(--cds-layer-01);
+  --popover-foreground: var(--cds-text-primary);
+  --primary: var(--cds-button-primary);
+  --primary-foreground: var(--cds-text-on-color);
+  --default: var(--cds-layer-02);
+  --default-foreground: var(--cds-text-primary);
+  --accent: var(--cds-button-primary);
+  --accent-soft: rgba(15, 98, 254, 0.12);
+  --accent-foreground: var(--cds-text-on-color);
+  --link: var(--cds-link-primary);
+  --muted: var(--cds-text-secondary);
+  --muted-foreground: var(--cds-text-secondary);
+  --border: var(--cds-border-subtle-01);
+  --separator: var(--cds-border-subtle-00);
+  --input: var(--cds-border-strong-01);
+  --ring: var(--cds-focus);
+  --focus: var(--cds-focus);
+  --danger: var(--cds-support-error);
+  --danger-foreground: #ffffff;
+}
+
+.dark,
+html[data-theme="dark"],
+html[data-carbon-theme="g100"] {
+  color-scheme: dark;
+
+  /* --- Carbon Gray 100 (`g100`) Dark Theme Layers & Surfaces --- */
+  --cds-background: #161616;                  /* Gray 100 canvas */
+  --cds-background-hover: rgba(141, 141, 141, 0.16);
+  --cds-background-active: rgba(141, 141, 141, 0.4);
+  --cds-background-selected: rgba(141, 141, 141, 0.24);
+  --cds-background-selected-hover: rgba(141, 141, 141, 0.32);
+  --cds-background-inverse: #f4f4f4;          /* Gray 10 */
+  --cds-background-brand: #0f62fe;            /* Blue 60 */
+
+  --cds-layer-01: #262626;                    /* Gray 90 primary surface/tile */
+  --cds-layer-02: #393939;                    /* Gray 80 elevated layer */
+  --cds-layer-03: #525252;                    /* Gray 70 tertiary layer */
+  --cds-layer-hover-01: #333333;
+  --cds-layer-hover-02: #474747;
+  --cds-layer-active-01: #525252;
+  --cds-layer-selected-01: #393939;
+  --cds-layer-selected-hover-01: #4c4c4c;
+  --cds-layer-selected-inverse: #f4f4f4;
+  --cds-layer-accent-01: #393939;
+
+  --cds-field-01: #262626;                    /* Gray 90 input field */
+  --cds-field-02: #393939;                    /* Gray 80 input field */
+  --cds-field-hover-01: #333333;
+  --cds-field-hover-02: #474747;
+
+  /* --- Carbon Gray 100 (`g100`) Text & Icons --- */
+  --cds-text-primary: #f4f4f4;                /* Gray 10 */
+  --cds-text-secondary: #c6c6c6;              /* Gray 30 */
+  --cds-text-placeholder: #6f6f6f;            /* Gray 60 */
+  --cds-text-helper: #8d8d8d;                 /* Gray 50 */
+  --cds-text-error: #ff8389;                  /* Red 40 */
+  --cds-text-inverse: #161616;
+  --cds-text-on-color: #ffffff;
+  --cds-text-on-color-disabled: #525252;
+  --cds-text-disabled: rgba(244, 244, 244, 0.25);
+
+  --cds-link-primary: #78a9ff;                /* Blue 40 */
+  --cds-link-primary-hover: #a6c8ff;          /* Blue 30 */
+  --cds-link-secondary: #a6c8ff;
+  --cds-link-visited: #be95ff;                /* Purple 40 */
+
+  --cds-icon-primary: #f4f4f4;
+  --cds-icon-secondary: #c6c6c6;
+  --cds-icon-on-color: #ffffff;
+  --cds-icon-disabled: rgba(244, 244, 244, 0.25);
+
+  /* --- Carbon Gray 100 (`g100`) Borders, Focus & Buttons --- */
+  --cds-border-subtle-00: #393939;            /* Gray 80 */
+  --cds-border-subtle-01: #393939;
+  --cds-border-subtle-02: #525252;            /* Gray 70 */
+  --cds-border-strong-01: #6f6f6f;            /* Gray 60 (Input bottom border!) */
+  --cds-border-strong-02: #8d8d8d;            /* Gray 50 */
+  --cds-border-inverse: #f4f4f4;
+  --cds-border-interactive: #4589ff;          /* Blue 50 */
+  --cds-border-disabled: rgba(141, 141, 141, 0.5);
+
+  --cds-interactive: #4589ff;                 /* Blue 50 */
+  --cds-focus: #ffffff;                       /* High-contrast white focus ring on g100 */
+  --cds-focus-inset: #161616;
+  --cds-focus-inverse: #0f62fe;
+
+  --cds-button-primary: #0f62fe;              /* Blue 60 */
+  --cds-button-primary-hover: #0050e6;
+  --cds-button-primary-active: #002d9c;       /* Blue 80 */
+  --cds-button-secondary: #6f6f6f;            /* Gray 60 */
+  --cds-button-secondary-hover: #606060;
+  --cds-button-secondary-active: #393939;
+  --cds-button-tertiary: #ffffff;
+  --cds-button-tertiary-hover: #f4f4f4;
+  --cds-button-tertiary-active: #c6c6c6;
+  --cds-button-danger-primary: #da1e28;
+  --cds-button-danger-secondary: #fa4d56;     /* Red 50 */
+  --cds-button-danger-hover: #b81921;
+  --cds-button-danger-active: #750e13;
+  --cds-button-separator: #161616;
+  --cds-button-disabled: #525252;
+
+  --cds-support-error: #fa4d56;               /* Red 50 */
+  --cds-support-success: #42be65;             /* Green 40 */
+  --cds-support-warning: #f1c21b;             /* Yellow 30 */
+  --cds-support-info: #4589ff;                /* Blue 50 */
+
+  --cds-skeleton-background: #353535;
+  --cds-skeleton-element: #525252;
+  --cds-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+
+  /* --- Cross-Theme Dark Overrides --- */
+  --villeui-color-filled: var(--cds-button-primary);
+  --villeui-color-filled-hover: var(--cds-button-primary-hover);
+  --villeui-color-text: var(--cds-link-primary);
+  --villeui-color-light: rgba(69, 137, 255, 0.18);
+  --villeui-color-light-hover: rgba(69, 137, 255, 0.28);
+  --villeui-color-outline: var(--cds-link-primary);
+
+  --accent: var(--cds-interactive);
+  --accent-soft: rgba(69, 137, 255, 0.18);
+  --link: var(--cds-link-primary);
+}

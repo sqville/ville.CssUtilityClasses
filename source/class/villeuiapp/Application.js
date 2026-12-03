@@ -62,7 +62,7 @@ qx.Class.define("villeuiapp.Application", {
       rootContainer.add(welcomeView, loginPage, registerPage, workspaceShell);
       appRoot.add(rootContainer);
 
-      const switchScreen = (route, payload = null) => {
+      const applyRouteView = (route, payload = null) => {
         if (route === "welcome") {
           welcomeView.show();
           loginPage.exclude();
@@ -83,13 +83,51 @@ qx.Class.define("villeuiapp.Application", {
           loginPage.exclude();
           registerPage.exclude();
           workspaceShell.show();
-          workspaceShell.showSubView("dashboard");
+          workspaceShell.showSubView("dashboard", null, true);
         } else if (route === "all-ranges" || route === "range-detail" || route === "settings") {
           welcomeView.exclude();
           loginPage.exclude();
           registerPage.exclude();
           workspaceShell.show();
-          workspaceShell.showSubView(route, payload);
+          workspaceShell.showSubView(route, payload, true);
+        }
+      };
+
+      const router = ville.core.Router.getInstance();
+      router
+        .addRoute("/welcome", "welcome")
+        .addRoute("/login", "login")
+        .addRoute("/register", "register")
+        .addRoute("/dashboard", "dashboard")
+        .addRoute("/ranges", "all-ranges")
+        .addRoute("/ranges/:id", "range-detail")
+        .addRoute("/settings", "settings");
+
+      router.addListener("changeRoute", (e) => {
+        const ctx = e.getData() || {};
+        if (ctx.name === "range-detail") {
+          applyRouteView("range-detail", ctx.params && ctx.params.id ? ctx.params.id : null);
+        } else {
+          applyRouteView(ctx.name, ctx.state || null);
+        }
+      });
+
+      const switchScreen = (route, payload = null) => {
+        if (route === "welcome") {
+          router.navigate("/welcome");
+        } else if (route === "login") {
+          router.navigate("/login");
+        } else if (route === "register") {
+          router.navigate("/register");
+        } else if (route === "app-dashboard" || route === "dashboard") {
+          router.navigate("/dashboard");
+        } else if (route === "all-ranges") {
+          router.navigate("/ranges", { state: payload });
+        } else if (route === "range-detail") {
+          const rangeId = payload ? encodeURIComponent(String(payload)) : "chisos-mountains";
+          router.navigate(`/ranges/${rangeId}`);
+        } else if (route === "settings") {
+          router.navigate("/settings");
         }
       };
 
@@ -109,7 +147,8 @@ qx.Class.define("villeuiapp.Application", {
           workspaceShell.setIndexedDbCount(ranges.length);
         });
 
-      switchScreen("welcome");
+      router.start("/welcome");
+      workspaceShell.setRouterEngine(router.getEngine());
     },
 
     /**

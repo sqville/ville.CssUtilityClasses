@@ -286,13 +286,84 @@
     globalScope.ville?.$$environment || {}
   );
 
+  const lazyFeatureChecks = {
+    "webapi.navigation": () =>
+      typeof window !== "undefined" &&
+      "navigation" in window &&
+      typeof window.navigation?.addEventListener === "function" &&
+      typeof window.navigation?.navigate === "function",
+    "webapi.viewTransitions": () =>
+      typeof document !== "undefined" &&
+      typeof document.startViewTransition === "function",
+    "webapi.activeViewTransition": () =>
+      typeof document !== "undefined" && "activeViewTransition" in document,
+    "webapi.cssHighlights": () =>
+      typeof CSS !== "undefined" &&
+      "highlights" in CSS &&
+      typeof Highlight !== "undefined",
+    "webapi.invokerCommands": () =>
+      typeof HTMLButtonElement !== "undefined" &&
+      "commandForElement" in HTMLButtonElement.prototype,
+    "webapi.popover": () =>
+      typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype,
+    "webapi.toggleEventSource": () =>
+      typeof ToggleEvent !== "undefined" && "source" in ToggleEvent.prototype,
+    "webapi.dialog": () =>
+      typeof HTMLDialogElement !== "undefined" &&
+      "showModal" in HTMLDialogElement.prototype,
+    "webapi.checkVisibility": () =>
+      typeof Element !== "undefined" &&
+      typeof Element.prototype.checkVisibility === "function",
+    "webapi.wasm": () =>
+      typeof WebAssembly === "object" &&
+      typeof WebAssembly.instantiateStreaming === "function",
+    "webapi.worker": () => typeof Worker !== "undefined",
+    "webapi.sharedWorker": () => typeof SharedWorker !== "undefined",
+    "webapi.broadcastChannel": () => typeof BroadcastChannel !== "undefined",
+    "webapi.opfs": () => Boolean(globalScope.navigator?.storage?.getDirectory),
+    "webapi.webLocks": () => Boolean(globalScope.navigator?.locks),
+    "webapi.urlPattern": () => typeof URLPattern !== "undefined",
+    "css.baseSelect": () =>
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("appearance", "base-select"),
+    "css.anchorPositioning": () =>
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("anchor-name", "--ville-a"),
+    "css.registerProperty": () =>
+      typeof CSS !== "undefined" && typeof CSS.registerProperty === "function"
+  };
+
   const Environment = {
     _checks: envStore,
+    _lazyChecks: lazyFeatureChecks,
     get(key) {
       if (globalScope.qx?.$$environment && key in globalScope.qx.$$environment) {
-        return globalScope.qx.$$environment[key];
+        const val = globalScope.qx.$$environment[key];
+        if (typeof val === "function") {
+          const computed = val();
+          globalScope.qx.$$environment[key] = computed;
+          envStore[key] = computed;
+          return computed;
+        }
+        return val;
       }
-      return envStore[key];
+      if (key in envStore) {
+        const val = envStore[key];
+        if (typeof val === "function") {
+          const computed = val();
+          envStore[key] = computed;
+          return computed;
+        }
+        return val;
+      }
+      if (key in lazyFeatureChecks) {
+        const computed = Boolean(lazyFeatureChecks[key]());
+        envStore[key] = computed;
+        return computed;
+      }
+      return undefined;
     },
     set(key, value) {
       envStore[key] = value;
@@ -301,8 +372,20 @@
       }
     },
     add(key, value) {
-      if (!(key in envStore)) {
+      if (typeof value === "function") {
+        if (!(key in lazyFeatureChecks) && !(key in envStore)) {
+          lazyFeatureChecks[key] = value;
+        }
+      } else if (!(key in envStore)) {
         envStore[key] = value;
+      }
+    },
+    invalidateCacheKey(key) {
+      if (key in lazyFeatureChecks) {
+        delete envStore[key];
+        if (globalScope.qx?.$$environment) {
+          delete globalScope.qx.$$environment[key];
+        }
       }
     },
     select(key, map) {

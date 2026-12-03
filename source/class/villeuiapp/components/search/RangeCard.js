@@ -3,6 +3,8 @@
  *
  * Uses the active theme's main color (`var(--ville-brand-primary)` / `var(--accent)`)
  * for both the favorite card border and peak elevation subtitle.
+ * Favoriting is performed on the Range Detail page; if a range is favorited,
+ * the card header displays a read-only red filled heart icon.
  */
 qx.Class.define("villeuiapp.components.search.RangeCard", {
   extend: ville.ui.core.Box,
@@ -44,15 +46,22 @@ qx.Class.define("villeuiapp.components.search.RangeCard", {
     peakLabel.addClass("wtx-theme-accent-text");
 
     titleBlock.add(rangeNameTitle, peakLabel);
+    headerRow.add(titleBlock);
 
-    const btnFav = new ville.ui.form.Button(isFavorite ? "♥ Favorite" : "♡ Favorite");
-    btnFav.setSize("xs");
-    btnFav.setVariant(isFavorite ? "filled" : "default");
-    btnFav.addListener("execute", () => {
-      store.toggleFavorite(range.id);
-    });
-
-    headerRow.add(titleBlock, btnFav);
+    if (isFavorite) {
+      const favBadge = new ville.ui.core.Box("span");
+      favBadge.addClass("wtx-card-fav-heart");
+      favBadge.setToolTipText("Favorite range");
+      const heartSvg = ville.ui.icon.Default.createElement("HEART_FILLED", {
+        size: 18
+      });
+      if (heartSvg) {
+        favBadge.getContentElement().add(heartSvg);
+      } else {
+        favBadge.add(new ville.ui.basic.Label("♥"));
+      }
+      headerRow.add(favBadge);
+    }
 
     const metaRow = new ville.ui.core.Box("div");
     metaRow.addClass("wtx-range-meta-badges");

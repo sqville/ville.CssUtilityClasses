@@ -14,7 +14,9 @@
     }
   ],
   "defaultTarget": "source",
-  "locales": ["en"],
+  "locales": [
+    "en"
+  ],
   "ignores": [
     "crypto",
     "require",
@@ -27,12 +29,19 @@
     "Worker",
     "Blob",
     "URL",
+    "URLPattern",
+    "AbortController",
     "DOMException",
     "Intl",
     "Intl.Collator",
     "ResizeObserver",
     "IntersectionObserver",
-    "queueMicrotask"
+    "queueMicrotask",
+    "fetch",
+    "AbortSignal",
+    "AbortSignal.any",
+    "AbortSignal.timeout",
+    "performance"
   ],
   "environment": {
     "qx.nativeScrollBars": true,
@@ -108,7 +117,9 @@
         "ville.ui.tree.selection.*",
         "ville.ui.util.*"
       ],
-      "group": ["main"],
+      "group": [
+        "main"
+      ],
       "environment": {
         "ville.cssLayout": true,
         "ville.cssEngine": "ville",
@@ -123,8 +134,13 @@
       "theme": "ville.cssuc.theme.mantine.Theme",
       "name": "mantineapp",
       "bootPath": "source/boot/mantineapp",
-      "include": ["ville.cssuc.patch.MLayoutItem", "ville.cssuc.patch.MWidget"],
-      "group": ["mantine"],
+      "include": [
+        "ville.cssuc.patch.MLayoutItem",
+        "ville.cssuc.patch.MWidget"
+      ],
+      "group": [
+        "mantine"
+      ],
       "environment": {
         "ville.cssLayout": true,
         "ville.cssEngine": "mantine"
@@ -146,7 +162,10 @@
       "theme": "ville.cssuc.theme.blankslate.Theme",
       "name": "shadcnapp",
       "bootPath": "source/boot/shadcnapp",
-      "include": ["ville.cssuc.patch.MLayoutItem", "ville.cssuc.patch.MWidget"],
+      "include": [
+        "ville.cssuc.patch.MLayoutItem",
+        "ville.cssuc.patch.MWidget"
+      ],
       "group": "tailwindcss",
       "environment": {
         "ville.cssLayout": true,
@@ -158,7 +177,9 @@
       "theme": "ville.cssuc.theme.blankslate.Theme",
       "name": "villewebsite",
       "bootPath": "source/boot/villewebsite",
-      "include": ["villewebsite.pages.*"],
+      "include": [
+        "villewebsite.pages.*"
+      ],
       "group": "mantine",
       "environment": {
         "ville.cssLayout": true,
@@ -172,7 +193,10 @@
       "theme": "tablerapp.theme.Theme",
       "name": "tablerapp",
       "bootPath": "source/boot/tablerapp",
-      "include": ["ville.cssuc.patch.MLayoutItem", "ville.cssuc.patch.MWidget"],
+      "include": [
+        "ville.cssuc.patch.MLayoutItem",
+        "ville.cssuc.patch.MWidget"
+      ],
       "group": "scss",
       "environment": {
         "ville.cssLayout": true,
@@ -184,7 +208,10 @@
       "theme": "twindapp.theme.Theme",
       "name": "twindapp",
       "bootPath": "source/boot/twindapp",
-      "include": ["ville.cssuc.patch.MLayoutItem", "ville.cssuc.patch.MWidget"],
+      "include": [
+        "ville.cssuc.patch.MLayoutItem",
+        "ville.cssuc.patch.MWidget"
+      ],
       "group": "tailwindcss",
       "environment": {
         "ville.cssLayout": true,
@@ -196,7 +223,9 @@
       "theme": "villeui.theme.Theme",
       "name": "villeui",
       "bootPath": "source/boot/villeui",
-      "include": ["ville.cssuc.*"],
+      "include": [
+        "ville.cssuc.*"
+      ],
       "group": "mantine",
       "environment": {
         "ville.cssLayout": true,

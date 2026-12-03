@@ -223,12 +223,66 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
 
     const topbarRight = new ville.ui.layout.HGroup();
     topbarRight.setGap("xs");
+    topbarRight.setStyles({ alignItems: "center" });
+
     this.__idbStatusBadge = new ville.ui.basic.Label("IndexedDB: 30 Ranges Active");
     this.__idbStatusBadge.setStyles({
       fontSize: "0.75rem",
       color: "var(--wtx-text-muted)"
     });
-    topbarRight.add(this.__idbStatusBadge);
+
+    this.__topThemeSelect = new ville.ui.form.NativeSelect();
+    this.__topThemeSelect.addClass("sixman-theme-select");
+    this.__topThemeSelect.setItems([
+      { label: "Theme: Ville (Hero)", value: "ville" },
+      { label: "Theme: Fluent 2", value: "fluent" },
+      { label: "Theme: IBM Carbon", value: "carbon" },
+      { label: "Theme: Material UI", value: "mui" },
+      { label: "Theme: Mantine", value: "mantine" },
+      { label: "Theme: Obsidian", value: "obsidian" },
+      { label: "Theme: Shadcn", value: "shadcn" }
+    ]);
+    this.__topThemeSelect.setValue(store.getVendorTheme() || "ville");
+    this.__topThemeSelect.addListener("changeValue", (e) => {
+      const nextVendor = e.getData() || "ville";
+      if (store.getVendorTheme() !== nextVendor) {
+        store.setVendorTheme(nextVendor);
+      }
+    });
+
+    const isInitialDark =
+      ville.ui.theme.manager.Meta.getInstance().getColorScheme() === "dark";
+    this.__topDarkToggle = new ville.ui.form.ToggleButton(
+      null,
+      isInitialDark ? "MOON" : "SUN",
+      isInitialDark
+    );
+    this.__topDarkToggle.setSize("xs");
+    this.__topDarkToggle.setToolTipText("Toggle Dark / Light Color Scheme");
+    this.__topDarkToggle.addListener("changeValue", (e) => {
+      const isDark = Boolean(e.getData());
+      this.__topDarkToggle.setIcon(isDark ? "MOON" : "SUN");
+      store.setAppearanceMode(isDark ? "dark" : "light");
+    });
+
+    store.addListener("changeAppearance", () => {
+      const activeVendor = store.getVendorTheme() || "ville";
+      if (this.__topThemeSelect.getValue() !== activeVendor) {
+        this.__topThemeSelect.setValue(activeVendor);
+      }
+      const schemeDark =
+        ville.ui.theme.manager.Meta.getInstance().getColorScheme() === "dark";
+      if (this.__topDarkToggle.getValue() !== schemeDark) {
+        this.__topDarkToggle.setValue(schemeDark);
+        this.__topDarkToggle.setIcon(schemeDark ? "MOON" : "SUN");
+      }
+    });
+
+    topbarRight.add(
+      this.__idbStatusBadge,
+      this.__topThemeSelect,
+      this.__topDarkToggle
+    );
 
     this.__topHeader.add(topbarLeft, topbarRight);
 
@@ -310,6 +364,8 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     __popEmail: null,
     __breadcrumbs: null,
     __idbStatusBadge: null,
+    __idbCount: 30,
+    __routerEngine: "navigation",
     __dashboardPage: null,
     __rangeSearchPage: null,
     __rangeDetailsPage: null,
@@ -325,8 +381,22 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       }
     },
 
+    _updateStatusBadge() {
+      const engineLabel =
+        this.__routerEngine === "navigation" ? "Navigation API" : "History API";
+      this.__idbStatusBadge.setValue(
+        `Router: ${engineLabel} · IndexedDB: ${this.__idbCount} Ranges Active`
+      );
+    },
+
     setIndexedDbCount(count) {
-      this.__idbStatusBadge.setValue(`IndexedDB: ${count} Ranges Active`);
+      this.__idbCount = count;
+      this._updateStatusBadge();
+    },
+
+    setRouterEngine(engine) {
+      this.__routerEngine = engine || "history";
+      this._updateStatusBadge();
     },
 
     /**
@@ -335,8 +405,13 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
      *
      * @param {"dashboard"|"all-ranges"|"range-detail"|"settings"} subView
      * @param {*} [payload=null]
+     * @param {boolean} [fromRouter=false] True when invoked from `ville.core.Router`
      */
-    showSubView(subView, payload = null) {
+    showSubView(subView, payload = null, fromRouter = false) {
+      if (!fromRouter) {
+        this.requestNavigation(subView, payload);
+        return;
+      }
       this.__activeSubView = subView;
       this._setUserPopoverOpen(false);
 

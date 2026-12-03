@@ -182,11 +182,14 @@ qx.Class.define("ville.ui.table.Table", {
 
       switch (id) {
         case "scroll-viewport": {
+          const vpH = this.getViewportHeight();
           control = new ville.ui.core.Box();
           control.setStyles({
+            flex: "1 1 0%",
+            minHeight: "0",
             overflowY: "auto",
             overflowX: "auto",
-            maxHeight: `${this.getViewportHeight()}px`,
+            maxHeight: typeof vpH === "number" ? `${vpH}px` : String(vpH),
             width: "100%",
             position: "relative"
           });

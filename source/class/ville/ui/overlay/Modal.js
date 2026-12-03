@@ -43,6 +43,7 @@ qx.Class.define("ville.ui.overlay.Modal", {
     if (icon != null) {
       this.setIcon(icon);
     }
+    this.initSize();
 
     el.addListener("close", () => {
       const domEl = el.getDomElement();
@@ -272,6 +273,14 @@ qx.Class.define("ville.ui.overlay.Modal", {
 
     _applySize(value, old) {
       this._syncModifierState("size", value, old);
+      const el = this.getContentElement();
+      if (el) {
+        if (value) {
+          el.setAttribute("data-size", value);
+        } else {
+          el.removeAttribute("data-size");
+        }
+      }
     },
 
     _applyShowCloseButton(value) {

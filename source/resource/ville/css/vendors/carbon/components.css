@@ -1,0 +1,492 @@
+/**
+ * Ville UI — Layer 2 IBM Carbon v11 Theme (`"ville.cssEngine": "carbon"`)
+ * Component Rules Adapted from `@carbon/styles` v1.119.0 (`.cds--*`)
+ *
+ * Authentic IBM Carbon v11 Visual Signatures:
+ *  - Architectural `0px` sharp square corners (`--cds-button-radius: 0px`) across tiles,
+ *    buttons, form fields, dropdown menus, modals, and data tables
+ *  - IBM Blue 60 (`#0f62fe`) primary buttons & interactive accents (`#78a9ff` Blue 40 links in `g100` dark)
+ *  - Signature Carbon Text Inputs & Selects (`.cds--text-input`, `.cds--select-input`):
+ *    filled `--cds-field-01` background, `0px` radius, `1px solid var(--cds-border-strong-01)`
+ *    bottom border only at rest, transitioning on `:focus` to a crisp `2px` inset `--cds-focus` outline
+ *  - Carbon Tabs & Header NavLinks with `3px` IBM Blue 60 (`#0f62fe`) active indicator bar
+ *  - Carbon Data Table (`.cds--data-table`) with `--cds-layer-accent-01` zebra/header contrast
+ *    and instant `70ms cubic-bezier(0.2, 0, 0.38, 0.9)` productive row hover transitions.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-color: var(--cds-border-subtle-01);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cds-border-strong-01) var(--cds-background);
+}
+
+body {
+  margin: 0;
+  background-color: var(--cds-background);
+  color: var(--cds-text-primary);
+  font-family: var(--cds-font-sans);
+  font-size: var(--cds-body-compact-01-font-size);
+  line-height: var(--cds-body-compact-01-line-height);
+  letter-spacing: var(--cds-body-compact-01-letter-spacing);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================================================================
+ * 1. APPSHELL, TILES & CONTAINERS (`.cds--tile` / `.ville-card`)
+ * ========================================================================== */
+
+.ville-appshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background-color: var(--cds-background);
+  color: var(--cds-text-primary);
+}
+
+.ville-appshell-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 3rem;
+  border-bottom: 1px solid var(--cds-border-subtle-00);
+  background-color: var(--cds-layer-01);
+}
+
+.ville-appshell-main {
+  flex: 1;
+  padding: 1.5rem;
+}
+
+.ville-hgroup {
+  display: flex;
+  flex-direction: row;
+  align-items: var(--group-align, center);
+  justify-content: var(--group-justify, flex-start);
+  gap: var(--group-gap, 0.5rem);
+  flex-wrap: var(--group-wrap, wrap);
+}
+
+.ville-vstack {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--stack-align, stretch);
+  justify-content: var(--stack-justify, flex-start);
+  gap: var(--stack-gap, 1rem);
+}
+
+.ville-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cds--tile,
+.ville-card {
+  border-radius: 0px;
+  border: 1px solid var(--cds-border-subtle-00);
+  background-color: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  padding: 1rem;
+}
+
+/* Force sharp Carbon 0px architectural corners across app cards/surfaces when Carbon is active */
+html[data-ville-theme="carbon"] .wtx-stat-card,
+html[data-ville-theme="carbon"] .wtx-activity-panel,
+html[data-ville-theme="carbon"] .wtx-range-card,
+html[data-ville-theme="carbon"] .wtx-ranges-toolbar,
+html[data-ville-theme="carbon"] .wtx-detail-data-card,
+html[data-ville-theme="carbon"] .wtx-detail-notes-card,
+html[data-ville-theme="carbon"] .wtx-detail-kv-grid,
+html[data-ville-theme="carbon"] .wtx-detail-note-item,
+html[data-ville-theme="carbon"] .wtx-welcome-card,
+html[data-ville-theme="carbon"] .wtx-topbar,
+html[data-ville-theme="carbon"] .wtx-main-content,
+html[data-ville-theme="carbon"] .wtx-user-popover,
+html[data-ville-theme="carbon"] .sixman-sql-runner-bar,
+html[data-ville-theme="carbon"] .sixman-kpi-badge,
+html[data-ville-theme="carbon"] .sixman-sql-pill,
+html[data-ville-theme="carbon"] .sixman-modal-kpi-card,
+html[data-ville-theme="carbon"] .sixman-modal-chart-card,
+html[data-ville-theme="carbon"] .sixman-brand-badge,
+html[data-ville-theme="carbon"] .sixman-header-navlink {
+  border-radius: 0px !important;
+}
+
+/* ============================================================================
+ * 2. IBM CARBON BUTTONS (`.cds--btn` / `.ville-btn` — `@carbon/styles` v1.119.0)
+ *    Sharp 0px corners, 70ms productive motion, inset 2px focus border + 1px inner gap
+ * ========================================================================== */
+
+.cds--btn,
+.ville-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border-radius: 0px;
+  font-family: var(--cds-font-sans);
+  font-size: var(--cds-body-compact-01-font-size);
+  font-weight: var(--cds-body-compact-01-font-weight);
+  line-height: var(--cds-body-compact-01-line-height);
+  letter-spacing: var(--cds-body-compact-01-letter-spacing);
+  height: var(--button-height, 2rem);
+  min-height: 2rem;
+  padding-inline: var(--button-padding-x, 0.875rem);
+  border: 1px solid transparent;
+  background-color: var(--cds-button-secondary);
+  color: var(--cds-text-on-color);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition:
+    background-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive),
+    border-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive),
+    color var(--cds-duration-fast-01) var(--cds-motion-standard-productive),
+    box-shadow var(--cds-duration-fast-01) var(--cds-motion-standard-productive);
+}
+
+@media (hover: hover) {
+  .cds--btn:hover:not([disabled]):not([aria-disabled="true"]),
+  .ville-btn:hover:not([disabled]):not([aria-disabled="true"]) {
+    background-color: var(--cds-button-secondary-hover);
+  }
+}
+
+.cds--btn:active:not([disabled]):not([aria-disabled="true"]),
+.ville-btn:active:not([disabled]):not([aria-disabled="true"]) {
+  background-color: var(--cds-button-secondary-active);
+}
+
+/* Signature Carbon Inset Dual Focus Ring (`2px` `--cds-focus` + `1px` `--cds-focus-inset`) */
+.cds--btn:focus-visible,
+.ville-btn:focus-visible {
+  border-color: var(--cds-focus);
+  box-shadow:
+    inset 0 0 0 1px var(--cds-focus),
+    inset 0 0 0 2px var(--cds-focus-inset);
+  outline: none;
+}
+
+.cds--btn[disabled],
+.cds--btn[aria-disabled="true"],
+.ville-btn[disabled],
+.ville-btn[aria-disabled="true"],
+.ville-btn[data-disabled="true"] {
+  background-color: var(--cds-button-disabled);
+  border-color: var(--cds-button-disabled);
+  color: var(--cds-text-on-color-disabled);
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* --- Variant: Primary / Filled (`data-variant="filled"` | `"primary"`) --- */
+.cds--btn--primary,
+.cds--btn[data-variant="filled"],
+.cds--btn[data-variant="primary"],
+.ville-btn[data-variant="filled"],
+.ville-btn[data-variant="primary"] {
+  background-color: var(--cds-button-primary);
+  border-color: transparent;
+  color: var(--cds-text-on-color);
+}
+
+@media (hover: hover) {
+  .cds--btn--primary:hover:not([disabled]),
+  .cds--btn[data-variant="filled"]:hover:not([disabled]),
+  .cds--btn[data-variant="primary"]:hover:not([disabled]),
+  .ville-btn[data-variant="filled"]:hover:not([disabled]),
+  .ville-btn[data-variant="primary"]:hover:not([disabled]) {
+    background-color: var(--cds-button-primary-hover);
+    color: var(--cds-text-on-color);
+  }
+}
+
+.cds--btn--primary:active:not([disabled]),
+.cds--btn[data-variant="filled"]:active:not([disabled]),
+.cds--btn[data-variant="primary"]:active:not([disabled]),
+.ville-btn[data-variant="filled"]:active:not([disabled]),
+.ville-btn[data-variant="primary"]:active:not([disabled]) {
+  background-color: var(--cds-button-primary-active);
+}
+
+/* --- Variant: Default / Secondary (`data-variant="default"`) --- */
+.cds--btn[data-variant="default"],
+.ville-btn[data-variant="default"] {
+  background-color: var(--cds-layer-02);
+  border-color: var(--cds-border-strong-01);
+  color: var(--cds-text-primary);
+}
+
+@media (hover: hover) {
+  .cds--btn[data-variant="default"]:hover:not([disabled]),
+  .ville-btn[data-variant="default"]:hover:not([disabled]) {
+    background-color: var(--cds-layer-hover-02);
+    color: var(--cds-text-primary);
+  }
+}
+
+/* --- Variant: Subtle / Ghost (`data-variant="subtle"` | `"ghost"`) --- */
+.cds--btn--ghost,
+.cds--btn[data-variant="subtle"],
+.cds--btn[data-variant="ghost"],
+.ville-btn[data-variant="subtle"],
+.ville-btn[data-variant="ghost"] {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--cds-link-primary);
+}
+
+@media (hover: hover) {
+  .cds--btn--ghost:hover:not([disabled]),
+  .cds--btn[data-variant="subtle"]:hover:not([disabled]),
+  .cds--btn[data-variant="ghost"]:hover:not([disabled]),
+  .ville-btn[data-variant="subtle"]:hover:not([disabled]),
+  .ville-btn[data-variant="ghost"]:hover:not([disabled]) {
+    background-color: var(--cds-background-hover);
+    color: var(--cds-link-primary-hover);
+  }
+}
+
+/* --- Variant: Tertiary / Outline (`data-variant="outline"` | `"light"`) --- */
+.cds--btn--tertiary,
+.cds--btn[data-variant="outline"],
+.cds--btn[data-variant="light"],
+.ville-btn[data-variant="outline"],
+.ville-btn[data-variant="light"] {
+  background-color: transparent;
+  border-color: var(--cds-button-tertiary);
+  color: var(--cds-button-tertiary);
+}
+
+@media (hover: hover) {
+  .cds--btn--tertiary:hover:not([disabled]),
+  .cds--btn[data-variant="outline"]:hover:not([disabled]),
+  .cds--btn[data-variant="light"]:hover:not([disabled]),
+  .ville-btn[data-variant="outline"]:hover:not([disabled]),
+  .ville-btn[data-variant="light"]:hover:not([disabled]) {
+    background-color: var(--cds-button-tertiary-hover);
+    color: var(--cds-text-inverse);
+  }
+}
+
+/* --- ToggleButton Active State (`data-active="true"`) --- */
+.cds--btn[data-active="true"],
+.ville-btn[data-active="true"] {
+  background-color: var(--cds-button-primary);
+  border-color: var(--cds-button-primary);
+  color: var(--cds-text-on-color);
+}
+
+/* ============================================================================
+ * 3. IBM CARBON TEXT INPUTS & SELECTS (`.cds--text-input`, `.cds--select-input`)
+ *    Signature `--cds-field-01` fill, `0px` radius, `1px solid --cds-border-strong-01`
+ *    bottom border ONLY at rest, `2px` inset `--cds-focus` ring on focus!
+ * ========================================================================== */
+
+.cds--text-input,
+.cds--select-input,
+.ville-input {
+  display: block;
+  height: var(--input-height, 2.25rem);
+  min-height: 2.25rem;
+  width: 100%;
+  border-radius: 0px;
+  border-top: 1px solid transparent;
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+  border-bottom: 1px solid var(--cds-border-strong-01);
+  background-color: var(--cds-field-01);
+  padding: 0 0.875rem;
+  font-family: var(--cds-font-sans);
+  font-size: var(--cds-body-compact-01-font-size);
+  line-height: var(--cds-body-compact-01-line-height);
+  letter-spacing: var(--cds-body-compact-01-letter-spacing);
+  color: var(--cds-text-primary);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition:
+    outline-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive),
+    background-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive),
+    border-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive);
+}
+
+.cds--text-input::placeholder,
+.ville-input::placeholder {
+  color: var(--cds-text-placeholder);
+}
+
+@media (hover: hover) {
+  .cds--text-input:hover:not(:focus):not([disabled]),
+  .cds--select-input:hover:not(:focus):not([disabled]),
+  .ville-input:hover:not(:focus):not([disabled]) {
+    background-color: var(--cds-field-hover-01);
+  }
+}
+
+.cds--text-input:focus,
+.cds--text-input:focus-visible,
+.cds--select-input:focus,
+.cds--select-input:focus-visible,
+.ville-input:focus,
+.ville-input:focus-visible {
+  outline: 2px solid var(--cds-focus);
+  outline-offset: -2px;
+}
+
+.cds--text-input--invalid,
+.cds--text-input[data-invalid="true"],
+.ville-input-invalid,
+.ville-input[data-invalid="true"],
+.ville-input[aria-invalid="true"] {
+  outline: 2px solid var(--cds-support-error);
+  outline-offset: -2px;
+}
+
+.cds--label,
+.ville-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-family: var(--cds-font-sans);
+  font-size: var(--cds-label-01-font-size);
+  font-weight: 400;
+  line-height: var(--cds-label-01-line-height);
+  letter-spacing: var(--cds-label-01-letter-spacing);
+  color: var(--cds-text-secondary);
+  width: 100%;
+}
+
+.cds--fieldset,
+.ville-fieldset {
+  border-radius: 0px;
+  border: 1px solid var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  padding: 1.25rem;
+  margin: 0;
+}
+
+/* ============================================================================
+ * 4. IBM CARBON NAVLINKS, TABS (`.cds--tabs`) & DATA TABLES (`.cds--data-table`)
+ * ========================================================================== */
+
+html[data-ville-theme="carbon"] .ville-navlink {
+  border-radius: 0px !important;
+  border-left: 3px solid transparent;
+  transition:
+    background-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive),
+    border-color var(--cds-duration-fast-01) var(--cds-motion-standard-productive);
+}
+
+html[data-ville-theme="carbon"] .sixman-header-navlink.ville-navlink {
+  border-left: none;
+  border-bottom: 3px solid transparent;
+}
+
+html[data-ville-theme="carbon"] .ville-navlink[data-active="true"] {
+  background-color: var(--cds-layer-selected-01) !important;
+  color: var(--cds-text-primary) !important;
+  border-left-color: var(--cds-interactive);
+  font-weight: 600 !important;
+}
+
+html[data-ville-theme="carbon"] .sixman-header-navlink.ville-navlink[data-active="true"] {
+  border-left-color: transparent;
+  border-bottom-color: var(--cds-interactive);
+}
+
+html[data-ville-theme="carbon"] .ville-tabview-bar {
+  border-bottom: 1px solid var(--cds-border-subtle-01);
+  gap: 0;
+}
+
+html[data-ville-theme="carbon"] .ville-tabview-button {
+  border-radius: 0px !important;
+  border: none !important;
+  border-bottom: 2px solid var(--cds-border-subtle-01) !important;
+  background-color: var(--cds-layer-01) !important;
+  color: var(--cds-text-secondary) !important;
+  padding-inline: 1rem;
+}
+
+html[data-ville-theme="carbon"] .ville-tabview-button:hover:not([data-active="true"]) {
+  background-color: var(--cds-layer-hover-01) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+html[data-ville-theme="carbon"] .ville-tabview-button[data-active="true"] {
+  background-color: var(--cds-layer-selected-01) !important;
+  color: var(--cds-text-primary) !important;
+  border-bottom: 3px solid var(--cds-interactive) !important;
+  font-weight: 600 !important;
+}
+
+/* Carbon Data Table (`.cds--data-table` / `.ville-table`) */
+html[data-ville-theme="carbon"] .ville-table,
+html[data-ville-theme="carbon"] table.ville-simpletable {
+  border-radius: 0px !important;
+  border: 1px solid var(--cds-border-subtle-00);
+  background-color: var(--cds-layer-01);
+}
+
+html[data-ville-theme="carbon"] .ville-table thead th,
+html[data-ville-theme="carbon"] table.ville-simpletable thead th {
+  background-color: var(--cds-layer-accent-01) !important;
+  color: var(--cds-text-primary) !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--cds-border-strong-01) !important;
+}
+
+html[data-ville-theme="carbon"] .ville-table tbody tr:hover td,
+html[data-ville-theme="carbon"] table.ville-simpletable tbody tr:hover td {
+  background-color: var(--cds-layer-hover-01) !important;
+}
+
+/* Carbon Modals & Menus */
+html[data-ville-theme="carbon"] dialog.ville-modal,
+html[data-ville-theme="carbon"] dialog.ville-window {
+  border-radius: 0px !important;
+  border: 1px solid var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  box-shadow: var(--cds-shadow);
+}
+
+.cds--overflow-menu-options,
+.ville-menu.ville-menu-dropdown {
+  border-radius: 0px;
+  border: 1px solid var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  padding: 0;
+  box-shadow: var(--cds-shadow);
+}
+
+.cds--overflow-menu-options__btn,
+.ville-menu-item-el.ville-menu-item {
+  border-radius: 0px;
+  padding: 0.5rem 1rem;
+  font-family: var(--cds-font-sans);
+  font-size: var(--cds-body-compact-01-font-size);
+  color: var(--cds-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .cds--overflow-menu-options__btn:hover:not([disabled]),
+  .ville-menu-item-el.ville-menu-item:hover:not([disabled]) {
+    background-color: var(--cds-layer-hover-01);
+    color: var(--cds-text-primary);
+  }
+}

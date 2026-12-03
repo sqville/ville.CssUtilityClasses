@@ -37,9 +37,10 @@ qx.Class.define("villeuiapp.pages.RangeDetails", {
     this.__rangeTitle = new ville.ui.typography.Title(1, "Guadalupe Mountains");
     this.__rangeTitle.setStyles({ fontSize: "1.55rem", fontWeight: "700", margin: "0" });
 
-    this.__favToggle = new ville.ui.form.ToggleButton("♡");
+    this.__favToggle = new ville.ui.form.ToggleButton(null, "HEART");
     this.__favToggle.addClass("wtx-detail-heart-btn");
     this.__favToggle.setSize("xs");
+    this.__favToggle.setVariant("default");
     this.__favToggle.setToolTipText("Add or remove this mountain range from Favorites");
 
     this.__favToggle.addListener("changeValue", (e) => {
@@ -48,7 +49,8 @@ qx.Class.define("villeuiapp.pages.RangeDetails", {
       if (wantFav !== store.isFavorite(this.__activeRangeId)) {
         store.toggleFavorite(this.__activeRangeId);
       }
-      this.__favToggle.setLabel(wantFav ? "♥" : "♡");
+      this.__favToggle.setIcon(wantFav ? "HEART_FILLED" : "HEART");
+      this.__favToggle.setVariant("default");
     });
 
     titleRow.add(this.__rangeTitle, this.__favToggle);
@@ -144,7 +146,8 @@ qx.Class.define("villeuiapp.pages.RangeDetails", {
       const isFav = store.isFavorite(this.__activeRangeId);
       this.__syncingFav = true;
       this.__favToggle.setValue(isFav);
-      this.__favToggle.setLabel(isFav ? "♥" : "♡");
+      this.__favToggle.setIcon(isFav ? "HEART_FILLED" : "HEART");
+      this.__favToggle.setVariant("default");
       this.__syncingFav = false;
     },
 
