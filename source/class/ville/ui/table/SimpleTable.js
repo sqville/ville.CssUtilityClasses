@@ -135,6 +135,39 @@ qx.Class.define("ville.ui.table.SimpleTable", {
       init: null,
       apply: "_renderTable",
       event: "changeSelectedRowKey"
+    },
+
+    /**
+     * Whether table cells are rendered in compact single-line mode (`true` by default):
+     * cell content does not wrap and truncates with an ellipsis (`text-overflow: ellipsis`).
+     */
+    compact: {
+      check: "Boolean",
+      init: true,
+      apply: "_renderTable",
+      event: "changeCompact"
+    },
+
+    /** Built-in Empty State outline icon name (`ville.ui.icon.Default.GLYPHS` key) shown when `rows.length === 0`. */
+    emptyIcon: {
+      check: "String",
+      init: "SEARCH",
+      apply: "_renderTable"
+    },
+
+    /** Built-in Empty State primary heading shown when `rows.length === 0`. */
+    emptyTitle: {
+      check: "String",
+      init: "No records found",
+      apply: "_renderTable"
+    },
+
+    /** Built-in Empty State secondary message shown below `emptyTitle` when `rows.length === 0`. */
+    emptySubtitle: {
+      check: "String",
+      nullable: true,
+      init: "Try adjusting your search or filter criteria.",
+      apply: "_renderTable"
     }
   },
 
@@ -261,6 +294,8 @@ qx.Class.define("ville.ui.table.SimpleTable", {
       const rawRows = this.__rows ? this.__rows.slice() : [];
 
       // Sync table-level data-* attributes (compatible with Mantine Table.css + Layer 1 mechanics)
+      const isCompact = Boolean(this.getCompact());
+      this._setAttribute("data-compact", isCompact ? "true" : "false");
       this._setAttribute("data-with-table-border", this.getWithTableBorder() ? "true" : null);
       this._setAttribute("data-tabular-nums", this.getTabularNums() ? "true" : null);
       el.setStyle("--table-caption-side", this.getCaptionSide());
@@ -275,10 +310,12 @@ qx.Class.define("ville.ui.table.SimpleTable", {
           if (typeof va === "number" && typeof vb === "number") {
             return (va - vb) * dirFactor;
           }
-          return String(va ?? "").localeCompare(String(vb ?? ""), undefined, {
-            numeric: true,
-            sensitivity: "base"
-          }) * dirFactor;
+          return (
+            String(va ?? "").localeCompare(String(vb ?? ""), undefined, {
+              numeric: true,
+              sensitivity: "base"
+            }) * dirFactor
+          );
         });
       }
 
@@ -384,49 +421,91 @@ qx.Class.define("ville.ui.table.SimpleTable", {
         parts.push(`</tr></thead>`);
       }
 
-      // 3. Semantic <tbody>
+      // 3. Semantic <tbody> (with built-in Empty State when rawRows.length === 0)
       parts.push(`<tbody class="${tbodyCls}">`);
 
       const keyProp = this.getRowKeyProperty() || "id";
       const selKey = this.getSelectedRowKey();
       const selectable = this.getSelectable();
 
-      for (let r = 0; r < rawRows.length; r++) {
-        const row = rawRows[r];
-        const rowKey =
-          row && typeof row === "object" && row[keyProp] !== undefined
-            ? String(row[keyProp])
-            : String(r);
-        const isSelected = selectable && selKey !== null && String(selKey) === rowKey;
-        const selAttr = isSelected
-          ? ' data-selected="true" aria-selected="true"'
-          : selectable
-          ? ' aria-selected="false"'
+      if (rawRows.length === 0) {
+        const iconKey = String(this.getEmptyIcon() || "SEARCH")
+          .toUpperCase()
+          .replace(/-/g, "_");
+        const glyph =
+          (ville.ui.icon &&
+            ville.ui.icon.Default &&
+            ville.ui.icon.Default.GLYPHS &&
+            (ville.ui.icon.Default.GLYPHS[iconKey] ||
+              ville.ui.icon.Default.GLYPHS.SEARCH)) ||
+          null;
+        const iconSvg = glyph
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${
+              glyph.viewBox || "0 0 24 24"
+            }" width="20px" height="20px" fill="${glyph.fill || "none"}" stroke="${
+              glyph.stroke || "currentColor"
+            }" stroke-width="${glyph.strokeWidth || "2"}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+              glyph.markup || ""
+            }</svg>`
           : "";
-        const tabAttr = selectable ? ' tabindex="0"' : "";
-
+        const emptyTitle = escape(this.getEmptyTitle() || "No records found");
+        const emptySub = this.getEmptySubtitle()
+          ? `<div class="ville-table-empty-subtitle">${escape(
+              this.getEmptySubtitle()
+            )}</div>`
+          : "";
         parts.push(
-          `<tr class="${trCls}" data-row-index="${r}" data-row-key="${escape(
-            rowKey
-          )}"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr}${tabAttr} style="content-visibility:auto;contain-intrinsic-size:auto 36px;">`
+          `<tr class="ville-table-empty-row">` +
+            `<td colspan="${Math.max(1, cols.length)}" class="ville-table-empty-cell">` +
+              `<div class="ville-table-empty-state">` +
+                `<div class="ville-table-empty-icon-box">${iconSvg}</div>` +
+                `<div class="ville-table-empty-title">${emptyTitle}</div>` +
+                `${emptySub}` +
+              `</div>` +
+            `</td>` +
+          `</tr>`
         );
+      } else {
+        for (let r = 0; r < rawRows.length; r++) {
+          const row = rawRows[r];
+          const rowKey =
+            row && typeof row === "object" && row[keyProp] !== undefined
+              ? String(row[keyProp])
+              : String(r);
+          const isSelected =
+            selectable && selKey !== null && String(selKey) === rowKey;
+          const selAttr = isSelected
+            ? ' data-selected="true" aria-selected="true"'
+            : selectable
+            ? ' aria-selected="false"'
+            : "";
+          const tabAttr = selectable ? ' tabindex="0"' : "";
 
-        for (let c = 0; c < cols.length; c++) {
-          const col = cols[c];
-          const cellVal =
-            Array.isArray(row)
+          parts.push(
+            `<tr class="${trCls}" data-row-index="${r}" data-row-key="${escape(
+              rowKey
+            )}"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr}${tabAttr} style="content-visibility:auto;contain-intrinsic-size:auto 36px;">`
+          );
+
+          for (let c = 0; c < cols.length; c++) {
+            const col = cols[c];
+            const cellVal = Array.isArray(row)
               ? row[c]
               : row && typeof row === "object"
               ? row[col.key]
               : "";
-          parts.push(
-            `<td class="${tdCls}"${colBorderAttr} style="text-align:${escape(
-              col.align || "left"
-            )};">${escape(cellVal)}</td>`
-          );
-        }
+            const escapedVal = escape(cellVal);
+            const titleAttr =
+              isCompact && escapedVal ? ` title="${escapedVal}"` : "";
+            parts.push(
+              `<td class="${tdCls}"${colBorderAttr}${titleAttr} style="text-align:${escape(
+                col.align || "left"
+              )};">${escapedVal}</td>`
+            );
+          }
 
-        parts.push(`</tr>`);
+          parts.push(`</tr>`);
+        }
       }
 
       parts.push(`</tbody>`);

@@ -2229,6 +2229,21 @@ qx.Class.define("ville.ui.core.Widget", {
     },
 
     /**
+     * Convenience wrapper to set multiple HTML attributes on the root content element.
+     *
+     * @param {Object<string, string|number|boolean|null>} map Map of HTML attributes.
+     * @returns {this}
+     */
+    setAttributes(map) {
+      if (map) {
+        for (const key in map) {
+          this._setAttribute(key, map[key]);
+        }
+      }
+      return this;
+    },
+
+    /**
      * Convenience wrapper to remove an HTML attribute from the root content element.
      *
      * @param {string} key HTML attribute name.

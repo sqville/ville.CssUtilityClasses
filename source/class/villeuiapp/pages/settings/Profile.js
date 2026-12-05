@@ -43,21 +43,57 @@ qx.Class.define("villeuiapp.pages.settings.Profile", {
 
     const saveRow = new ville.ui.layout.HGroup();
     saveRow.setGap("sm");
-    saveRow.setStyles({ alignItems: "center" });
+    saveRow.setStyles({ alignItems: "center", flexWrap: "wrap" });
 
     const btnSave = new ville.ui.form.Button("Save");
     btnSave.setVariant("filled");
     btnSave.setSize("sm");
 
+    const btnToggleRole = new ville.ui.form.Button(
+      store.isAdminUser()
+        ? "Switch Role → WTM Enthusiast"
+        : "Switch Role → WTM Admin"
+    );
+    btnToggleRole.setVariant("default");
+    btnToggleRole.setSize("sm");
+
     const savedFeedback = new ville.ui.basic.Label("");
     savedFeedback.addClass("wtx-theme-accent-text");
+
+    store.addListener("changeUser", () => {
+      btnToggleRole.setLabel(
+        store.isAdminUser()
+          ? "Switch Role → WTM Enthusiast"
+          : "Switch Role → WTM Admin"
+      );
+    });
 
     btnSave.addListener("execute", () => {
       store.updateUserProfile(nameInput.getValue(), emailInput.getValue());
       savedFeedback.setValue("Saved to localStorage.");
+      ville.ui.overlay.Notification.success(
+        "Profile Saved",
+        `Updated active session to ${store.getUserName()} (${store.getUserEmail()}).`
+      );
     });
 
-    saveRow.add(btnSave, savedFeedback);
+    btnToggleRole.addListener("execute", () => {
+      if (store.isAdminUser()) {
+        store.updateUserProfile("WTM Enthusiast", "wtxmnts@villeui.com");
+        ville.ui.overlay.Notification.info(
+          "Switched to WTM Enthusiast",
+          "Standard Explorer role active."
+        );
+      } else {
+        store.updateUserProfile("WTM Admin", "admin@villeui.com");
+        ville.ui.overlay.Notification.success(
+          "Switched to WTM Admin",
+          "Administration Console unlocked in the left navigation bar."
+        );
+      }
+    });
+
+    saveRow.add(btnSave, btnToggleRole, savedFeedback);
 
     // Delete Account Section + 2 Dialogs with 5-Second ProgressBar
     const deleteTitle = new ville.ui.typography.Title(3, "Delete account");

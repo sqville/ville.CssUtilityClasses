@@ -220,12 +220,13 @@ function buildVendorCssBundle({
     }
   }
 
-  // Layer 3: Application CSS Overrides (`source/resource/<appName>/css/app.css`)
-  const appCssDir = path.resolve(cwd, "source/resource", appName, "css");
+  // Layer 3: Application CSS Overrides (`source/resource/<resourceNs>/css/app.css`)
+  const resourceNs = (options && options.resourceNs) || appName;
+  const appCssDir = path.resolve(cwd, "source/resource", resourceNs, "css");
   const appCssFile = path.join(appCssDir, "app.css");
   if (fs.existsSync(appCssFile)) {
     importPaths.push(appCssFile);
-    includedCssSlices.push(`${appName}/css/app.css`);
+    includedCssSlices.push(`${resourceNs}/css/app.css`);
   }
 
   fs.mkdirSync(appCssDir, { recursive: true });
@@ -312,14 +313,25 @@ function bundleVilleApp(options = {}) {
       : target === "build";
 
   // ---------------------------------------------------------------------------
-  // 1. Discover Active `ville.*` and `<appName>.*` Classes
+  // 1. Discover Active `ville.*` and `<appName>.*` Classes & App Metadata
   // ---------------------------------------------------------------------------
   let activeClasses = Array.isArray(options.activeClasses) ? options.activeClasses.slice() : null;
+  let detectedAppClass = options.appClass || null;
+  let detectedThemeClass = options.themeClass || null;
   const indexJsPath = path.join(appOutDir, "index.js");
 
-  if (!activeClasses && fs.existsSync(indexJsPath)) {
+  if (fs.existsSync(indexJsPath)) {
     const indexContent = fs.readFileSync(indexJsPath, "utf8");
-    const found = [];
+    if (!detectedAppClass) {
+      const mApp = /"qx\.application"\s*:\s*"([^"]+)"/.exec(indexContent);
+      if (mApp) detectedAppClass = mApp[1];
+    }
+    if (!detectedThemeClass) {
+      const mTheme = /"qx\.theme"\s*:\s*"([^"]+)"/.exec(indexContent);
+      if (mTheme) detectedThemeClass = mTheme[1];
+    }
+    if (!activeClasses) {
+      const found = [];
     const uriRegex = /"\.\.\/transpiled\/([^"?]+)\.js(?:\?[^"]*)?"/g;
     let match;
     while ((match = uriRegex.exec(indexContent)) !== null) {
@@ -328,8 +340,9 @@ function bundleVilleApp(options = {}) {
         found.push(clsName);
       }
     }
-    if (found.length > 0) {
-      activeClasses = found;
+      if (found.length > 0) {
+        activeClasses = found;
+      }
     }
   }
 
@@ -337,16 +350,23 @@ function bundleVilleApp(options = {}) {
     activeClasses = [];
   }
 
+  const resolvedAppClass = detectedAppClass || `${appName}.Application`;
+  const resolvedThemeClass = detectedThemeClass || `${appName}.theme.Theme`;
+  const resourceNs =
+    options.resourceNs ||
+    (resolvedAppClass.includes(".") ? resolvedAppClass.split(".")[0] : appName);
+  options = Object.assign({}, options, { resourceNs });
+
   // ---------------------------------------------------------------------------
   // 2. 3-Layer CSS Bundling (`STRAT-CSS-01`, `STRAT-BUILD-05`, `STRAT-BUILD-09`)
   // ---------------------------------------------------------------------------
-  const appCssDir = path.resolve(cwd, "source/resource", appName, "css");
-  const compiledCssDir = path.join(outputDir, "resource", appName, "css");
+  const appCssDir = path.resolve(cwd, "source/resource", resourceNs, "css");
+  const compiledCssDir = path.join(outputDir, "resource", resourceNs, "css");
   fs.mkdirSync(appCssDir, { recursive: true });
   fs.mkdirSync(compiledCssDir, { recursive: true });
 
   const buildAppCssDir =
-    target === "build" ? path.join(appOutDir, "resource", appName, "css") : null;
+    target === "build" ? path.join(appOutDir, "resource", resourceNs, "css") : null;
   if (buildAppCssDir) {
     fs.mkdirSync(buildAppCssDir, { recursive: true });
   }
@@ -406,11 +426,11 @@ function bundleVilleApp(options = {}) {
   }
   emittedThemeBundles.unshift("bundle.min.css");
 
-  // Sync third-party JS and JSON/Parquet data assets in `source/resource/<appName>/{js,data}/`
+  // Sync third-party JS and JSON/Parquet data assets in `source/resource/<resourceNs>/{js,data}/`
   for (const subDir of ["js", "data"]) {
-    const appDataDir = path.resolve(cwd, "source/resource", appName, subDir);
+    const appDataDir = path.resolve(cwd, "source/resource", resourceNs, subDir);
     if (fs.existsSync(appDataDir)) {
-      const compiledSubDir = path.join(outputDir, "resource", appName, subDir);
+      const compiledSubDir = path.join(outputDir, "resource", resourceNs, subDir);
       fs.mkdirSync(compiledSubDir, { recursive: true });
       for (const file of fs.readdirSync(appDataDir)) {
         const srcFile = path.join(appDataDir, file);
@@ -430,8 +450,8 @@ function bundleVilleApp(options = {}) {
   if (fs.existsSync(kernelPath) && activeClasses.length > 0 && fs.existsSync(appOutDir)) {
     const envMap = Object.assign(
       {
-        "qx.application": `${appName}.Application`,
-        "qx.theme": `${appName}.theme.Theme`,
+        "qx.application": resolvedAppClass,
+        "qx.theme": resolvedThemeClass,
         "qx.dynlocale": false,
         "qx.dyntheme": false,
         "ville.cssLayout": true,

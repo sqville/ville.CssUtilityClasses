@@ -1,8 +1,10 @@
 /**
  * Appearance Settings Tab Page (`villeuiapp.pages.settings.Appearance`).
  *
- * Includes `Light | Dark | System` segmented pill switcher, live 5-Theme selector,
- * and interactive `TabView` Variant preview (`default | outline | pills`).
+ * Includes `Light | Dark | System` segmented pill switcher, live 7-Theme selector,
+ * `TabView` Variant switcher (`default` [Hero Primary] vs. `secondary` [Hero Secondary]),
+ * `animateSelection` toggle (`true` vs. `false`), and an interactive horizontal
+ * `TabView` Overflow + `ScrollShadow` showcase matching `2026-12-03.md`.
  */
 qx.Class.define("villeuiapp.pages.settings.Appearance", {
   extend: ville.ui.tabview.Page,
@@ -56,7 +58,10 @@ qx.Class.define("villeuiapp.pages.settings.Appearance", {
     segmentedBar.add(btnLight, btnDark, btnSystem);
 
     // 7-Theme Selector
-    const vendorTitle = new ville.ui.typography.Title(4, "Ville UI CSS Theme Engine (7-Theme Roster)");
+    const vendorTitle = new ville.ui.typography.Title(
+      4,
+      "Ville UI CSS Theme Engine (7-Theme Roster)"
+    );
     vendorTitle.setStyles({
       fontSize: "0.95rem",
       fontWeight: "600",
@@ -65,16 +70,31 @@ qx.Class.define("villeuiapp.pages.settings.Appearance", {
     const vendorSub = new ville.ui.typography.Text(
       "Switch live across all 7 Ville UI 1.0 CSS theme architectures (saved to localStorage)"
     );
-    vendorSub.setStyles({ color: "var(--wtx-text-secondary)", fontSize: "0.82rem" });
+    vendorSub.setStyles({
+      color: "var(--wtx-text-secondary)",
+      fontSize: "0.82rem"
+    });
 
     const vendorSelect = new ville.ui.form.NativeSelect([
       {
         group: "Ville UI 1.0 Theme Roster",
         items: [
-          { label: "Ville Default (Hero-Inspired Flagship Green)", value: "ville" },
-          { label: "Microsoft Fluent 2 (with STRAT-EXC-01 Focus Line)", value: "fluent" },
-          { label: "IBM Carbon v11 (g10 / g100 Design System)", value: "carbon" },
-          { label: "Material UI v9 (MUI Elevation & Outlined Design)", value: "mui" },
+          {
+            label: "Ville Default (Hero-Inspired Flagship Green)",
+            value: "ville"
+          },
+          {
+            label: "Microsoft Fluent 2 (with STRAT-EXC-01 Focus Line)",
+            value: "fluent"
+          },
+          {
+            label: "IBM Carbon v11 (g10 / g100 Design System)",
+            value: "carbon"
+          },
+          {
+            label: "Material UI v9 (MUI Elevation & Outlined Design)",
+            value: "mui"
+          },
           { label: "Mantine v8/v9 Theme", value: "mantine" },
           { label: "Obsidian Desktop Theme", value: "obsidian" },
           { label: "shadcn/ui OKLCH Theme", value: "shadcn" }
@@ -89,10 +109,10 @@ qx.Class.define("villeuiapp.pages.settings.Appearance", {
       }
     });
 
-    // TabView Variant Selector (`default` | `outline` | `pills`)
+    // TabView Variant & Selection Animation Controls (`default` [Hero Primary] vs. `secondary` [Hero Secondary])
     const tabVariantTitle = new ville.ui.typography.Title(
       4,
-      "TabView Button Variant (Default · Outline · Pills)"
+      "TabView Variant & Selection Animation (`default` [Hero Primary] · `secondary` [Hero Secondary])"
     );
     tabVariantTitle.setStyles({
       fontSize: "0.95rem",
@@ -100,39 +120,102 @@ qx.Class.define("villeuiapp.pages.settings.Appearance", {
       margin: "1rem 0 0"
     });
     const tabVariantSub = new ville.ui.typography.Text(
-      "Test all 3 Mantine-inspired TabView button variants live on this vertical Settings TabView"
+      "Test Hero UI's Primary pill-track (`default`) and Secondary indicator-line (`secondary`) variants and toggle the `animateSelection` property on both this vertical Settings TabView and the horizontal ScrollShadow preview below"
     );
-    tabVariantSub.setStyles({ color: "var(--wtx-text-secondary)", fontSize: "0.82rem" });
+    tabVariantSub.setStyles({
+      color: "var(--wtx-text-secondary)",
+      fontSize: "0.82rem"
+    });
+
+    const controlsRow = new ville.ui.layout.HGroup();
+    controlsRow.setGap("sm");
+    controlsRow.setStyles({ flexWrap: "wrap", alignItems: "center" });
 
     const variantBar = new ville.ui.core.Box("div");
     variantBar.addClass("wtx-segmented-group");
 
-    const btnVarPills = new ville.ui.form.Button("Pills");
-    btnVarPills.setSize("xs");
-    btnVarPills.setVariant("filled");
+    const btnVarPrimary = new ville.ui.form.Button("Default (Hero Primary)");
+    btnVarPrimary.setSize("xs");
+    btnVarPrimary.setVariant("filled");
 
-    const btnVarDefault = new ville.ui.form.Button("Default (Indicator)");
-    btnVarDefault.setSize("xs");
-    btnVarDefault.setVariant("subtle");
+    const btnVarSecondary = new ville.ui.form.Button("Secondary (Indicator Line)");
+    btnVarSecondary.setSize("xs");
+    btnVarSecondary.setVariant("subtle");
 
-    const btnVarOutline = new ville.ui.form.Button("Outline");
-    btnVarOutline.setSize("xs");
-    btnVarOutline.setVariant("subtle");
+    const animToggle = new ville.ui.form.ToggleButton(
+      "Selection Animation: ON",
+      "CHECK",
+      true
+    );
+    animToggle.setSize("xs");
+
+    // Horizontal Overflow + ScrollShadow Preview TabView (`Pasted image 20261203125202.png`)
+    const overflowPreviewTitle = new ville.ui.typography.Title(
+      4,
+      "Horizontal TabView Overflow & Hero UI ScrollShadow Preview"
+    );
+    overflowPreviewTitle.setStyles({
+      fontSize: "0.92rem",
+      fontWeight: "600",
+      margin: "0.75rem 0 0"
+    });
+
+    const previewTabView = new ville.ui.tabview.TabView("top", "default");
+    previewTabView.setStyles({
+      maxWidth: "27rem",
+      width: "100%"
+    });
+
+    const sampleTabs = [
+      ["Overview", "View your project overview and recent activity."],
+      ["Analytics", "Real-time telemetry and conversion metrics."],
+      ["Reports", "Download scheduled executive PDF & Parquet reports."],
+      ["Performance", "Performance panel content."],
+      ["Engagement", "Active session duration and user retention."],
+      ["Audience", "Geographic and device segment breakdown."],
+      ["Acquisition", "Referral channels and organic search growth."]
+    ];
+
+    for (const [tabLabel, tabDesc] of sampleTabs) {
+      const pg = new ville.ui.tabview.Page(tabLabel);
+      const txt = new ville.ui.typography.Text(tabDesc);
+      txt.setStyles({
+        color: "var(--wtx-text-primary)",
+        fontSize: "0.88rem",
+        padding: "0.35rem 0.15rem"
+      });
+      pg.add(txt);
+      previewTabView.add(pg);
+    }
 
     const setTabVariant = (v) => {
       if (parentTabView && typeof parentTabView.setVariant === "function") {
         parentTabView.setVariant(v);
       }
-      btnVarPills.setVariant(v === "pills" ? "filled" : "subtle");
-      btnVarDefault.setVariant(v === "default" ? "filled" : "subtle");
-      btnVarOutline.setVariant(v === "outline" ? "filled" : "subtle");
+      previewTabView.setVariant(v);
+      btnVarPrimary.setVariant(v === "default" ? "filled" : "subtle");
+      btnVarSecondary.setVariant(v === "secondary" ? "filled" : "subtle");
     };
 
-    btnVarPills.addListener("execute", () => setTabVariant("pills"));
-    btnVarDefault.addListener("execute", () => setTabVariant("default"));
-    btnVarOutline.addListener("execute", () => setTabVariant("outline"));
+    btnVarPrimary.addListener("execute", () => setTabVariant("default"));
+    btnVarSecondary.addListener("execute", () => setTabVariant("secondary"));
 
-    variantBar.add(btnVarPills, btnVarDefault, btnVarOutline);
+    animToggle.addListener("changeValue", (e) => {
+      const enabled = Boolean(e.getData());
+      animToggle.setLabel(
+        enabled ? "Selection Animation: ON" : "Selection Animation: OFF"
+      );
+      if (
+        parentTabView &&
+        typeof parentTabView.setAnimateSelection === "function"
+      ) {
+        parentTabView.setAnimateSelection(enabled);
+      }
+      previewTabView.setAnimateSelection(enabled);
+    });
+
+    variantBar.add(btnVarPrimary, btnVarSecondary);
+    controlsRow.add(variantBar, animToggle);
 
     this.add(
       title,
@@ -143,7 +226,9 @@ qx.Class.define("villeuiapp.pages.settings.Appearance", {
       vendorSelect,
       tabVariantTitle,
       tabVariantSub,
-      variantBar
+      controlsRow,
+      overflowPreviewTitle,
+      previewTabView
     );
   }
 });

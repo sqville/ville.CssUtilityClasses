@@ -685,6 +685,217 @@ qx.Theme.define("ville.cssuc.theme.shadcn.Appearance", {
       }
     },
     "tree-folder": {},
-    "tree-file": {}
+    "tree-file": {},
+
+    /* --- Stage 8 / v0.4–v0.5 Extended 65-Widget Catalog --- */
+    breadcrumbs: {
+      style() {
+        return {
+          cssUtilityClass: "ville-breadcrumbs"
+        };
+      }
+    },
+    "appshell-navbar": {
+      style() {
+        return {
+          cssUtilityClass: "shadcn-appshell-navbar ville-appshell-navbar"
+        };
+      }
+    },
+    "appshell-aside": {
+      style() {
+        return {
+          cssUtilityClass: "shadcn-appshell-aside ville-appshell-aside"
+        };
+      }
+    },
+    "appshell-footer": {
+      style() {
+        return {
+          cssUtilityClass: "shadcn-appshell-footer ville-appshell-footer"
+        };
+      }
+    },
+    "layout-container": {
+      style() {
+        return {
+          cssUtilityClass: "ville-container"
+        };
+      }
+    },
+    "layout-flex": {
+      style() {
+        return {
+          cssUtilityClass: "ville-flex"
+        };
+      }
+    },
+    simplegrid: {
+      style() {
+        return {
+          cssUtilityClass: "ville-simplegrid"
+        };
+      }
+    },
+    "move-frame": "widget",
+    "resize-frame": "widget",
+    typography: {
+      style() {
+        return {
+          cssUtilityClass: "ville-typography"
+        };
+      }
+    },
+    "hover-button": "button",
+    splitbutton: {
+      style() {
+        return {
+          cssUtilityClass: "ville-splitbutton shadcn-hgroup"
+        };
+      }
+    },
+    "input-group": {
+      style(states) {
+        return {
+          cssUtilityClass: "ville-input-group",
+          cssStates: {
+            "set-attributes": {
+              "data-invalid": states.invalid ? "true" : null,
+              "data-disabled": states.disabled ? "true" : null
+            }
+          }
+        };
+      }
+    },
+    "pin-input": {
+      style(states) {
+        return {
+          cssUtilityClass: "ville-pin-input",
+          cssStates: {
+            "set-attributes": {
+              "data-invalid": states.invalid ? "true" : null,
+              "data-disabled": states.disabled ? "true" : null
+            }
+          }
+        };
+      }
+    },
+    fileupload: {
+      style(states) {
+        return {
+          cssUtilityClass: "ville-file-upload",
+          cssStates: {
+            "set-attributes": {
+              "data-disabled": states.disabled ? "true" : null
+            }
+          }
+        };
+      }
+    },
+    tag: {
+      style(states) {
+        return {
+          cssUtilityClass: "ville-tag",
+          cssStates: {
+            "set-attributes": {
+              "data-disabled": states.disabled ? "true" : null
+            }
+          }
+        };
+      }
+    },
+    "checked-selectbox": {
+      style(states) {
+        return {
+          cssUtilityClass: "ville-checked-selectbox",
+          cssStates: {
+            "set-attributes": {
+              "data-disabled": states.disabled ? "true" : null,
+              "data-invalid": states.invalid ? "true" : null
+            }
+          }
+        };
+      }
+    },
+    "checked-selectbox/button": "button",
+    "checked-selectbox/popup": "popup",
+    "checked-selectbox/list": "checked-list",
+    "checked-list": {
+      style() {
+        return {
+          cssUtilityClass: "ville-checkedlist ville-dataview-list"
+        };
+      }
+    },
+    listitem: "selectbox-item",
+    "menu-checkbox": "menu-button",
+    "menu-radiobutton": "menu-button",
+    disclosure: {
+      style(states) {
+        return {
+          cssUtilityClass: "ville-disclosure",
+          cssStates: {
+            "set-attributes": {
+              "data-expanded": states.expanded ? "true" : null,
+              "data-disabled": states.disabled ? "true" : null
+            }
+          }
+        };
+      }
+    },
+    accordion: {
+      style() {
+        return {
+          cssUtilityClass: "ville-accordion"
+        };
+      }
+    },
+    drawer: {
+      style() {
+        return {
+          cssUtilityClass: "ville-drawer"
+        };
+      }
+    },
+    "drawer/header": "hgroup",
+    "drawer/title": "typography-title",
+    "drawer/close-button": "actionicon",
+    "drawer/body": "vstack",
+    "drawer/footer": "hgroup",
+    sheet: {
+      style() {
+        return {
+          cssUtilityClass: "ville-drawer ville-sheet"
+        };
+      }
+    },
+    notification: {
+      style() {
+        return {
+          cssUtilityClass: "ville-toast-stack"
+        };
+      }
+    },
+    affix: {
+      style() {
+        return {
+          cssUtilityClass: "ville-affix"
+        };
+      }
+    },
+    floatingindicator: {
+      style() {
+        return {
+          cssUtilityClass: "ville-floating-indicator"
+        };
+      }
+    },
+    overlay: {
+      style() {
+        return {
+          cssUtilityClass: "ville-overlay"
+        };
+      }
+    }
   }
 });

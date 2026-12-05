@@ -3,12 +3,14 @@
  *
  * Wraps `ville.html.Input` to render a single semantic `<input type="...">`,
  * `<textarea>`, or `<select>` element with native Constraint Validation,
+ * declarative pattern masking (`ville.ui.form.MInputMask`),
  * provider-independent modifier states (`variant-*`, `size-*`, `radius-*`, `invalid`),
  * `qx.data` `changeValue` binding support, and bubbling `CustomEvent` dispatch.
  */
 qx.Class.define("ville.ui.form.core.Input", {
   extend: ville.ui.core.Widget,
   implement: [ville.ui.form.IField],
+  include: [ville.ui.form.MInputMask],
 
   /**
    * Creates a new form input widget.
@@ -100,10 +102,12 @@ qx.Class.define("ville.ui.form.core.Input", {
 
     /**
      * Current control value. Fires `changeValue` for `qx.data` single-value bindings.
+     * Automatically formatted when `mask` (`ville.ui.form.MInputMask`) is set.
      */
     value: {
       nullable: true,
       init: "",
+      transform: "_transformMaskedValue",
       apply: "_applyValue",
       event: "changeValue"
     },
@@ -231,9 +235,26 @@ qx.Class.define("ville.ui.form.core.Input", {
 
     /*
     ---------------------------------------------------------------------------
-      PROPERTY APPLIERS
+      PROPERTY APPLIERS & MASK TRANSFORM
     ---------------------------------------------------------------------------
     */
+
+    /**
+     * Transforms incoming values through `MInputMask` when an active `mask` is configured.
+     *
+     * @param {any} value Incoming value.
+     * @returns {any} Formatted value (or original value when unmasked).
+     * @protected
+     */
+    _transformMaskedValue(value) {
+      if (typeof this._formatValueWithMask === "function") {
+        const res = this._formatValueWithMask(value);
+        if (res.masked) {
+          return res.formatted;
+        }
+      }
+      return value;
+    },
 
     /**
      * @override
@@ -347,14 +368,41 @@ qx.Class.define("ville.ui.form.core.Input", {
     */
 
     /**
-     * Syncs live keystroke/input mutations to `value` (firing `changeValue` for
-     * `qx.data` bindings) and emits a bubbling `"ville:input"` `CustomEvent`.
+     * Syncs live keystroke/input mutations to `value` (applying `MInputMask` with
+     * caret preservation when active, firing `changeValue` for `qx.data` bindings,
+     * and emitting a bubbling `"ville:input"` `CustomEvent`).
      *
      * @param {Object} e Native `input` event wrapper.
      * @protected
      */
     _onNativeInput(e) {
-      const nextVal = this.getInputElement().getValue();
+      const inputEl = this.getInputElement();
+      const domEl = /** @type {HTMLInputElement|null} */ (inputEl.getDomElement());
+      let nextVal = domEl && typeof domEl.value === "string" ? domEl.value : inputEl.getValue();
+
+      if (typeof this._formatValueWithMask === "function" && this.getMask()) {
+        const caret =
+          domEl && typeof domEl.selectionStart === "number"
+            ? domEl.selectionStart
+            : null;
+        const maskRes = this._formatValueWithMask(nextVal, caret);
+        if (maskRes.masked) {
+          nextVal = maskRes.formatted;
+          if (domEl && domEl.value !== nextVal) {
+            domEl.value = nextVal;
+            inputEl.setValue(nextVal);
+            if (
+              maskRes.nextCaret != null &&
+              typeof domEl.setSelectionRange === "function"
+            ) {
+              try {
+                domEl.setSelectionRange(maskRes.nextCaret, maskRes.nextCaret);
+              } catch (_) {}
+            }
+          }
+        }
+      }
+
       this.__syncingFromDom = true;
       try {
         this.setValue(nextVal);
@@ -362,12 +410,13 @@ qx.Class.define("ville.ui.form.core.Input", {
         this.__syncingFromDom = false;
       }
 
-      if (this.hasState("invalid") && this.getInputElement().checkValidity()) {
+      if (this.hasState("invalid") && inputEl.checkValidity()) {
         this.removeState("invalid");
       }
 
       this._dispatchNativeEvent("ville:input", {
         value: nextVal,
+        rawValue: typeof this.getRawValue === "function" ? this.getRawValue() : nextVal,
         nativeEvent: e.getNativeEvent()
       });
     },
@@ -381,7 +430,15 @@ qx.Class.define("ville.ui.form.core.Input", {
      * @protected
      */
     _onNativeChange(e) {
-      const nextVal = this.getInputElement().getValue();
+      let nextVal = this.getInputElement().getValue();
+      if (typeof this._formatValueWithMask === "function" && this.getMask()) {
+        const maskRes = this._formatValueWithMask(nextVal);
+        if (maskRes.masked) {
+          nextVal = maskRes.formatted;
+          this.getInputElement().setValue(nextVal);
+        }
+      }
+
       this.__syncingFromDom = true;
       try {
         this.setValue(nextVal);
@@ -391,6 +448,7 @@ qx.Class.define("ville.ui.form.core.Input", {
 
       this._dispatchNativeEvent("ville:change", {
         value: nextVal,
+        rawValue: typeof this.getRawValue === "function" ? this.getRawValue() : nextVal,
         nativeEvent: e.getNativeEvent()
       });
     },

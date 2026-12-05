@@ -1296,12 +1296,15 @@ qx.Class.define("villeuiapp.data.LocalData", {
       APPEARANCE: "wtx_appearance_mode",
       VENDOR: "wtx_vendor_theme",
       USER: "wtx_user",
-      AUTH_SESSION: "wtx_authenticated"
+      AUTH_SESSION: "wtx_authenticated",
+      TWO_FACTOR: "wtx_two_factor",
+      CUSTOM_RANGES: "wtx_custom_ranges"
     },
 
     computeInitials(nameStr) {
       const clean = String(nameStr || "WTM Enthusiast").trim();
       if (!clean || clean === "WTM Enthusiast") return "WE";
+      if (clean === "WTM Admin") return "WA";
       const parts = clean.split(/\s+/).filter(Boolean);
       if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
       return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -1329,7 +1332,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
   events: {
     /** Fired when visitedIds, favoriteIds, notes, or ranges change. */
     changeData: "qx.event.type.Event",
-    /** Fired when user profile (name/email/initials) changes. */
+    /** Fired when user profile (name/email/initials) or 2FA config changes. */
     changeUser: "qx.event.type.Event"
   },
 
@@ -1352,6 +1355,18 @@ qx.Class.define("villeuiapp.data.LocalData", {
       event: "changeUserInitials"
     },
 
+    twoFactorEnabled: {
+      check: "Boolean",
+      init: false,
+      event: "changeTwoFactorEnabled"
+    },
+
+    twoFactorPhone: {
+      check: "String",
+      init: "",
+      event: "changeTwoFactorPhone"
+    },
+
     appearanceMode: {
       check: ["light", "dark", "system"],
       init: "dark",
@@ -1360,7 +1375,7 @@ qx.Class.define("villeuiapp.data.LocalData", {
     },
 
     vendorTheme: {
-      check: ["ville", "fluent", "mantine", "obsidian", "shadcn"],
+      check: ["ville", "fluent", "carbon", "mui", "mantine", "obsidian", "shadcn"],
       init: "ville",
       apply: "_applyVendorTheme",
       event: "changeVendorTheme"
@@ -1407,6 +1422,20 @@ qx.Class.define("villeuiapp.data.LocalData", {
         );
       }
 
+      const saved2fa = this._readJson(KEYS.TWO_FACTOR, {
+        enabled: false,
+        phone: ""
+      });
+      if (saved2fa && typeof saved2fa === "object") {
+        this.setTwoFactorEnabled(Boolean(saved2fa.enabled));
+        this.setTwoFactorPhone(String(saved2fa.phone || ""));
+      }
+
+      const savedRanges = this._readJson(KEYS.CUSTOM_RANGES, null);
+      if (Array.isArray(savedRanges) && savedRanges.length > 0) {
+        this.__ranges = savedRanges;
+      }
+
       const vis = this._readJson(KEYS.VISITED, []);
       this.__visitedIds = Array.isArray(vis) ? vis : [];
 
@@ -1440,7 +1469,9 @@ qx.Class.define("villeuiapp.data.LocalData", {
         const savedVendor = window.localStorage.getItem(KEYS.VENDOR);
         if (
           savedVendor &&
-          ["ville", "fluent", "mantine", "obsidian", "shadcn"].includes(savedVendor)
+          ["ville", "fluent", "carbon", "mui", "mantine", "obsidian", "shadcn"].includes(
+            savedVendor
+          )
         ) {
           this.setVendorTheme(savedVendor);
         }
@@ -1592,6 +1623,60 @@ qx.Class.define("villeuiapp.data.LocalData", {
       this.fireEvent("changeUser");
     },
 
+    isTwoFactorEnabled() {
+      return Boolean(this.getTwoFactorEnabled());
+    },
+
+    setTwoFactorConfig(enabled, phone) {
+      const isEn = Boolean(enabled);
+      const cleanPhone = String(phone || "").trim();
+      this.setTwoFactorEnabled(isEn);
+      this.setTwoFactorPhone(cleanPhone);
+      this._writeJson(villeuiapp.data.LocalData.STORAGE_KEYS.TWO_FACTOR, {
+        enabled: isEn,
+        phone: cleanPhone
+      });
+      this.fireEvent("changeUser");
+    },
+
+    isAdminUser() {
+      const name = String(this.getUserName() || "").toLowerCase();
+      const email = String(this.getUserEmail() || "").toLowerCase();
+      return (
+        name === "wtm admin" ||
+        email === "admin@villeui.com" ||
+        name.includes("admin")
+      );
+    },
+
+    updateRangeAdminFields(rangeId, fields) {
+      if (!rangeId || !fields) return false;
+      const idx = this.__ranges.findIndex((r) => r.id === rangeId);
+      if (idx < 0) return false;
+      const target = Object.assign({}, this.__ranges[idx]);
+      target.highest_peak = Object.assign({}, target.highest_peak || {});
+      if (fields.name !== undefined) target.name = String(fields.name).trim();
+      if (fields.peakName !== undefined) {
+        target.highest_peak.name = String(fields.peakName).trim();
+      }
+      if (fields.elevationFt !== undefined && Number.isFinite(fields.elevationFt)) {
+        target.highest_peak.elevation_ft = fields.elevationFt;
+        target.highest_peak.elevation_m = Math.round(fields.elevationFt * 0.3048);
+      }
+      const pubAcc =
+        fields.publicAccess !== undefined ? fields.publicAccess : fields.access;
+      if (pubAcc !== undefined) {
+        target.public_access = String(pubAcc).trim();
+      }
+      this.__ranges[idx] = target;
+      this._writeJson(
+        villeuiapp.data.LocalData.STORAGE_KEYS.CUSTOM_RANGES,
+        this.__ranges
+      );
+      this.fireEvent("changeData");
+      return true;
+    },
+
     resetAccountData() {
       const KEYS = villeuiapp.data.LocalData.STORAGE_KEYS;
       this.__visitedIds = [];
@@ -1599,10 +1684,13 @@ qx.Class.define("villeuiapp.data.LocalData", {
       this.setUserName("WTM Enthusiast");
       this.setUserEmail("wtxmnts@villeui.com");
       this.setUserInitials("WE");
+      this.setTwoFactorEnabled(false);
+      this.setTwoFactorPhone("");
       this.__notes = this.getDefaultSeedNotes();
       this._writeJson(KEYS.VISITED, this.__visitedIds);
       this._writeJson(KEYS.FAVORITES, this.__favoriteIds);
       this._writeJson(KEYS.NOTES, this.__notes);
+      this._writeJson(KEYS.TWO_FACTOR, { enabled: false, phone: "" });
       this._writeJson(KEYS.USER, {
         name: "WTM Enthusiast",
         email: "wtxmnts@villeui.com",

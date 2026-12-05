@@ -1,0 +1,51 @@
+{
+  "servers": {
+    "vcu-atlas": {
+      "type": "stdio",
+      "command": "/usr/local/Cellar/node/23.11.0/bin/node",
+      "args": [
+        "/Users/sqville/Documents/My Projects/ville/ville.CssUtilityClasses/tools/vcu-mindmap-mcp.js",
+        "mcp"
+      ],
+      "env": {
+        "PATH": "/usr/local/Cellar/node/23.11.0/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "heroui-react": {
+      "type": "stdio",
+      "command": "/usr/local/Cellar/node/23.11.0/bin/npx",
+      "args": ["-y", "@heroui/react-mcp@latest"],
+      "env": {
+        "PATH": "/usr/local/Cellar/node/23.11.0/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "mantine": {
+      "type": "stdio",
+      "command": "/usr/local/Cellar/node/23.11.0/bin/npx",
+      "args": ["-y", "@mantine/mcp-server@latest"],
+      "env": {
+        "PATH": "/usr/local/Cellar/node/23.11.0/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "mui-mcp": {
+      "type": "stdio",
+      "command": "/usr/local/Cellar/node/23.11.0/bin/npx",
+      "args": ["-y", "@mui/mcp@latest"],
+      "env": {
+        "PATH": "/usr/local/Cellar/node/23.11.0/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "shadcn": {
+      "type": "stdio",
+      "command": "/usr/local/Cellar/node/23.11.0/bin/npx",
+      "args": ["-y", "shadcn@latest", "mcp"],
+      "env": {
+        "PATH": "/usr/local/Cellar/node/23.11.0/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "carbon-mcp": {
+      "type": "streamable-http",
+      "url": "https://mcp.carbondesignsystem.com/mcp"
+    }
+  }
+}

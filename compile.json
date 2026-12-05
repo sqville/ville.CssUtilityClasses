@@ -72,51 +72,7 @@
       "name": "villeuiapp",
       "bootPath": "source/boot/villeuiapp",
       "loaderTemplate": "source/resource/ville/ville-loader-browser.tmpl.js",
-      "exclude": [
-        "ville.cssuc.include.*",
-        "ville.cssuc.patch.*",
-        "ville.cssuc.register.*",
-        "ville.cssuc.resources.*",
-        "ville.ui.adapter.*",
-        "ville.ui.component.*",
-        "ville.ui.experimental.*",
-        "ville.ui.form.AbstractField",
-        "ville.ui.form.AbstractSelectBox",
-        "ville.ui.form.CheckedList",
-        "ville.ui.form.CheckedSelectBox",
-        "ville.ui.form.PasswordWrapper",
-        "ville.ui.form.TextFieldWrapper",
-        "ville.ui.form.nextup.*",
-        "ville.ui.icon.nextup.*",
-        "ville.ui.list.core.*",
-        "ville.ui.list.provider.*",
-        "ville.ui.menu.NavLink",
-        "ville.ui.table.ICellEditorFactory",
-        "ville.ui.table.ICellRenderer",
-        "ville.ui.table.IColumnMenuButton",
-        "ville.ui.table.IColumnMenuItem",
-        "ville.ui.table.IHeaderRenderer",
-        "ville.ui.table.IRowRenderer",
-        "ville.ui.table.ITablePatch",
-        "ville.ui.table.M*",
-        "ville.ui.table.celleditor.*",
-        "ville.ui.table.cellrenderer.*",
-        "ville.ui.table.columnmenu.*",
-        "ville.ui.table.columnmodel.*",
-        "ville.ui.table.headerrenderer.*",
-        "ville.ui.table.model.Abstract",
-        "ville.ui.table.model.Remote",
-        "ville.ui.table.pane.*",
-        "ville.ui.table.rowrenderer.*",
-        "ville.ui.table.selection.*",
-        "ville.ui.tree.TreeRaw",
-        "ville.ui.tree.VirtualTree",
-        "ville.ui.tree.VirtualTreeItem",
-        "ville.ui.tree.core.*",
-        "ville.ui.tree.provider.*",
-        "ville.ui.tree.selection.*",
-        "ville.ui.util.*"
-      ],
+      "exclude": [],
       "group": [
         "main"
       ],
@@ -130,117 +86,44 @@
       }
     },
     {
-      "class": "mantineapp.Application",
-      "theme": "ville.cssuc.theme.mantine.Theme",
-      "name": "mantineapp",
-      "bootPath": "source/boot/mantineapp",
-      "include": [
-        "ville.cssuc.patch.MLayoutItem",
-        "ville.cssuc.patch.MWidget"
-      ],
+      "class": "villeuiapp.ApplicationSixMan",
+      "theme": "villeuiapp.theme.Theme",
+      "name": "sixmanapp",
+      "bootPath": "source/boot/villeuiapp",
+      "loaderTemplate": "source/resource/ville/ville-loader-browser.tmpl.js",
+      "exclude": [],
       "group": [
-        "mantine"
+        "sixman"
       ],
       "environment": {
         "ville.cssLayout": true,
-        "ville.cssEngine": "mantine"
-      }
-    },
-    {
-      "class": "qxapp.Application",
-      "theme": "qxapp.theme.Theme",
-      "name": "qxapp",
-      "bootPath": "source/boot/qxapp",
-      "group": "mantine",
-      "environment": {
-        "ville.cssLayout": false,
-        "ville.cssEngine": "mantine"
-      }
-    },
-    {
-      "class": "shadcnapp.Application",
-      "theme": "ville.cssuc.theme.blankslate.Theme",
-      "name": "shadcnapp",
-      "bootPath": "source/boot/shadcnapp",
-      "include": [
-        "ville.cssuc.patch.MLayoutItem",
-        "ville.cssuc.patch.MWidget"
-      ],
-      "group": "tailwindcss",
-      "environment": {
-        "ville.cssLayout": true,
-        "ville.cssEngine": "tailwindcss"
-      }
-    },
-    {
-      "class": "villewebsite.Application",
-      "theme": "ville.cssuc.theme.blankslate.Theme",
-      "name": "villewebsite",
-      "bootPath": "source/boot/villewebsite",
-      "include": [
-        "villewebsite.pages.*"
-      ],
-      "group": "mantine",
-      "environment": {
-        "ville.cssLayout": true,
-        "ville.cssEngine": "mantine",
+        "ville.cssEngine": "ville",
         "ville.appType": "web",
-        "ville.ssg": true
+        "ville.css.prune": true,
+        "ville.css.bundleAllThemes": true,
+        "ville.debug.domAttributes": true
       }
     },
     {
-      "class": "tablerapp.Application",
-      "theme": "tablerapp.theme.Theme",
-      "name": "tablerapp",
-      "bootPath": "source/boot/tablerapp",
+      "class": "villeuiapp.Application",
+      "theme": "villeuiapp.theme.Theme",
+      "name": "villecore",
+      "bootPath": "source/boot/villeuiapp",
+      "loaderTemplate": "source/resource/ville/ville-loader-browser.tmpl.js",
       "include": [
-        "ville.cssuc.patch.MLayoutItem",
-        "ville.cssuc.patch.MWidget"
+        "ville.*"
       ],
-      "group": "scss",
-      "environment": {
-        "ville.cssLayout": true,
-        "ville.cssEngine": "scss"
-      }
-    },
-    {
-      "class": "twindapp.Application",
-      "theme": "twindapp.theme.Theme",
-      "name": "twindapp",
-      "bootPath": "source/boot/twindapp",
-      "include": [
-        "ville.cssuc.patch.MLayoutItem",
-        "ville.cssuc.patch.MWidget"
+      "exclude": [],
+      "group": [
+        "core"
       ],
-      "group": "tailwindcss",
       "environment": {
         "ville.cssLayout": true,
-        "ville.cssEngine": "tailwindcss"
-      }
-    },
-    {
-      "class": "villeui.Application",
-      "theme": "villeui.theme.Theme",
-      "name": "villeui",
-      "bootPath": "source/boot/villeui",
-      "include": [
-        "ville.cssuc.*"
-      ],
-      "group": "mantine",
-      "environment": {
-        "ville.cssLayout": true,
-        "ville.cssEngine": "mantine"
-      }
-    },
-    {
-      "class": "carbonapp.Application",
-      "theme": "carbonapp.theme.Theme",
-      "name": "carbonapp",
-      "bootPath": "source/boot/carbonapp",
-      "group": "scss",
-      "environment": {
-        "ville.cssLayout": true,
-        "ville.cssEngine": "scss"
+        "ville.cssEngine": "ville",
+        "ville.appType": "web",
+        "ville.css.prune": false,
+        "ville.css.bundleAllThemes": true,
+        "ville.widgets.includeAll": true
       }
     }
   ]

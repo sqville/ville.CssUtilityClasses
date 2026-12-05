@@ -9,7 +9,7 @@
  */
 qx.Class.define("villeuiapp.pages.RangeDetails", {
   extend: ville.ui.core.Box,
-  include: [villeuiapp.pages.MPage],
+  include: [villeuiapp.pages.MPage, ville.ui.core.MScrollShadow],
 
   construct() {
     super("div");
@@ -118,6 +118,8 @@ qx.Class.define("villeuiapp.pages.RangeDetails", {
 
     this.__notesListBox = new ville.ui.core.Box("div");
     this.__notesListBox.addClass("wtx-detail-notes-list");
+    this.setScrollShadowOrientation("vertical");
+    this._bindScrollShadowTarget(this.__notesListBox);
 
     notesAside.add(notesHeader, renderedNoteForm, this.__notesListBox);
 
@@ -303,25 +305,105 @@ qx.Class.define("villeuiapp.pages.RangeDetails", {
       );
       this.__dataCard.add(kvGrid);
 
-      this.__dataCard.add(
-        this._makeBadgeSection(
-          "Notable Secondary Peaks",
-          range.notable_secondary_peaks,
-          "No secondary peaks listed"
-        ),
-        this._makeProseSection("Geology & Tectonic Structure", range.geology),
-        this._makeBadgeSection(
-          "Ecological Zones",
-          range.ecological_zones,
-          "Chihuahuan Desert"
-        ),
-        this._makeBadgeSection(
-          "Notable Wildlife",
-          range.notable_wildlife,
-          "Trans-Pecos Desert Fauna"
-        ),
-        this._makeProseSection("Historical & Cultural Notes", range.historical_notes)
+      // Native HTML5 <details> / <summary> DisclosureGroup (ville.ui.disclosure.Accordion)
+      const rangeAccordion = new ville.ui.disclosure.Accordion("splitted", true);
+
+      const makeTagBadgeBox = (itemsArray, emptyText) => {
+        const row = new ville.ui.core.Box("div");
+        row.addClass("wtx-range-meta-badges");
+        if (Array.isArray(itemsArray) && itemsArray.length > 0) {
+          for (const val of itemsArray) {
+            const tag = new ville.ui.basic.Label(String(val));
+            tag.addClass("wtx-meta-tag");
+            row.add(tag);
+          }
+        } else {
+          const noneLbl = new ville.ui.basic.Label(emptyText || "None listed");
+          noneLbl.addClass("wtx-detail-prose");
+          row.add(noneLbl);
+        }
+        return row;
+      };
+
+      const escapeHtml = (str) =>
+        String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+
+      const discPeaks = new ville.ui.disclosure.Disclosure(
+        "Notable Secondary Peaks",
+        `${(range.notable_secondary_peaks || []).length} documented summits`,
+        true
       );
+      discPeaks.add(
+        makeTagBadgeBox(range.notable_secondary_peaks, "No secondary peaks listed")
+      );
+
+      // Rich HTML prose rendered with a single ville.ui.typography.Typography widget (no nested .add() tree!)
+      const discGeology = new ville.ui.disclosure.Disclosure(
+        "Geology & Tectonic Structure",
+        "Permian / Tertiary stratigraphy & structural uplift",
+        true
+      );
+      discGeology.add(
+        new ville.ui.typography.Typography(`
+          <p>${escapeHtml(range.geology || "—")}</p>
+          <blockquote>
+            <strong>Field Summary:</strong> ${escapeHtml(range.summary || "Trans-Pecos geologic province")}
+          </blockquote>
+        `)
+      );
+
+      const discEcology = new ville.ui.disclosure.Disclosure(
+        "Ecological Zones",
+        `${(range.ecological_zones || []).length} elevation life zones`,
+        true
+      );
+      const ecoItemsHtml =
+        Array.isArray(range.ecological_zones) && range.ecological_zones.length > 0
+          ? `<ul>${range.ecological_zones
+              .map((z) => `<li>${escapeHtml(z)}</li>`)
+              .join("")}</ul>`
+          : `<p>Chihuahuan Desert</p>`;
+      discEcology.add(new ville.ui.typography.Typography(ecoItemsHtml));
+
+      const discWildlife = new ville.ui.disclosure.Disclosure(
+        "Notable Wildlife",
+        `${(range.notable_wildlife || []).length} key Trans-Pecos species`,
+        false
+      );
+      discWildlife.add(
+        makeTagBadgeBox(range.notable_wildlife, "Trans-Pecos Desert Fauna")
+      );
+
+      const discHistory = new ville.ui.disclosure.Disclosure(
+        "Historical & Cultural Notes",
+        "Indigenous heritage, frontier history & conservation",
+        false
+      );
+      const protectedHtml =
+        Array.isArray(range.protected_areas) && range.protected_areas.length > 0
+          ? `<p><strong>Protected Areas:</strong> <code>${escapeHtml(
+              range.protected_areas.join(" · ")
+            )}</code></p>`
+          : `<p><strong>Access Status:</strong> <code>${escapeHtml(
+              range.public_access || "Private ranchland"
+            )}</code></p>`;
+      discHistory.add(
+        new ville.ui.typography.Typography(`
+          <p>${escapeHtml(range.historical_notes || "—")}</p>
+          ${protectedHtml}
+        `)
+      );
+
+      rangeAccordion.addDisclosure(discPeaks);
+      rangeAccordion.addDisclosure(discGeology);
+      rangeAccordion.addDisclosure(discEcology);
+      rangeAccordion.addDisclosure(discWildlife);
+      rangeAccordion.addDisclosure(discHistory);
+
+      this.__dataCard.add(rangeAccordion);
 
       this.__noteInput.setValue("");
       this._refreshNotesList();

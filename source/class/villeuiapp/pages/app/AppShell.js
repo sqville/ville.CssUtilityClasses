@@ -7,10 +7,11 @@
  *    2. `<header>` (Pinned top orientation bar containing the sidebar collapse toggle
  *       and `<nav aria-label="Breadcrumb">` `ville.ui.navigation.Breadcrumbs`)
  *    3. `<main id="main-content" tabindex="-1">` (Sole independently scrollable page body
- *       hosting `Dashboard`, `RangeSearch`, `RangeDetails`, and `SettingsView`)
+ *       hosting `Dashboard`, `RangeSearch`, `RangeDetails`, `SettingsView`, and `AdminView`)
  *  - Uses `ville.ui.navigation.NavLink` with Inertia Kitchen Sink outline icons
  *    (`DASHBOARD`, `MOUNTAIN` with right disclosure chevron `⌄` / `›`, and indented
- *    child `NavLink` `"All Ranges"` with a subtle `1px` vertical guide line).
+ *    child `NavLink` `"All Ranges"` with a subtle `1px` vertical guide line), plus
+ *    a role-gated `"Administration"` section visible when logged in as `"WTM Admin"`.
  */
 qx.Class.define("villeuiapp.pages.app.AppShell", {
   extend: ville.ui.core.Box,
@@ -98,12 +99,43 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       }
     });
 
+    // Role-gated "Administration" Section (only visible when logged in as WTM Admin)
+    this.__adminSectionLabel = new ville.ui.basic.Label("Administration");
+    this.__adminSectionLabel.addClass("wtx-sidebar-section-label");
+    this.__adminSectionLabel.setStyles({ marginTop: "0.45rem" });
+
+    this.__navAdmin = new ville.ui.navigation.NavLink(
+      "WTM Admin Console",
+      null,
+      "SETTINGS",
+      "button"
+    );
+    this.__navAdmin.addListener("execute", () => {
+      this.showSubView("admin");
+    });
+
+    const syncAdminSection = () => {
+      if (store.isAdminUser()) {
+        this.__adminSectionLabel.show();
+        this.__navAdmin.show();
+      } else {
+        this.__adminSectionLabel.exclude();
+        this.__navAdmin.exclude();
+        if (this.__activeSubView === "admin") {
+          this.showSubView("dashboard");
+        }
+      }
+    };
+    syncAdminSection();
+
     navTop.add(
       brandAnchor,
       sectionLabel,
       this.__navDashboard,
       this.__navRangesParent,
-      this.__rangesSubgroup
+      this.__rangesSubgroup,
+      this.__adminSectionLabel,
+      this.__navAdmin
     );
 
     // Bottom User Menu Trigger & Popover inside `<nav aria-label="Primary">`
@@ -150,6 +182,9 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     });
 
     this.__userPopover.add(popHeader, navPopSettings, navPopLogout);
+    this.__userPopover.getContentElement().addListener("click", (e) => {
+      if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+    });
 
     this.__userTrigger = new ville.ui.core.Box("button");
     this.__userTrigger.addClass("wtx-user-trigger");
@@ -180,6 +215,29 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       if (e && typeof e.stopPropagation === "function") e.stopPropagation();
       this._setUserPopoverOpen(!this.__popoverOpen);
     });
+
+    // Close bottom user popover when clicking anywhere outside the popover or trigger
+    if (typeof document !== "undefined") {
+      this.__onDocumentOutsideClick = (evt) => {
+        if (!this.__popoverOpen) return;
+        const target = evt && evt.target ? evt.target : null;
+        const popDom = this.__userPopover
+          ? this.__userPopover.getContentElement().getDomElement()
+          : null;
+        const trigDom = this.__userTrigger
+          ? this.__userTrigger.getContentElement().getDomElement()
+          : null;
+        if (
+          target &&
+          ((popDom && popDom.contains(target)) ||
+            (trigDom && trigDom.contains(target)))
+        ) {
+          return;
+        }
+        this._setUserPopoverOpen(false);
+      };
+      document.addEventListener("pointerdown", this.__onDocumentOutsideClick, true);
+    }
 
     navFooter.add(this.__userPopover, this.__userTrigger);
     this.__primaryNav.add(navTop, navFooter);
@@ -222,33 +280,20 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     topbarLeft.add(btnToggleSidebar, this.__breadcrumbs);
 
     const topbarRight = new ville.ui.layout.HGroup();
-    topbarRight.setGap("xs");
+    topbarRight.setGap("lg");
     topbarRight.setStyles({ alignItems: "center" });
 
-    this.__idbStatusBadge = new ville.ui.basic.Label("IndexedDB: 30 Ranges Active");
-    this.__idbStatusBadge.setStyles({
-      fontSize: "0.75rem",
-      color: "var(--wtx-text-muted)"
-    });
-
-    this.__topThemeSelect = new ville.ui.form.NativeSelect();
-    this.__topThemeSelect.addClass("sixman-theme-select");
-    this.__topThemeSelect.setItems([
-      { label: "Theme: Ville (Hero)", value: "ville" },
-      { label: "Theme: Fluent 2", value: "fluent" },
-      { label: "Theme: IBM Carbon", value: "carbon" },
-      { label: "Theme: Material UI", value: "mui" },
-      { label: "Theme: Mantine", value: "mantine" },
-      { label: "Theme: Obsidian", value: "obsidian" },
-      { label: "Theme: Shadcn", value: "shadcn" }
-    ]);
-    this.__topThemeSelect.setValue(store.getVendorTheme() || "ville");
-    this.__topThemeSelect.addListener("changeValue", (e) => {
-      const nextVendor = e.getData() || "ville";
-      if (store.getVendorTheme() !== nextVendor) {
-        store.setVendorTheme(nextVendor);
-      }
-    });
+    const initialInfoText =
+      "Router: Navigation API · IndexedDB: 30 Ranges Active";
+    this.__idbStatusBadge = new ville.ui.core.Box("span");
+    this.__idbStatusBadge.addClass("wtx-info-icon-badge");
+    this.__idbStatusBadge.setAttribute("data-tooltip", initialInfoText);
+    this.__idbStatusBadge.setAttribute("aria-label", initialInfoText);
+    this.__idbStatusBadge.setTabIndex(0);
+    const infoSvgEl = ville.ui.icon.Default.createElement("INFO", { size: 17 });
+    if (infoSvgEl) {
+      this.__idbStatusBadge.getContentElement().add(infoSvgEl);
+    }
 
     const isInitialDark =
       ville.ui.theme.manager.Meta.getInstance().getColorScheme() === "dark";
@@ -266,10 +311,6 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     });
 
     store.addListener("changeAppearance", () => {
-      const activeVendor = store.getVendorTheme() || "ville";
-      if (this.__topThemeSelect.getValue() !== activeVendor) {
-        this.__topThemeSelect.setValue(activeVendor);
-      }
       const schemeDark =
         ville.ui.theme.manager.Meta.getInstance().getColorScheme() === "dark";
       if (this.__topDarkToggle.getValue() !== schemeDark) {
@@ -278,11 +319,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       }
     });
 
-    topbarRight.add(
-      this.__idbStatusBadge,
-      this.__topThemeSelect,
-      this.__topDarkToggle
-    );
+    topbarRight.add(this.__idbStatusBadge, this.__topDarkToggle);
 
     this.__topHeader.add(topbarLeft, topbarRight);
 
@@ -302,12 +339,15 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     this.__rangeDetailsPage.exclude();
     this.__settingsPage = new villeuiapp.pages.app.SettingsView();
     this.__settingsPage.exclude();
+    this.__adminPage = new villeuiapp.pages.app.AdminView();
+    this.__adminPage.exclude();
 
     for (const pg of [
       this.__dashboardPage,
       this.__rangeSearchPage,
       this.__rangeDetailsPage,
-      this.__settingsPage
+      this.__settingsPage,
+      this.__adminPage
     ]) {
       pg.addListener("navigate", (e) => {
         const d = e.getData() || {};
@@ -329,7 +369,8 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       this.__dashboardPage,
       this.__rangeSearchPage,
       this.__rangeDetailsPage,
-      this.__settingsPage
+      this.__settingsPage,
+      this.__adminPage
     );
 
     // Mount `<nav aria-label="Primary">`, `<header>`, and `<main id="main-content">` as top-level siblings!
@@ -341,6 +382,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       this.__popAvatar.setValue(store.getUserInitials());
       this.__popName.setValue(store.getUserName());
       this.__popEmail.setValue(store.getUserEmail());
+      syncAdminSection();
     });
   },
 
@@ -350,11 +392,14 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     __mainArea: null,
     __isCollapsed: false,
     __popoverOpen: false,
+    __onDocumentOutsideClick: null,
     __activeSubView: "dashboard",
     __navDashboard: null,
     __navRangesParent: null,
     __rangesSubgroup: null,
     __navAllRanges: null,
+    __adminSectionLabel: null,
+    __navAdmin: null,
     __userPopover: null,
     __userTrigger: null,
     __triggerAvatar: null,
@@ -364,12 +409,14 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     __popEmail: null,
     __breadcrumbs: null,
     __idbStatusBadge: null,
+    __topDarkToggle: null,
     __idbCount: 30,
     __routerEngine: "navigation",
     __dashboardPage: null,
     __rangeSearchPage: null,
     __rangeDetailsPage: null,
     __settingsPage: null,
+    __adminPage: null,
 
     _setUserPopoverOpen(open) {
       this.__popoverOpen = Boolean(open);
@@ -382,11 +429,12 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     },
 
     _updateStatusBadge() {
+      if (!this.__idbStatusBadge) return;
       const engineLabel =
         this.__routerEngine === "navigation" ? "Navigation API" : "History API";
-      this.__idbStatusBadge.setValue(
-        `Router: ${engineLabel} · IndexedDB: ${this.__idbCount} Ranges Active`
-      );
+      const infoText = `Router: ${engineLabel} · IndexedDB: ${this.__idbCount} Ranges Active`;
+      this.__idbStatusBadge.setAttribute("data-tooltip", infoText);
+      this.__idbStatusBadge.setAttribute("aria-label", infoText);
     },
 
     setIndexedDbCount(count) {
@@ -403,7 +451,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
      * Switches the active view inside `<main id="main-content">`, updates the
      * semantic `<nav aria-label="Breadcrumb">` trail, and resets `<main>` scroll top.
      *
-     * @param {"dashboard"|"all-ranges"|"range-detail"|"settings"} subView
+     * @param {"dashboard"|"all-ranges"|"range-detail"|"settings"|"admin"} subView
      * @param {*} [payload=null]
      * @param {boolean} [fromRouter=false] True when invoked from `ville.core.Router`
      */
@@ -420,9 +468,11 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this.__rangeSearchPage.exclude();
         this.__rangeDetailsPage.exclude();
         this.__settingsPage.exclude();
+        this.__adminPage.exclude();
 
         this.__navDashboard.setActive(true);
         this.__navAllRanges.setActive(false);
+        this.__navAdmin.setActive(false);
         this.__breadcrumbs.setItems(this.__dashboardPage.getPageBreadcrumbs());
         this.__dashboardPage.refresh();
       } else if (subView === "all-ranges") {
@@ -430,8 +480,10 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this.__rangeSearchPage.show();
         this.__rangeDetailsPage.exclude();
         this.__settingsPage.exclude();
+        this.__adminPage.exclude();
 
         this.__navDashboard.setActive(false);
+        this.__navAdmin.setActive(false);
         this.__navRangesParent.setOpened(true);
         if (!this.__isCollapsed) {
           this.__rangesSubgroup.show();
@@ -451,8 +503,10 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this.__rangeSearchPage.exclude();
         this.__rangeDetailsPage.show();
         this.__settingsPage.exclude();
+        this.__adminPage.exclude();
 
         this.__navDashboard.setActive(false);
+        this.__navAdmin.setActive(false);
         this.__navRangesParent.setOpened(true);
         if (!this.__isCollapsed) {
           this.__rangesSubgroup.show();
@@ -464,10 +518,24 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this.__rangeSearchPage.exclude();
         this.__rangeDetailsPage.exclude();
         this.__settingsPage.show();
+        this.__adminPage.exclude();
 
         this.__navDashboard.setActive(false);
         this.__navAllRanges.setActive(false);
+        this.__navAdmin.setActive(false);
         this.__breadcrumbs.setItems(this.__settingsPage.getPageBreadcrumbs());
+      } else if (subView === "admin") {
+        this.__dashboardPage.exclude();
+        this.__rangeSearchPage.exclude();
+        this.__rangeDetailsPage.exclude();
+        this.__settingsPage.exclude();
+        this.__adminPage.show();
+        this.__adminPage.refresh();
+
+        this.__navDashboard.setActive(false);
+        this.__navAllRanges.setActive(false);
+        this.__navAdmin.setActive(true);
+        this.__breadcrumbs.setItems(this.__adminPage.getPageBreadcrumbs());
       }
 
       // Scroll only `<main id="main-content">` back to top

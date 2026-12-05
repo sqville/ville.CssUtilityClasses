@@ -1,808 +1,976 @@
-/* ************************************************************************
-
-   qooxdoo - the new era of web development
-
-   http://qooxdoo.org
-
-   Copyright:
-     2006 STZ-IDA, Germany, http://www.stz-ida.de
-
-   License:
-     MIT: https://opensource.org/licenses/MIT
-     See the LICENSE file in the project's top-level directory for details.
-
-   Authors:
-     * Til Schneider (til132)
-
-************************************************************************ */
-
 /**
- * A table model that loads its data from a backend.
- * <p>
- * Only a subset of the available rows, those which are within or near the
- * currently visible area, are loaded. If a quick scroll operation occurs,
- * rows will soon be displayed using asynchronous loading in the background.
- * All loaded data is managed through a cache which automatically removes
- * the oldest used rows when it gets full.
- * <p>
- * This class is abstract: The actual loading of row data must be done by
- * subclasses.
+ * Path B Block-Caching Remote Table Model (`ville.ui.table.model.Remote` — `STRAT-CORE-09`, `STRAT-WIDGET-08`).
+ *
+ * Replaces Qooxdoo v7.9's `qx.ui.table.model.Remote` (which extended the excluded
+ * `qx.ui.table.model.Abstract`) with a zero-leak Path B implementation of
+ * `ville.ui.table.ITableModel` backed by an LRU row-block cache and W3C `AbortController`:
+ *  - **Dual Developer Ergonomics**:
+ *    1. *Classic Qooxdoo v7.9 Subclassing*: Subclass `ville.ui.table.model.Remote` and
+ *       override `_loadRowCount()` -> `this._onRowCountLoaded(rowCount)` and
+ *       `_loadRowData(firstRow, lastRow)` -> `this._onRowDataLoaded(rowDataArr)`.
+ *    2. *Modern Config / Async `fetch()` Callbacks*: Instantiate directly with
+ *       `new ville.ui.table.model.Remote({ loadRowCount, loadRowData })` where each async
+ *       callback receives `{ firstRow, lastRow, signal, sortColumnIndex, sortColumnId, sortAscending, searchQuery }`
+ *       and resolves to a count or array of row maps/arrays!
+ *  - **LRU Block Cache**: Divides remote datasets (`1,000` to `1,000,000+` server rows) into
+ *    fixed-size blocks (`blockSize`, default `50`), caching up to `maxCachedBlockCount` (`15`)
+ *    blocks in memory and evicting the least-recently-used block automatically.
+ *  - **`AbortController` Cancellation & Reactive `busy` State**: Automatically cancels stale
+ *    in-flight requests via `_cancelCurrentRequest()` when sorting, filtering, or reloading,
+ *    and exposes a bindable `busy` boolean property (`changeBusy`).
+ *
+ * @ignore(AbortController)
+ * @ignore(AbortSignal)
  */
 qx.Class.define("ville.ui.table.model.Remote", {
-  type: "abstract",
-  extend: qx.ui.table.model.Abstract,
+  extend: qx.core.Object,
+  implement: [ville.ui.table.ITableModel],
 
-  /*
-  *****************************************************************************
-     CONSTRUCTOR
-  *****************************************************************************
-  */
-
-  construct() {
+  /**
+   * @param {Object} [config] Optional loader configuration (`{ columns, columnIds, blockSize, maxCachedBlockCount, loadRowCount, loadRowData }`).
+   */
+  construct(config = null) {
+    // @ts-ignore
     super();
 
-    this._sortColumnIndex = -1;
-    this._sortAscending = true;
-    this._rowCount = -1;
+    this.__columnNameArr = [];
+    this.__columnIdArr = [];
+    this.__columnIndexMap = {};
+    this.__editableColMap = {};
+    this.__sortableColMap = {};
 
-    this._lruCounter = 0;
+    this.__rowCount = -1;
+    this.__isLoadingRowCount = false;
+    this.__firstRowToLoad = -1;
+    this.__lastRowToLoad = -1;
+    this.__firstLoadingBlock = -1;
+    this.__ignoreCurrentRequest = false;
 
-    // Holds the index of the first block that is currently loading.
-    // Is -1 if there is currently no request on its way.
-    this._firstLoadingBlock = -1;
+    this.__rowBlockCache = {};
+    this.__rowBlockCount = 0;
+    this.__lruCounter = 0;
+    this.__totalBlocksLoaded = 0;
 
-    // Holds the index of the first row that should be loaded when the response of
-    // the current request arrives. Is -1 we need no following request.
-    this._firstRowToLoad = -1;
-
-    // Counterpart to _firstRowToLoad
-    this._lastRowToLoad = -1;
-
-    // Holds whether the current request will bring obsolete data. When true the
-    // response of the current request will be ignored.
-    this._ignoreCurrentRequest = false;
-
-    this._rowBlockCache = {};
-    this._rowBlockCount = 0;
-
-    this._sortableColArr = null;
-    this._editableColArr = null;
+    if (config && typeof config === "object") {
+      if (typeof config.loadRowCount === "function") {
+        this.__loadRowCountFn = config.loadRowCount;
+      }
+      if (typeof config.loadRowData === "function") {
+        this.__loadRowDataFn = config.loadRowData;
+      }
+      if (typeof config.blockSize === "number") {
+        this.setBlockSize(config.blockSize);
+      }
+      if (typeof config.maxCachedBlockCount === "number") {
+        this.setMaxCachedBlockCount(config.maxCachedBlockCount);
+      }
+      if (Array.isArray(config.columns)) {
+        this.setColumns(config.columns, config.columnIds);
+      }
+    }
   },
 
-  /*
-  *****************************************************************************
-     PROPERTIES
-  *****************************************************************************
-  */
+  events: {
+    /** Fired when table row/cell data changes (`ITableModel` contract). */
+    dataChanged: "qx.event.type.Data",
+
+    /** Fired when column metadata or sort state changes (`ITableModel` contract). */
+    metaDataChanged: "qx.event.type.Event",
+
+    /** Fired after sorting changes (`ITableModel` contract). Data: `{ columnIndex, ascending }` */
+    sorted: "qx.event.type.Data"
+  },
 
   properties: {
-    /** The number of rows that are stored in one cache block. */
+    /** Number of rows fetched per server block request (`default: 50`). */
     blockSize: {
       check: "Integer",
       init: 50
     },
 
-    /** The maximum number of row blocks kept in the cache. */
+    /** Maximum number of blocks retained in the client LRU cache (`default: 15`). */
     maxCachedBlockCount: {
       check: "Integer",
       init: 15
     },
 
-    /**
-     * Whether to clear the cache when some rows are removed.
-     * If true the rows are removed locally in the cache.
-     */
+    /** Whether to clear the entire block cache vs. splice locally on `removeRow()`. */
     clearCacheOnRemove: {
       check: "Boolean",
       init: false
     },
 
-    /**
-     * Whether to block remote requests for the row count while a request for
-     * the row count is pending. Row counts are requested at various times and
-     * from various parts of the code, resulting in numerous requests to the
-     * user-provided _loadRowCount() method, often while other requests are
-     * already pending. The default behavior now ignores requests to load a
-     * new row count if such a request is already pending. It is therefore now
-     * conceivable that the row count changes between an initial request for
-     * the row count and a later (ignored) request. Since the chance of this
-     * is low, the desirability of reducing the server requests outweighs the
-     * slight possibility of an altered count (which will, by the way, be
-     * detected soon thereafter upon the next request for the row count). If
-     * the old behavior is desired, set this property to false.
-     */
+    /** Whether concurrent `_loadRowCount` calls are suppressed while one is already in flight. */
     blockConcurrentLoadRowCount: {
       check: "Boolean",
       init: true
+    },
+
+    /** Default column editability unless overridden via `setColumnEditable()`. */
+    editable: {
+      check: "Boolean",
+      init: false,
+      apply: "_applyEditable"
+    },
+
+    /** Optional server-side search query string passed to remote loaders; triggers `reloadData()`. */
+    searchQuery: {
+      check: "String",
+      nullable: true,
+      init: null,
+      apply: "_applySearchQuery",
+      event: "changeSearchQuery"
+    },
+
+    /** Reactive flag (`true` while a remote row-count or row-block request is in flight). */
+    busy: {
+      check: "Boolean",
+      init: false,
+      event: "changeBusy"
     }
   },
 
-  /*
-  *****************************************************************************
-     MEMBERS
-  *****************************************************************************
-  */
-
   members: {
-    _rowCount: null,
-    _ignoreCurrentRequest: null,
+    /** @type {string[]} @private */
+    __columnNameArr: null,
 
-    _lruCounter: null,
-    _firstLoadingBlock: null,
-    _firstRowToLoad: null,
-    _lastRowToLoad: null,
-    _rowBlockCache: null,
-    _rowBlockCount: null,
+    /** @type {string[]} @private */
+    __columnIdArr: null,
 
-    _sortColumnIndex: null,
-    _sortAscending: null,
+    /** @type {Object<string, number>} @private */
+    __columnIndexMap: null,
 
-    _editableColArr: null,
-    _sortableColArr: null,
+    /** @type {Object<number, boolean>} @private */
+    __editableColMap: null,
 
-    _loadRowCountRequestRunning: false,
+    /** @type {Object<number, boolean>} @private */
+    __sortableColMap: null,
 
-    _clearCache: false,
+    /** @type {number} @private */
+    __sortColumnIndex: -1,
 
-    /**
-     * Returns whether the current request is ignored by the model.
-     *
-     * @return {Boolean} true when the current request is ignored by the model.
-     */
-    _getIgnoreCurrentRequest() {
-      return this._ignoreCurrentRequest;
-    },
+    /** @type {boolean} @private */
+    __sortAscending: true,
 
-    // overridden
-    getRowCount() {
-      if (this._rowCount == -1) {
-        if (
-          !this._loadRowCountRequestRunning ||
-          !this.getBlockConcurrentLoadRowCount()
-        ) {
-          this._loadRowCountRequestRunning = true;
-          this._loadRowCount();
-        }
+    /** @type {number} @private */
+    __rowCount: -1,
 
-        // NOTE: _loadRowCount may set this._rowCount
-        return this._rowCount == -1 ? 0 : this._rowCount;
-      } else {
-        return this._rowCount;
-      }
-    },
+    /** @type {boolean} @private */
+    __isLoadingRowCount: false,
 
-    /**
-     * Implementing classes have to call {@link #_onRowCountLoaded} when the
-     * server response arrived. That method has to be called! Even when there
-     * was an error.
-     *
-     * @abstract
-     * @throws {Error} the abstract function warning.
-     */
-    _loadRowCount() {
-      throw new Error("_loadRowCount is abstract");
-    },
+    /** @type {number} @private */
+    __firstRowToLoad: -1,
 
-    /**
-     * Sets the row count.
-     *
-     * Has to be called by {@link #_loadRowCount}.
-     *
-     * @param rowCount {Integer} the number of rows in this model or null if loading.
-     */
-    _onRowCountLoaded(rowCount) {
-      if (this.getBlockConcurrentLoadRowCount()) {
-        // There's no longer a loadRowCount() in progress
-        this._loadRowCountRequestRunning = false;
-      }
+    /** @type {number} @private */
+    __lastRowToLoad: -1,
 
-      // this.debug("row count loaded: " + rowCount);
-      if (rowCount == null || rowCount < 0) {
-        rowCount = 0;
-      }
+    /** @type {number} @private */
+    __firstLoadingBlock: -1,
 
-      this._rowCount = Number(rowCount);
+    /** @type {boolean} @private */
+    __ignoreCurrentRequest: false,
 
-      // Inform the listeners
-      var data = {
-        firstRow: 0,
-        lastRow: rowCount - 1,
-        firstColumn: 0,
-        lastColumn: this.getColumnCount() - 1
-      };
+    /** @type {Object<number, { lru: number, rowDataArr: Array<Object|Array> }>} @private */
+    __rowBlockCache: null,
 
-      this.fireDataEvent("dataChanged", data);
-    },
+    /** @type {number} @private */
+    __rowBlockCount: 0,
+
+    /** @type {number} @private */
+    __lruCounter: 0,
+
+    /** @type {number} @private */
+    __totalBlocksLoaded: 0,
+
+    /** @type {Function|null} @private */
+    __loadRowCountFn: null,
+
+    /** @type {Function|null} @private */
+    __loadRowDataFn: null,
+
+    /** @type {AbortController|null} @private */
+    __abortController: null,
+
+    /*
+    ---------------------------------------------------------------------------
+      COLUMN METADATA (`ITableModel`)
+    ---------------------------------------------------------------------------
+    */
 
     /**
-     * Reloads the model and clears the local cache.
+     * Sets display names and optional programmatic IDs for table columns.
      *
+     * @param {string[]} columnNameArr
+     * @param {string[]} [columnIdArr]
      */
-    reloadData() {
-      // If there is currently a request on its way, then this request will bring
-      // obsolete data -> Ignore it
-      if (this._firstLoadingBlock != -1) {
-        var cancelingSucceed = this._cancelCurrentRequest();
-        if (cancelingSucceed) {
-          // The request was canceled -> We're not loading any blocks any more
-          this._firstLoadingBlock = -1;
-          this._ignoreCurrentRequest = false;
-        } else {
-          // The request was not canceled -> Ignore it
-          this._ignoreCurrentRequest = true;
-        }
-      }
-
-      // Force clearing row cache, because of reloading data.
-      this._clearCache = true;
-
-      // Forget a possibly outstanding request
-      // (_loadRowCount will tell the listeners anyway, that the whole table
-      // changed)
-      //
-      // NOTE: This will inform the listeners as soon as the new row count is
-      // known
-      this._firstRowToLoad = -1;
-      this._lastRowToLoad = -1;
-      this._loadRowCountRequestRunning = true;
-      this._loadRowCount();
-    },
-
-    /**
-     * Clears the cache.
-     *
-     */
-    clearCache() {
-      this._rowBlockCache = {};
-      this._rowBlockCount = 0;
-    },
-
-    /**
-     * Returns the current state of the cache.
-     * <p>
-     * Do not change anything in the returned data. This breaks the model state.
-     * Use this method only together with {@link #restoreCacheContent} for backing
-     * up state for a later restore.
-     *
-     * @return {Map} the current cache state.
-     */
-    getCacheContent() {
-      return {
-        sortColumnIndex: this._sortColumnIndex,
-        sortAscending: this._sortAscending,
-        rowCount: this._rowCount,
-        lruCounter: this._lruCounter,
-        rowBlockCache: this._rowBlockCache,
-        rowBlockCount: this._rowBlockCount
-      };
-    },
-
-    /**
-     * Restores a cache state created by {@link #getCacheContent}.
-     *
-     * @param cacheContent {Map} An old cache state.
-     */
-    restoreCacheContent(cacheContent) {
-      // If there is currently a request on its way, then this request will bring
-      // obsolete data -> Ignore it
-      if (this._firstLoadingBlock != -1) {
-        // Try to cancel the current request
-        var cancelingSucceed = this._cancelCurrentRequest();
-
-        if (cancelingSucceed) {
-          // The request was canceled -> We're not loading any blocks any more
-          this._firstLoadingBlock = -1;
-          this._ignoreCurrentRequest = false;
-        } else {
-          // The request was not canceled -> Ignore it
-          this._ignoreCurrentRequest = true;
-        }
-      }
-
-      // Restore the cache content
-      this._sortColumnIndex = cacheContent.sortColumnIndex;
-      this._sortAscending = cacheContent.sortAscending;
-      this._rowCount = cacheContent.rowCount;
-      this._lruCounter = cacheContent.lruCounter;
-      this._rowBlockCache = cacheContent.rowBlockCache;
-      this._rowBlockCount = cacheContent.rowBlockCount;
-
-      // Inform the listeners
-      var data = {
-        firstRow: 0,
-        lastRow: this._rowCount - 1,
-        firstColumn: 0,
-        lastColumn: this.getColumnCount() - 1
-      };
-
-      this.fireDataEvent("dataChanged", data);
-    },
-
-    /**
-     * Cancels the current request if possible.
-     *
-     * Should be overridden by subclasses if they are able to cancel requests. This
-     * allows sending a new request directly after a call of {@link #reloadData}.
-     *
-     * @return {Boolean} whether the request was canceled.
-     */
-    _cancelCurrentRequest() {
-      return false;
-    },
-
-    /**
-     * Iterates through all cached rows.
-     *
-     * The iterator will be called for each cached row with two parameters: The row
-     * index of the current row (Integer) and the row data of that row (var[]). If
-     * the iterator returns something this will be used as new row data.
-     *
-     * The iterator is called in the same order as the rows are in the model
-     * (the row index is always ascending).
-     *
-     * @param iterator {Function} The iterator function to call.
-     * @param object {Object} context of the iterator
-     */
-    iterateCachedRows(iterator, object) {
-      var blockSize = this.getBlockSize();
-      var blockCount = Math.ceil(this.getRowCount() / blockSize);
-
-      // Remove the row and move the rows of all following blocks
-      for (var block = 0; block <= blockCount; block++) {
-        var blockData = this._rowBlockCache[block];
-
-        if (blockData != null) {
-          var rowOffset = block * blockSize;
-          var rowDataArr = blockData.rowDataArr;
-
-          for (var relRow = 0; relRow < rowDataArr.length; relRow++) {
-            // Call the iterator for this row
-            var rowData = rowDataArr[relRow];
-            var newRowData = iterator.call(object, rowOffset + relRow, rowData);
-
-            if (newRowData != null) {
-              rowDataArr[relRow] = newRowData;
-            }
-          }
-        }
-      }
-    },
-
-    // overridden
-    prefetchRows(firstRowIndex, lastRowIndex) {
-      // this.debug("Prefetch wanted: " + firstRowIndex + ".." + lastRowIndex);
-      if (this._firstLoadingBlock == -1) {
-        var blockSize = this.getBlockSize();
-        var totalBlockCount = Math.ceil(this._rowCount / blockSize);
-
-        // There is currently no request running -> Start a new one
-        // NOTE: We load one more block above and below to have a smooth
-        //       scrolling into the next block without blank cells
-        var firstBlock = parseInt(firstRowIndex / blockSize, 10) - 1;
-
-        if (firstBlock < 0) {
-          firstBlock = 0;
-        }
-
-        var lastBlock = parseInt(lastRowIndex / blockSize, 10) + 1;
-
-        if (lastBlock >= totalBlockCount) {
-          lastBlock = totalBlockCount - 1;
-        }
-
-        // Check which blocks we have to load
-        var firstBlockToLoad = -1;
-        var lastBlockToLoad = -1;
-
-        for (var block = firstBlock; block <= lastBlock; block++) {
-          if (
-            (this._clearCache && !this._loadRowCountRequestRunning) ||
-            this._rowBlockCache[block] == null ||
-            this._rowBlockCache[block].isDirty
-          ) {
-            // We don't have this block
-            if (firstBlockToLoad == -1) {
-              firstBlockToLoad = block;
-            }
-
-            lastBlockToLoad = block;
-          }
-        }
-
-        // Load the blocks
-        if (firstBlockToLoad != -1) {
-          this._firstRowToLoad = -1;
-          this._lastRowToLoad = -1;
-
-          this._firstLoadingBlock = firstBlockToLoad;
-
-          // this.debug("Starting server request. rows: " + firstRowIndex + ".." + lastRowIndex + ", blocks: " + firstBlockToLoad + ".." + lastBlockToLoad);
-          this._loadRowData(
-            firstBlockToLoad * blockSize,
-            (lastBlockToLoad + 1) * blockSize - 1
-          );
-        }
-      } else {
-        // There is already a request running -> Remember this request
-        // so it can be executed after the current one is finished.
-        this._firstRowToLoad = firstRowIndex;
-        this._lastRowToLoad = lastRowIndex;
-      }
-    },
-
-    /**
-     * Loads some row data from the server.
-     *
-     * Implementing classes have to call {@link #_onRowDataLoaded} when the server
-     * response arrived. That method has to be called! Even when there was an error.
-     *
-     * @abstract
-     * @param firstRow {Integer} The index of the first row to load.
-     * @param lastRow {Integer} The index of the last row to load.
-     * @throws {Error} the abstract function warning.
-     */
-    _loadRowData(firstRow, lastRow) {
-      throw new Error("_loadRowData is abstract");
-    },
-
-    /**
-     * Sets row data.
-     *
-     * Has to be called by {@link #_loadRowData}.
-     *
-     * @param rowDataArr {Map[]} the loaded row data or null if there was an error.
-     */
-    _onRowDataLoaded(rowDataArr) {
-      // Clear cache if function was called because of a reload.
-      if (this._clearCache) {
-        this.clearCache();
-        this._clearCache = false;
-      }
-
-      if (rowDataArr != null && !this._ignoreCurrentRequest) {
-        var blockSize = this.getBlockSize();
-        var blockCount = Math.ceil(rowDataArr.length / blockSize);
-
-        if (blockCount == 1) {
-          // We got one block -> Use the rowData directly
-          this._setRowBlockData(this._firstLoadingBlock, rowDataArr);
-        } else {
-          // We got more than one block -> We've to split the rowData
-          for (var i = 0; i < blockCount; i++) {
-            var rowOffset = i * blockSize;
-            var blockRowData = [];
-            var mailCount = Math.min(blockSize, rowDataArr.length - rowOffset);
-
-            for (var row = 0; row < mailCount; row++) {
-              blockRowData.push(rowDataArr[rowOffset + row]);
-            }
-
-            this._setRowBlockData(this._firstLoadingBlock + i, blockRowData);
-          }
-        }
-
-        // this.debug("Got server answer. blocks: " + this._firstLoadingBlock + ".." + (this._firstLoadingBlock + blockCount - 1) + ". mail count: " + rowDataArr.length + " block count:" + blockCount);
-        // Inform the listeners
-        var data = {
-          firstRow: this._firstLoadingBlock * blockSize,
-          lastRow: (this._firstLoadingBlock + blockCount + 1) * blockSize - 1,
-          firstColumn: 0,
-          lastColumn: this.getColumnCount() - 1
-        };
-
-        this.fireDataEvent("dataChanged", data);
-      }
-
-      // We're not loading any blocks any more
-      this._firstLoadingBlock = -1;
-      this._ignoreCurrentRequest = false;
-
-      // Check whether we have to start a new request
-      if (this._firstRowToLoad != -1) {
-        this.prefetchRows(this._firstRowToLoad, this._lastRowToLoad);
-      }
-    },
-
-    /**
-     * Sets the data of one block.
-     *
-     * @param block {Integer} the index of the block.
-     * @param rowDataArr {var[][]} the data to set.
-     */
-    _setRowBlockData(block, rowDataArr) {
-      if (this._rowBlockCache[block] == null) {
-        // This is a new block -> Check whether we have to remove another block first
-        this._rowBlockCount++;
-
-        while (this._rowBlockCount > this.getMaxCachedBlockCount()) {
-          // Find the last recently used block
-          // NOTE: We never remove block 0 and 1
-          var lruBlock;
-          var minLru = this._lruCounter;
-
-          for (var currBlock in this._rowBlockCache) {
-            var currLru = this._rowBlockCache[currBlock].lru;
-
-            if (currLru < minLru && currBlock > 1) {
-              minLru = currLru;
-              lruBlock = currBlock;
-            }
-          }
-
-          // Remove that block
-          // this.debug("Removing block: " + lruBlock + ". current LRU: " + this._lruCounter);
-          delete this._rowBlockCache[lruBlock];
-          this._rowBlockCount--;
-        }
-      }
-
-      this._rowBlockCache[block] = {
-        lru: ++this._lruCounter,
-        rowDataArr: rowDataArr
-      };
-    },
-
-    /**
-     * Removes a row from the model.
-     *
-     * @param rowIndex {Integer} the index of the row to remove.
-     */
-    removeRow(rowIndex) {
-      this._checkEditing();
-      if (this.getClearCacheOnRemove()) {
-        this.clearCache();
-
-        // Inform the listeners
-        var data = {
-          firstRow: 0,
-          lastRow: this.getRowCount() - 1,
-          firstColumn: 0,
-          lastColumn: this.getColumnCount() - 1
-        };
-
-        this.fireDataEvent("dataChanged", data);
-      } else {
-        var blockSize = this.getBlockSize();
-        var blockCount = Math.ceil(this.getRowCount() / blockSize);
-        var startBlock = parseInt(rowIndex / blockSize, 10);
-
-        // Remove the row and move the rows of all following blocks
-        for (var block = startBlock; block <= blockCount; block++) {
-          var blockData = this._rowBlockCache[block];
-
-          if (blockData != null) {
-            // Remove the row in the start block
-            // NOTE: In the other blocks the first row is removed
-            //       (This is the row that was)
-            var removeIndex = 0;
-
-            if (block == startBlock) {
-              removeIndex = rowIndex - block * blockSize;
-            }
-
-            blockData.rowDataArr.splice(removeIndex, 1);
-
-            if (block == blockCount - 1) {
-              // This is the last block
-              if (blockData.rowDataArr.length == 0) {
-                // It is empty now -> Remove it
-                delete this._rowBlockCache[block];
-              }
-            } else {
-              // Try to copy the first row of the next block to the end of this block
-              // so this block can stays clean
-              var nextBlockData = this._rowBlockCache[block + 1];
-
-              if (nextBlockData != null) {
-                blockData.rowDataArr.push(nextBlockData.rowDataArr[0]);
-              } else {
-                // There is no row to move -> Mark this block as dirty
-                blockData.isDirty = true;
-              }
-            }
-          }
-        }
-
-        if (this._rowCount != -1) {
-          this._rowCount--;
-        }
-
-        // Inform the listeners
-        if (this.hasListener("dataChanged")) {
-          var data = {
-            firstRow: rowIndex,
-            lastRow: this.getRowCount() - 1,
-            firstColumn: 0,
-            lastColumn: this.getColumnCount() - 1
-          };
-
-          this.fireDataEvent("dataChanged", data);
-        }
-      }
-    },
-
-    /**
-     *
-     * See overridden method for details.
-     *
-     * @param rowIndex {Integer} the model index of the row.
-     * @return {Object} Map containing a value for each column.
-     */
-    getRowData(rowIndex) {
-      var blockSize = this.getBlockSize();
-      var block = parseInt(rowIndex / blockSize, 10);
-      var blockData = this._rowBlockCache[block];
-
-      if (blockData == null) {
-        // This block is not (yet) loaded
-        return null;
-      } else {
-        var rowData = blockData.rowDataArr[rowIndex - block * blockSize];
-
-        // Update the last recently used counter
-        if (blockData.lru != this._lruCounter) {
-          blockData.lru = ++this._lruCounter;
-        }
-
-        return rowData;
-      }
-    },
-
-    // overridden
-    getValue(columnIndex, rowIndex) {
-      var rowData = this.getRowData(rowIndex);
-
-      if (rowData == null) {
-        return null;
-      } else {
-        var columnId = this.getColumnId(columnIndex);
-        return rowData[columnId];
-      }
-    },
-
-    // overridden
-    setValue(columnIndex, rowIndex, value) {
-      var rowData = this.getRowData(rowIndex);
-
-      if (rowData == null) {
-        // row has not yet been loaded or does not exist
-        return;
-      } else {
-        var columnId = this.getColumnId(columnIndex);
-        rowData[columnId] = value;
-
-        // Inform the listeners
-        if (this.hasListener("dataChanged")) {
-          var data = {
-            firstRow: rowIndex,
-            lastRow: rowIndex,
-            firstColumn: columnIndex,
-            lastColumn: columnIndex
-          };
-
-          this.fireDataEvent("dataChanged", data);
-        }
-      }
-    },
-
-    /**
-     * Sets all columns editable or not editable.
-     *
-     * @param editable {Boolean} whether all columns are editable.
-     */
-    setEditable(editable) {
-      this._editableColArr = [];
-
-      for (var col = 0; col < this.getColumnCount(); col++) {
-        this._editableColArr[col] = editable;
+    setColumns(columnNameArr, columnIdArr) {
+      this.__columnNameArr = Array.isArray(columnNameArr)
+        ? columnNameArr.map((n) => String(n))
+        : [];
+      this.__columnIdArr = Array.isArray(columnIdArr)
+        ? columnIdArr.map((id) => String(id))
+        : this.__columnNameArr.slice();
+
+      this.__columnIndexMap = {};
+      for (let i = 0; i < this.__columnIdArr.length; i++) {
+        this.__columnIndexMap[this.__columnIdArr[i]] = i;
       }
 
       this.fireEvent("metaDataChanged");
     },
 
-    /**
-     * Sets whether a column is editable.
-     *
-     * @param columnIndex {Integer} the column of which to set the editable state.
-     * @param editable {Boolean} whether the column should be editable.
-     */
+    getColumnCount() {
+      return this.__columnNameArr ? this.__columnNameArr.length : 0;
+    },
+
+    getColumnId(columnIndex) {
+      return this.__columnIdArr ? this.__columnIdArr[columnIndex] : undefined;
+    },
+
+    getColumnIndexById(columnId) {
+      return this.__columnIndexMap && columnId in this.__columnIndexMap
+        ? this.__columnIndexMap[columnId]
+        : undefined;
+    },
+
+    getColumnName(columnIndex) {
+      return this.__columnNameArr ? this.__columnNameArr[columnIndex] : undefined;
+    },
+
     setColumnEditable(columnIndex, editable) {
-      if (editable != this.isColumnEditable(columnIndex)) {
-        if (this._editableColArr == null) {
-          this._editableColArr = [];
-        }
-
-        this._editableColArr[columnIndex] = editable;
-
-        this.fireEvent("metaDataChanged");
-      }
+      this.__editableColMap[columnIndex] = Boolean(editable);
+      this.fireEvent("metaDataChanged");
     },
 
-    // overridden
     isColumnEditable(columnIndex) {
-      return this._editableColArr
-        ? this._editableColArr[columnIndex] == true
-        : false;
+      if (columnIndex in this.__editableColMap) {
+        return this.__editableColMap[columnIndex];
+      }
+      return this.getEditable();
+    },
+
+    setColumnSortable(columnIndex, sortable) {
+      this.__sortableColMap[columnIndex] = Boolean(sortable);
+      this.fireEvent("metaDataChanged");
+    },
+
+    isColumnSortable(columnIndex) {
+      if (columnIndex in this.__sortableColMap) {
+        return this.__sortableColMap[columnIndex];
+      }
+      return true;
+    },
+
+    _applyEditable() {
+      this.fireEvent("metaDataChanged");
+    },
+
+    _applySearchQuery() {
+      this.reloadData();
+    },
+
+    /*
+    ---------------------------------------------------------------------------
+      ABORTCONTROLLER & REQUEST CONTEXT HELPERS
+    ---------------------------------------------------------------------------
+    */
+
+    /**
+     * Creates a fresh `AbortSignal` for an outgoing count or block request
+     * (chained to `this.getDestroySignal()` when available).
+     *
+     * @returns {AbortSignal|null}
+     * @protected
+     */
+    _createRequestSignal() {
+      if (typeof AbortController === "undefined") {
+        return null;
+      }
+      if (this.__abortController) {
+        try {
+          this.__abortController.abort();
+        } catch (_) {}
+      }
+      this.__abortController = new AbortController();
+      const reqSignal = this.__abortController.signal;
+      if (
+        typeof this.getDestroySignal === "function" &&
+        typeof AbortSignal !== "undefined" &&
+        typeof AbortSignal.any === "function"
+      ) {
+        return AbortSignal.any([reqSignal, this.getDestroySignal()]);
+      }
+      return reqSignal;
     },
 
     /**
-     * Sets whether a column is sortable.
+     * Cancels any active `AbortController`-backed request. Subclasses may override
+     * or extend this method. Returns `true` if cancellation succeeded.
      *
-     * @param columnIndex {Integer} the column of which to set the sortable state.
-     * @param sortable {Boolean} whether the column should be sortable.
+     * @returns {boolean}
+     * @protected
      */
-    setColumnSortable(columnIndex, sortable) {
-      if (sortable != this.isColumnSortable(columnIndex)) {
-        if (this._sortableColArr == null) {
-          this._sortableColArr = [];
-        }
+    _cancelCurrentRequest() {
+      if (this.__abortController) {
+        try {
+          this.__abortController.abort();
+        } catch (_) {}
+        this.__abortController = null;
+        return true;
+      }
+      return false;
+    },
 
-        this._sortableColArr[columnIndex] = sortable;
+    /**
+     * Builds the query context object passed to `loadRowCount` and `loadRowData` callbacks.
+     *
+     * @param {number} [firstRow=0]
+     * @param {number} [lastRow=0]
+     * @returns {Object}
+     * @protected
+     */
+    _buildQueryContext(firstRow = 0, lastRow = 0) {
+      const sortCol = this.__sortColumnIndex;
+      return {
+        firstRow,
+        lastRow,
+        blockSize: this.getBlockSize(),
+        sortColumnIndex: sortCol,
+        sortColumnId: sortCol >= 0 ? this.getColumnId(sortCol) : null,
+        sortAscending: this.__sortAscending,
+        searchQuery: this.getSearchQuery() || "",
+        signal: this._createRequestSignal()
+      };
+    },
 
-        this.fireEvent("metaDataChanged");
+    _syncBusyFlag() {
+      const active =
+        Boolean(this.__isLoadingRowCount) || this.__firstLoadingBlock !== -1;
+      if (this.getBusy() !== active) {
+        this.setBusy(active);
       }
     },
 
-    // overridden
-    isColumnSortable(columnIndex) {
-      return this._sortableColArr
-        ? this._sortableColArr[columnIndex] !== false
-        : true;
+    /*
+    ---------------------------------------------------------------------------
+      ROW COUNT & BLOCK PREFETCHING (`_loadRowCount`, `_loadRowData`, `prefetchRows`)
+    ---------------------------------------------------------------------------
+    */
+
+    /**
+     * Returns the current known remote row count (initiating `_loadRowCount()` on first access).
+     *
+     * @override
+     * @returns {number}
+     */
+    getRowCount() {
+      if (this.__rowCount === -1) {
+        if (!this.__isLoadingRowCount || !this.getBlockConcurrentLoadRowCount()) {
+          this.__isLoadingRowCount = true;
+          this._syncBusyFlag();
+          this._loadRowCount();
+        }
+        return 0;
+      }
+      return this.__rowCount;
     },
 
-    // overridden
-    sortByColumn(columnIndex, ascending) {
+    /**
+     * Alias used by `ville.ui.table.Table` status bar.
+     *
+     * @returns {number}
+     */
+    getUnfilteredRowCount() {
+      return this.__rowCount >= 0 ? this.__rowCount : 0;
+    },
+
+    /**
+     * Returns the number of blocks currently held in the client LRU cache.
+     *
+     * @returns {number}
+     */
+    getCachedBlockCount() {
+      return this.__rowBlockCount;
+    },
+
+    /**
+     * Returns the cumulative count of block loads completed in this session.
+     *
+     * @returns {number}
+     */
+    getTotalBlocksLoaded() {
+      return this.__totalBlocksLoaded;
+    },
+
+    /**
+     * Returns `true` if `rowIndex` is already present in the client LRU block cache.
+     *
+     * @param {number} rowIndex
+     * @returns {boolean}
+     */
+    isRowLoaded(rowIndex) {
+      const blockSize = this.getBlockSize();
+      const block = Math.floor(rowIndex / blockSize);
+      return Boolean(this.__rowBlockCache && this.__rowBlockCache[block]);
+    },
+
+    /**
+     * Requests the total number of rows from the remote backend.
+     * Subclasses may override this and call `this._onRowCountLoaded(count)`,
+     * OR pass `config.loadRowCount` to the constructor.
+     *
+     * @protected
+     */
+    _loadRowCount() {
+      if (typeof this.__loadRowCountFn === "function") {
+        const ctx = this._buildQueryContext(0, 0);
+        Promise.resolve(this.__loadRowCountFn(ctx))
+          .then((count) => {
+            if (this.isDisposed() || (ctx.signal && ctx.signal.aborted)) return;
+            this._onRowCountLoaded(Number(count) || 0);
+          })
+          .catch((err) => {
+            if (err && err.name === "AbortError") return;
+            if (!this.isDisposed()) {
+              this._onRowCountLoaded(0);
+            }
+          });
+      }
+    },
+
+    /**
+     * Callback invoked by `_loadRowCount()` once the backend returns `rowCount`.
+     *
+     * @param {number} rowCount
+     * @protected
+     */
+    _onRowCountLoaded(rowCount) {
+      this.__isLoadingRowCount = false;
+      if (rowCount == null || rowCount < 0) {
+        rowCount = 0;
+      }
+      this.__rowCount = rowCount;
+      this._syncBusyFlag();
+
+      this.fireDataEvent("dataChanged", {
+        firstRow: 0,
+        lastRow: Math.max(0, rowCount - 1),
+        firstColumn: 0,
+        lastColumn: Math.max(0, this.getColumnCount() - 1)
+      });
+    },
+
+    /**
+     * Reloads remote data and clears the local LRU block cache.
+     */
+    reloadData() {
+      this.clearCache();
+
+      if (!this.__isLoadingRowCount || !this.getBlockConcurrentLoadRowCount()) {
+        this.__isLoadingRowCount = true;
+        this._syncBusyFlag();
+        this._loadRowCount();
+      }
+    },
+
+    /**
+     * Clears all cached blocks and cancels or ignores any in-flight block request.
+     */
+    clearCache() {
+      if (this.__firstLoadingBlock !== -1) {
+        if (this._cancelCurrentRequest()) {
+          this.__firstLoadingBlock = -1;
+          this.__firstRowToLoad = -1;
+          this.__lastRowToLoad = -1;
+        } else {
+          this.__ignoreCurrentRequest = true;
+        }
+      }
+
+      const previousRowCount = this.__rowCount;
+      this.__rowBlockCache = {};
+      this.__rowBlockCount = 0;
+      this.__rowCount = -1;
+      this._syncBusyFlag();
+
+      if (previousRowCount > 0) {
+        this.fireDataEvent("dataChanged", {
+          firstRow: 0,
+          lastRow: previousRowCount - 1,
+          firstColumn: 0,
+          lastColumn: Math.max(0, this.getColumnCount() - 1),
+          removeStart: 0,
+          removeCount: previousRowCount
+        });
+      }
+    },
+
+    /**
+     * Returns a serializable snapshot of the current LRU block cache.
+     *
+     * @returns {Object}
+     */
+    getCacheContent() {
+      return {
+        sortColumnIndex: this.__sortColumnIndex,
+        sortAscending: this.__sortAscending,
+        rowCount: this.__rowCount,
+        lruCounter: this.__lruCounter,
+        rowBlockCache: qx.lang.Object.clone(this.__rowBlockCache, true),
+        rowBlockCount: this.__rowBlockCount
+      };
+    },
+
+    /**
+     * Restores a previously captured cache snapshot without hitting the network.
+     *
+     * @param {Object} restoreState
+     */
+    restoreCacheContent(restoreState) {
+      if (!restoreState) return;
+      if (this.__firstLoadingBlock !== -1) {
+        if (!this._cancelCurrentRequest()) {
+          this.__ignoreCurrentRequest = true;
+        }
+        this.__firstLoadingBlock = -1;
+      }
+
+      this.__sortColumnIndex = restoreState.sortColumnIndex ?? -1;
+      this.__sortAscending = Boolean(restoreState.sortAscending ?? true);
+      this.__rowCount = restoreState.rowCount ?? 0;
+      this.__lruCounter = restoreState.lruCounter ?? 0;
+      this.__rowBlockCache = restoreState.rowBlockCache || {};
+      this.__rowBlockCount = restoreState.rowBlockCount || 0;
+      this._syncBusyFlag();
+
+      this.fireEvent("metaDataChanged");
+      this.fireDataEvent("dataChanged", {
+        firstRow: 0,
+        lastRow: Math.max(0, this.__rowCount - 1),
+        firstColumn: 0,
+        lastColumn: Math.max(0, this.getColumnCount() - 1)
+      });
+    },
+
+    /**
+     * Ensures that blocks covering `firstRowIndex..lastRowIndex` are cached or queued for fetch.
+     * Automatically invoked by `ville.ui.table.Table` as the viewport scrolls!
+     *
+     * @param {number} firstRowIndex
+     * @param {number} lastRowIndex
+     */
+    prefetchRows(firstRowIndex, lastRowIndex) {
+      if (this.__rowCount <= 0) {
+        return;
+      }
+      if (this.__firstLoadingBlock === -1) {
+        const blockSize = this.getBlockSize();
+        const totalBlocks = Math.ceil(this.__rowCount / blockSize);
+
+        const firstBlock = Math.max(
+          0,
+          Math.floor(firstRowIndex / blockSize) - 1
+        );
+        const lastBlock = Math.min(
+          totalBlocks - 1,
+          Math.floor(lastRowIndex / blockSize) + 2
+        );
+
+        let firstBlockToLoad = -1;
+        let lastBlockToLoad = -1;
+        const maxBlocks = Math.max(1, this.getMaxCachedBlockCount());
+        const targetFirstBlock = Math.floor(firstRowIndex / blockSize);
+        for (let block = firstBlock; block <= lastBlock; block++) {
+          if (!this.__rowBlockCache[block]) {
+            if (firstBlockToLoad === -1) {
+              firstBlockToLoad = block;
+            }
+            if (block - firstBlockToLoad + 1 <= maxBlocks || block <= targetFirstBlock) {
+              lastBlockToLoad = block;
+            }
+          }
+        }
+
+        if (firstBlockToLoad !== -1) {
+          if (lastBlockToLoad - firstBlockToLoad + 1 > maxBlocks) {
+            firstBlockToLoad = Math.min(targetFirstBlock, lastBlockToLoad);
+            lastBlockToLoad = Math.min(
+              lastBlockToLoad,
+              firstBlockToLoad + maxBlocks - 1
+            );
+          }
+          this.__firstRowToLoad = -1;
+          this.__lastRowToLoad = -1;
+          this.__firstLoadingBlock = firstBlockToLoad;
+          this._syncBusyFlag();
+
+          this._loadRowData(
+            firstBlockToLoad * blockSize,
+            Math.min(this.__rowCount, (lastBlockToLoad + 1) * blockSize) - 1
+          );
+        }
+      } else {
+        this.__firstRowToLoad = firstRowIndex;
+        this.__lastRowToLoad = lastRowIndex;
+      }
+    },
+
+    /**
+     * Loads a contiguous slice of row records (`firstRow..lastRow`, inclusive) from the backend.
+     * Subclasses may override this and call `this._onRowDataLoaded(rowDataArr)`,
+     * OR pass `config.loadRowData` to the constructor.
+     *
+     * @param {number} firstRow
+     * @param {number} lastRow
+     * @protected
+     */
+    _loadRowData(firstRow, lastRow) {
+      if (typeof this.__loadRowDataFn === "function") {
+        const ctx = this._buildQueryContext(firstRow, lastRow);
+        Promise.resolve(this.__loadRowDataFn(ctx))
+          .then((rowDataArr) => {
+            if (this.isDisposed() || (ctx.signal && ctx.signal.aborted)) return;
+            this._onRowDataLoaded(Array.isArray(rowDataArr) ? rowDataArr : null);
+          })
+          .catch((err) => {
+            if (err && err.name === "AbortError") return;
+            if (!this.isDisposed()) {
+              this._onRowDataLoaded(null);
+            }
+          });
+      }
+    },
+
+    /**
+     * Callback invoked when `_loadRowData(firstRow, lastRow)` finishes.
+     * Populates blocks in the LRU cache, evicts oldest blocks above `maxCachedBlockCount`,
+     * fires `dataChanged`, and drains any queued viewport prefetch!
+     *
+     * @param {Array<Object|Array>|null} rowDataArr
+     * @protected
+     */
+    _onRowDataLoaded(rowDataArr) {
+      if (!this.__ignoreCurrentRequest && this.__firstLoadingBlock !== -1) {
+        if (Array.isArray(rowDataArr) && rowDataArr.length > 0) {
+          const blockSize = this.getBlockSize();
+          const blockCount = Math.ceil(rowDataArr.length / blockSize);
+
+          for (let i = 0; i < blockCount; i++) {
+            const slice = rowDataArr.slice(
+              i * blockSize,
+              Math.min(rowDataArr.length, (i + 1) * blockSize)
+            );
+            this._setRowBlockData(this.__firstLoadingBlock + i, slice);
+            this.__totalBlocksLoaded++;
+          }
+
+          // Evict least-recently-used blocks if over maxCachedBlockCount
+          const maxBlocks = this.getMaxCachedBlockCount();
+          while (this.__rowBlockCount > maxBlocks) {
+            let minLru = Infinity;
+            let blockToEvict = -1;
+            for (const key in this.__rowBlockCache) {
+              const bNum = Number(key);
+              const entry = this.__rowBlockCache[bNum];
+              if (entry && entry.lru < minLru) {
+                minLru = entry.lru;
+                blockToEvict = bNum;
+              }
+            }
+            if (blockToEvict === -1) break;
+            delete this.__rowBlockCache[blockToEvict];
+            this.__rowBlockCount--;
+          }
+
+          const firstRow = this.__firstLoadingBlock * blockSize;
+          this.fireDataEvent("dataChanged", {
+            firstRow,
+            lastRow: firstRow + blockCount * blockSize - 1,
+            firstColumn: 0,
+            lastColumn: Math.max(0, this.getColumnCount() - 1)
+          });
+        }
+      }
+
+      this.__firstLoadingBlock = -1;
+      this.__ignoreCurrentRequest = false;
+      this._syncBusyFlag();
+
+      if (this.__firstRowToLoad !== -1) {
+        const nextFirst = this.__firstRowToLoad;
+        const nextLast = this.__lastRowToLoad;
+        this.__firstRowToLoad = -1;
+        this.__lastRowToLoad = -1;
+        this.prefetchRows(nextFirst, nextLast);
+      }
+    },
+
+    /**
+     * Stores a loaded row slice in the LRU block cache.
+     *
+     * @param {number} block
+     * @param {Array<Object|Array>} rowDataArr
+     * @protected
+     */
+    _setRowBlockData(block, rowDataArr) {
+      if (!this.__rowBlockCache[block]) {
+        this.__rowBlockCount++;
+      }
+      this.__rowBlockCache[block] = {
+        lru: ++this.__lruCounter,
+        rowDataArr
+      };
+    },
+
+    /*
+    ---------------------------------------------------------------------------
+      CELL & ROW ACCESSORS (`getRowData`, `getValue`, `setValue`, `removeRow`)
+    ---------------------------------------------------------------------------
+    */
+
+    /**
+     * Removes a row at `rowIndex` (either clearing cache or shifting cached rows locally).
+     *
+     * @param {number} rowIndex
+     */
+    removeRow(rowIndex) {
+      if (this.getClearCacheOnRemove()) {
+        this.clearCache();
+        this.reloadData();
+        return;
+      }
+
+      const blockSize = this.getBlockSize();
+      const blockCount = Math.ceil(this.__rowCount / blockSize);
+      const startBlock = Math.floor(rowIndex / blockSize);
+
+      for (let block = startBlock; block <= blockCount; block++) {
+        const blockData = this.__rowBlockCache[block];
+        if (blockData) {
+          let removeIndex = 0;
+          if (block === startBlock) {
+            removeIndex = rowIndex - block * blockSize;
+          }
+          blockData.rowDataArr.splice(removeIndex, 1);
+
+          if (block === blockCount - 1) {
+            if (blockData.rowDataArr.length === 0) {
+              delete this.__rowBlockCache[block];
+              this.__rowBlockCount--;
+            }
+          } else {
+            const nextBlockData = this.__rowBlockCache[block + 1];
+            if (nextBlockData && nextBlockData.rowDataArr.length > 0) {
+              blockData.rowDataArr.push(nextBlockData.rowDataArr[0]);
+            } else {
+              delete this.__rowBlockCache[block];
+              this.__rowBlockCount--;
+            }
+          }
+        }
+      }
+
+      if (this.__rowCount > 0) {
+        this.__rowCount--;
+      }
+
+      this.fireDataEvent("dataChanged", {
+        firstRow: rowIndex,
+        lastRow: Math.max(rowIndex, this.__rowCount),
+        firstColumn: 0,
+        lastColumn: Math.max(0, this.getColumnCount() - 1)
+      });
+    },
+
+    /**
+     * Iterates through all currently cached rows (`iterator.call(object, rowIndex, rowData)`).
+     * If `iterator` returns a non-null/undefined value, replaces the cached row entry with it.
+     *
+     * @param {Function} iterator
+     * @param {Object} [object]
+     */
+    iterateCachedRows(iterator, object) {
+      const blockSize = this.getBlockSize();
+      for (const key in this.__rowBlockCache) {
+        const block = Number(key);
+        const blockData = this.__rowBlockCache[block];
+        if (!blockData) continue;
+        const rowOffset = block * blockSize;
+        const rowDataArr = blockData.rowDataArr;
+        for (let relRow = 0; relRow < rowDataArr.length; relRow++) {
+          const rowData = rowDataArr[relRow];
+          const newRowData = iterator.call(object, rowOffset + relRow, rowData);
+          if (newRowData !== null && newRowData !== undefined) {
+            rowDataArr[relRow] = newRowData;
+          }
+        }
+      }
+    },
+
+    /**
+     * Returns the raw cached row entry (map or array) for `rowIndex`, or `null` if not yet loaded.
+     *
+     * @override
+     * @param {number} rowIndex
+     * @returns {Object|Array|null}
+     */
+    getRowData(rowIndex) {
+      const blockSize = this.getBlockSize();
+      const block = Math.floor(rowIndex / blockSize);
+      const blockData = this.__rowBlockCache ? this.__rowBlockCache[block] : null;
+      if (!blockData) {
+        return null;
+      }
+      blockData.lru = ++this.__lruCounter;
+      return blockData.rowDataArr[rowIndex - block * blockSize] || null;
+    },
+
+    /**
+     * Returns the row at `rowIndex` as a column-keyed object map (or `null` if not cached yet).
+     *
+     * @param {number} rowIndex
+     * @returns {Object|null}
+     */
+    getRowDataAsMap(rowIndex) {
+      const rowData = this.getRowData(rowIndex);
+      if (!rowData) return null;
+      if (!Array.isArray(rowData) && typeof rowData === "object") {
+        return Object.assign({}, rowData);
+      }
+      const map = {};
+      for (let c = 0; c < this.getColumnCount(); c++) {
+        map[this.__columnIdArr[c]] = rowData[c];
+      }
+      return map;
+    },
+
+    /**
+     * Returns a cell value (`ITableModel` contract), supporting both map-shaped and array-shaped
+     * remote row records seamlessly!
+     *
+     * @override
+     * @param {number} columnIndex
+     * @param {number} rowIndex
+     * @returns {*}
+     */
+    getValue(columnIndex, rowIndex) {
+      const rowData = this.getRowData(rowIndex);
+      if (!rowData) {
+        return undefined;
+      }
+      if (Array.isArray(rowData)) {
+        return rowData[columnIndex];
+      }
+      const columnId = this.getColumnId(columnIndex);
+      return columnId !== undefined ? rowData[columnId] : undefined;
+    },
+
+    getValueById(columnId, rowIndex) {
+      const colIdx = this.getColumnIndexById(columnId);
+      return colIdx !== undefined ? this.getValue(colIdx, rowIndex) : undefined;
+    },
+
+    /**
+     * Updates a cached cell value in-place and fires `dataChanged`.
+     *
+     * @override
+     * @param {number} columnIndex
+     * @param {number} rowIndex
+     * @param {*} value
+     */
+    setValue(columnIndex, rowIndex, value) {
+      const rowData = this.getRowData(rowIndex);
+      if (!rowData) return;
+
+      if (Array.isArray(rowData)) {
+        if (rowData[columnIndex] === value) return;
+        rowData[columnIndex] = value;
+      } else {
+        const columnId = this.getColumnId(columnIndex);
+        if (!columnId || rowData[columnId] === value) return;
+        rowData[columnId] = value;
+      }
+
+      this.fireDataEvent("dataChanged", {
+        firstRow: rowIndex,
+        lastRow: rowIndex,
+        firstColumn: columnIndex,
+        lastColumn: columnIndex
+      });
+    },
+
+    setValueById(columnId, rowIndex, value) {
+      const colIdx = this.getColumnIndexById(columnId);
+      if (colIdx !== undefined) {
+        this.setValue(colIdx, rowIndex, value);
+      }
+    },
+
+    /*
+    ---------------------------------------------------------------------------
+      SERVER-DELEGATED SORTING (`sortByColumn`, `clearSorting`)
+    ---------------------------------------------------------------------------
+    */
+
+    /**
+     * Updates sort column/direction, clears the block cache, and triggers a fresh remote load.
+     *
+     * @override
+     * @param {number} columnIndex
+     * @param {boolean} [ascending=true]
+     */
+    sortByColumn(columnIndex, ascending = true) {
+      if (!this.isColumnSortable(columnIndex)) return;
+      const ascBool = Boolean(ascending);
+
       if (
-        this._sortColumnIndex != columnIndex ||
-        this._sortAscending != ascending
+        this.__sortColumnIndex !== columnIndex ||
+        this.__sortAscending !== ascBool
       ) {
-        this._sortColumnIndex = columnIndex;
-        this._sortAscending = ascending;
+        this.__sortColumnIndex = columnIndex;
+        this.__sortAscending = ascBool;
 
         this.clearCache();
-
-        // Inform the listeners
         this.fireEvent("metaDataChanged");
+        this.fireDataEvent("sorted", {
+          columnIndex,
+          ascending: ascBool
+        });
+        this.reloadData();
       }
     },
 
-    // overridden
+    /**
+     * Clears active sorting and reloads the remote table model.
+     */
+    clearSorting() {
+      if (this.__sortColumnIndex !== -1) {
+        this.__sortColumnIndex = -1;
+        this.__sortAscending = true;
+        this.clearCache();
+        this.fireEvent("metaDataChanged");
+        this.reloadData();
+      }
+    },
+
     getSortColumnIndex() {
-      return this._sortColumnIndex;
+      return this.__sortColumnIndex;
     },
 
-    // overridden
     isSortAscending() {
-      return this._sortAscending;
-    },
-
-    /**
-     * Sets the sorted column without sorting the data.
-     * Use this method, if you want to mark the column as the sorted column,
-     * (e.g. for appearance reason), but the sorting of the data will be done
-     * in another step.
-     *
-     * @param sortColumnIndex {Integer} the column, which shall be marked as the sorted column.
-     */
-    setSortColumnIndexWithoutSortingData(sortColumnIndex) {
-      this._sortColumnIndex = sortColumnIndex;
-    },
-
-    /**
-     * Sets the direction of the sorting without sorting the data.
-     * Use this method, if you want to set the direction of sorting, (e.g
-     * for appearance reason), but the sorting of the data will be done in
-     * another step.
-     *
-     * @param sortAscending {Boolean} whether the sorting direction is ascending
-     *        (true) or not (false).
-     */
-    setSortAscendingWithoutSortingData(sortAscending) {
-      this._sortAscending = sortAscending;
+      return this.__sortAscending;
     }
   },
 
   destruct() {
-    this._sortableColArr = this._editableColArr = this._rowBlockCache = null;
+    this._cancelCurrentRequest();
+    this.__columnNameArr = null;
+    this.__columnIdArr = null;
+    this.__columnIndexMap = null;
+    this.__editableColMap = null;
+    this.__sortableColMap = null;
+    this.__rowBlockCache = null;
+    this.__loadRowCountFn = null;
+    this.__loadRowDataFn = null;
   }
 });

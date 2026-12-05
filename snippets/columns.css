@@ -1,0 +1,25 @@
+/* Side-by-side callout columns for Obsidian */
+.callout[data-callout="multi-column"] {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 1em 0;
+  box-shadow: none;
+}
+
+.callout[data-callout="multi-column"] > .callout-title {
+  display: none;
+}
+
+.callout[data-callout="multi-column"] > .callout-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  background: transparent;
+}
+
+.callout[data-callout="multi-column"] > .callout-content > .callout {
+  flex: 1 1 250px;
+  margin: 0;
+}

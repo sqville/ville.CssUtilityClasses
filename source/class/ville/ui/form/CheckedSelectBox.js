@@ -1,484 +1,805 @@
-/* ************************************************************************
-
-   qooxdoo - the new era of web development
-
-   http://qooxdoo.org
-
-   Copyright:
-     2021-2021 Zenesis Limited https://www.zenesis.com
-
-   License:
-     MIT: https://opensource.org/licenses/MIT
-     See the LICENSE file in the project's top-level directory for details.
-
-   Authors:
-     * John Spackman (github.com/johnspackman)
-
-************************************************************************ */
-
 /**
- * A form widget which allows multiple selection with a drop down checked list.
+ * Mode 3 / Path B Multi-Select CheckedSelectBox (`ville.ui.form.CheckedSelectBox` — `STRAT-WIDGET-08`, `STRAT-CORE-09`).
  *
- * @childControl spacer {qx.ui.core.Spacer} flexible spacer widget
- * @childControl atom {qx.ui.basic.Atom} shows the text and icon of the content
- * @childControl arrow {qx.ui.basic.Image} shows the arrow to open the popup
+ * Replaces Qooxdoo v7.9's `qx.ui.form.CheckedSelectBox` (which depended on legacy
+ * `AbstractSelectBox`, `qx.ui.popup.Popup`, `qx.ui.basic.Atom`, and per-row `CheckBox` widgets)
+ * with a zero-leak Path B multi-select dropdown:
+ *  - **Trigger Tag Bar**: Displays removable `ville.ui.form.Tag` chips for checked options
+ *    (emitting Qooxdoo's `attachResultsTag` and `detachResultsTag` events so applications can
+ *    customize chip appearance or models) or a placeholder caption when empty, plus a hidden
+ *    `<input type="hidden">` for native `<form>` `FormData` submission.
+ *  - **Top-Layer Popover (`ville.ui.overlay.Popup`, `popover="auto"`)**: Hosts an optional
+ *    `"All / None"` header bar (`showAllNone: true`) with live `"X of Y checked"` counter and
+ *    an embedded `ville.ui.form.CheckedList` (`MDataView`) that stays open while checking
+ *    multiple options and dismisses automatically on outside click or `Escape`.
+ *  - **100% Qooxdoo v7.9 Contract**: Implements `IMultiSelection`, `IModelSelection`, `IField`,
+ *    and `IForm` (`getChecked`, `setChecked`, `resetChecked`, `selectAll`, `addToSelection`,
+ *    `removeFromSelection`, `getSelection`, `setSelection`, `getModelSelection`, `changeChecked`,
+ *    `changeSelection`, `changeValue`).
+ *
+ * @childControl tag-container {ville.ui.core.Box} Interactive combobox trigger hosting removable Tag chips
+ * @childControl popup {ville.ui.overlay.Popup} Top-layer `#top-layer` popover hosting the All/None bar & CheckedList
+ * @childControl all-none {ville.ui.core.Box} Header utility bar inside popup with Select All / Clear buttons
+ * @childControl list {ville.ui.form.CheckedList} Embedded Path B checkable list inside popup
  */
 qx.Class.define("ville.ui.form.CheckedSelectBox", {
-  extend: qx.ui.form.AbstractSelectBox,
+  extend: ville.ui.core.Widget,
+  include: [ville.ui.form.MForm, ville.ui.form.MModelSelection],
   implement: [
-    qx.ui.core.IMultiSelection,
-    qx.ui.form.IModelSelection,
-    qx.ui.form.IField
+    ville.ui.core.IMultiSelection,
+    ville.ui.form.IModelSelection,
+    ville.ui.form.IField,
+    ville.ui.form.IForm
   ],
 
-  construct() {
+  /**
+   * @param {Array<string|Object|ville.ui.form.ListItem>} [items] Optional initial options array.
+   * @param {Array<string|*>} [checkedValues] Optional initial checked values array.
+   */
+  construct(items, checkedValues) {
+    // @ts-ignore
     super();
-    this.__modelSelection = new qx.data.Array();
-    this.__modelSelection.addListener(
-      "change",
-      this.__onModelSelectionChange,
-      this
-    );
 
-    this.__atomsOnDisplay = [];
+    this.addClass("ville-checked-selectbox");
+    this.__activeTags = [];
 
-    this._add(this._createChildControl("tags"), { flex: 1, flexShrink: true });
-    this._add(this._createChildControl("spacer"));
-    this._add(this._createChildControl("arrow"));
+    this.initVariant();
+    this.initSize();
+    this.initRadius();
 
-    // Register listener
-    this.addListener("pointerover", this._onPointerOver, this);
-    this.addListener("pointerout", this._onPointerOut, this);
-    this.addListener("tap", this._onTap, this);
+    this._createChildControl("tag-container");
+    this._createChildControl("popup");
+
+    this.getContentElement().addListener("keydown", this._onKeyDown, this);
+
+    if (Array.isArray(items) || items instanceof ville.data.Array) {
+      this.setItems(items);
+    }
+
+    if (Array.isArray(checkedValues) && checkedValues.length > 0) {
+      this.setChecked(checkedValues);
+    } else {
+      this._syncTagChips();
+    }
+  },
+
+  events: {
+    /** Fired when the selection changes (`IMultiSelection` contract). */
+    changeSelection: "qx.event.type.Data",
+
+    /** Fired when the checked items change (`CheckedSelectBox` contract). */
+    changeChecked: "qx.event.type.Data",
+
+    /**
+     * Fired when a `ville.ui.form.Tag` chip is created and attached to the trigger bar.
+     * Data: `{ tagWidget, item, itemModel }` (Qooxdoo v7.9 `CheckedSelectBox` parity).
+     */
+    attachResultsTag: "qx.event.type.Data",
+
+    /**
+     * Fired when a `ville.ui.form.Tag` chip is detached from the trigger bar.
+     * Data: `{ tagWidget, item, itemModel }` (Qooxdoo v7.9 `CheckedSelectBox` parity).
+     */
+    detachResultsTag: "qx.event.type.Data"
   },
 
   properties: {
     appearance: {
       refine: true,
-      init: "checked-selectbox"
+      init: "selectbox"
+    },
+
+    /** Visual variant (`"default"`, `"filled"`, `"unstyled"`). */
+    variant: {
+      init: "default",
+      check: ["default", "filled", "unstyled"],
+      nullable: true,
+      themeable: true,
+      apply: "_applyVariant",
+      event: "changeVariant"
+    },
+
+    /** Size scale (`"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"`). */
+    size: {
+      init: "sm",
+      check: ["xs", "sm", "md", "lg", "xl"],
+      nullable: true,
+      themeable: true,
+      apply: "_applySize",
+      event: "changeSize"
+    },
+
+    /** Border radius scale (`"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"`). */
+    radius: {
+      init: "md",
+      check: ["xs", "sm", "md", "lg", "xl"],
+      nullable: true,
+      themeable: true,
+      apply: "_applyRadius",
+      event: "changeRadius"
+    },
+
+    /** Array of currently checked effective values (`IField` contract). */
+    value: {
+      nullable: true,
+      init: null,
+      apply: "_applyValue",
+      event: "changeValue"
+    },
+
+    /** Native form field `name` synced to an internal `<input type="hidden">`. */
+    name: {
+      check: "String",
+      nullable: true,
+      init: null,
+      apply: "_applyName"
+    },
+
+    /** Placeholder displayed in the trigger when zero items are checked. */
+    placeholder: {
+      check: "String",
+      nullable: true,
+      init: "Select options...",
+      apply: "_applyPlaceholder"
+    },
+
+    /** Whether the top-layer dropdown popover is open. */
+    opened: {
+      check: "Boolean",
+      init: false,
+      apply: "_applyOpened",
+      event: "changeOpened"
+    },
+
+    /** Whether the `"Select All / Clear"` bar is displayed at the top of the popover. */
+    showAllNone: {
+      check: "Boolean",
+      init: true,
+      apply: "_applyShowAllNone"
+    },
+
+    /**
+     * Optional cap on individual `Tag` pills rendered in the trigger before collapsing
+     * excess selections into a `"+N more"` summary badge (`null` renders all tags).
+     */
+    maxVisibleTags: {
+      check: "Integer",
+      nullable: true,
+      init: null,
+      apply: "_syncTagChips"
+    },
+
+    /** Maximum height of the scrollable `CheckedList` inside the popover (in pixels). */
+    maxListHeight: {
+      check: "Number",
+      init: 240,
+      themeable: true,
+      apply: "_applyMaxListHeight"
     }
   },
 
-  events: {
-    /** Event for psuedo property selection */
-    changeSelection: "qx.event.type.Data",
-
-    /** Event for psuedo property checked */
-    changeChecked: "qx.event.type.Data",
-
-    /** Event for psuedo property value */
-    changeValue: "qx.event.type.Data",
-
-    /** Event for psuedo property modelSelection */
-    changeModelSelection: "qx.event.type.Data",
-
-    /** Fired when a tag widget is added to the results; data is a map containing:
-     * `tagWidget` - the tag widget being added
-     * `item` - the item in the list that is checked
-     * `itemModel` - the model item that backs the item
-     */
-    attachResultsTag: "qx.event.type.Data",
-
-    /** Fired when a tag widget is removed from the results; data is a map containing:
-     * `tagWidget` - the tag widget being added
-     * `item` - the item in the list that is checked
-     * `itemModel` - the model item that backs the item
-     */
-    detachResultsTag: "qx.event.type.Data"
-  },
-
   members: {
-    /** @type {qx.data.Array} the modelSelection psuedo property */
-    __modelSelection: null,
+    /** @type {Array<{ tag: ville.ui.form.Tag, item: ville.ui.form.ListItem }>} @private */
+    __activeTags: null,
 
-    /** @type {qx.ui.basic.Atom[]} atoms used to show the selection */
-    __atomsOnDisplay: null,
+    /** @type {ville.ui.core.Box|null} @private */
+    __tagsFlowBox: null,
+
+    /** @type {ville.ui.basic.Label|null} @private */
+    __placeholderLabel: null,
+
+    /** @type {ville.ui.basic.Label|null} @private */
+    __countSummaryLabel: null,
+
+    /** @type {ville.html.Element|null} @private */
+    __hiddenInputEl: null,
+
+    /** @type {boolean} @private */
+    __syncingValue: false,
+
+    /*
+    ---------------------------------------------------------------------------
+      CHILD CONTROLS
+    ---------------------------------------------------------------------------
+    */
 
     /**
-     * @Override
-     * @lint ignoreReferenceField(_forwardStates)
-     */
-    _forwardStates: {
-      focused: true
-    },
-
-    /**
-     * @Override
+     * @override
+     * @param {string} id
+     * @param {*} [hash]
+     * @returns {ville.ui.core.Widget|null}
+     * @protected
      */
     _createChildControlImpl(id, hash) {
+      let control = null;
+
       switch (id) {
-        case "popup":
-          var control = new qx.ui.popup.Popup(new qx.ui.layout.VBox()).set({
-            autoHide: false,
-            keepActive: false
+        case "tag-container":
+        case "button": {
+          control = new ville.ui.core.Box("div");
+          control.setAppearance("selectbox/button");
+          control.addClass("ville-checked-selectbox-trigger");
+
+          const trigEl = control.getContentElement();
+          const listId = `ville-checked-selectbox-list-${this.toHashCode()}`;
+          trigEl.setAttributes({
+            role: "combobox",
+            tabindex: "0",
+            "aria-haspopup": "listbox",
+            "aria-expanded": "false",
+            "aria-controls": listId
           });
 
-          control.add(this.getChildControl("allNone"));
-          control.add(this.getChildControl("list"));
-          control.addListener(
-            "changeVisibility",
-            this._onPopupChangeVisibility,
-            this
+          const tagsFlow = new ville.ui.core.Box("div");
+          tagsFlow.addClass("ville-checked-selectbox-tags");
+          this.__tagsFlowBox = tagsFlow;
+
+          const placeholder = new ville.ui.basic.Label(
+            this.getPlaceholder() || "Select options..."
           );
+          placeholder.addClass("ville-checked-selectbox-placeholder");
+          this.__placeholderLabel = placeholder;
+          tagsFlow.add(placeholder);
 
-          return control;
+          const chevronBox = new ville.ui.core.Box("span");
+          chevronBox.addClass("ville-selectbox-chevron");
+          chevronBox.setAttribute("aria-hidden", "true");
+          const chevVdom = ville.ui.icon.Default.createElement(
+            "CHEVRON_UP_DOWN",
+            { size: 15, useSprite: true }
+          );
+          if (chevVdom) {
+            chevronBox.getContentElement().add(chevVdom);
+          }
 
-        case "allNone":
-          var control = new qx.ui.form.Button("All / None").set({
-            allowGrowX: false
+          control.add(tagsFlow, chevronBox);
+
+          const hiddenInput = new ville.html.Element("input", null, {
+            type: "hidden",
+            name: this.getName() || null,
+            value: ""
+          });
+          this.__hiddenInputEl = hiddenInput;
+          this.getContentElement().add(hiddenInput);
+
+          control.addListener("click", (e) => {
+            const nativeEvt =
+              e && typeof e.getNativeEvent === "function"
+                ? e.getNativeEvent()
+                : e;
+            const target = /** @type {HTMLElement|null} */ (nativeEvt?.target);
+            if (target && typeof target.closest === "function" && target.closest(".ville-tag-remove")) {
+              return;
+            }
+            if (this.isEnabled()) {
+              this.toggle();
+            }
           });
 
-          control.addListener("execute", this._onAllNoneExecute, this);
-          return control;
+          this._add(control);
+          break;
+        }
 
-        case "list":
-          var control = new qx.ui.form.CheckedList().set({
-            focusable: false,
-            keepFocus: true,
-            height: null,
-            width: null,
-            maxHeight: this.getMaxListHeight()
+        case "all-none": {
+          control = new ville.ui.core.Box("div");
+          control.addClass("ville-checked-selectbox-header");
+
+          const actionGroup = new ville.ui.layout.HGroup();
+          actionGroup.setGap("xs");
+
+          const btnAll = new ville.ui.form.Button("Select All");
+          btnAll.setSize("xs");
+          btnAll.setVariant("default");
+          btnAll.addListener("execute", () => {
+            if (this.isEnabled()) {
+              this.selectAll();
+            }
           });
 
-          control.addListener("changeChecked", this._onListChangeChecked, this);
-          return control;
-
-        case "spacer":
-          return new qx.ui.core.Spacer();
-
-        case "tags":
-          return new qx.ui.container.Composite(new qx.ui.layout.HBox()).set({
-            allowGrowX: false
+          const btnNone = new ville.ui.form.Button("Clear");
+          btnNone.setSize("xs");
+          btnNone.setVariant("default");
+          btnNone.addListener("execute", () => {
+            if (this.isEnabled()) {
+              this.resetChecked();
+            }
           });
 
-        case "tag":
-          return new qx.ui.form.Tag();
+          actionGroup.add(btnAll, btnNone);
 
-        case "arrow":
-          return new qx.ui.basic.Image().set({ anonymous: true });
+          const countLbl = new ville.ui.basic.Label("0 checked");
+          countLbl.addClass("ville-checked-selectbox-count");
+          this.__countSummaryLabel = countLbl;
+
+          control.add(actionGroup, countLbl);
+          if (!this.getShowAllNone()) {
+            control.exclude();
+          }
+          break;
+        }
+
+        case "list": {
+          control = new ville.ui.form.CheckedList();
+          control.setStyles({
+            maxHeight: `${this.getMaxListHeight()}px`,
+            overflowY: "auto",
+            border: "0"
+          });
+          control
+            .getContentElement()
+            .setAttribute(
+              "id",
+              `ville-checked-selectbox-list-${this.toHashCode()}`
+            );
+
+          control.addListener("changeChecked", (e) => {
+            const checked = e.getData() || [];
+            const old = e.getOldData() || [];
+            if (!this.__syncingValue) {
+              this.__syncingValue = true;
+              try {
+                this.setValue(checked.map((it) => it.getEffectiveValue()));
+              } finally {
+                this.__syncingValue = false;
+              }
+            }
+            this._syncTagChips();
+            this._syncHeaderCount();
+            this.fireDataEvent("changeSelection", checked, old);
+            this.fireDataEvent("changeChecked", checked, old);
+            this._dispatchNativeEvent("ville:change", {
+              values: checked.map((it) => it.getEffectiveValue()),
+              items: checked
+            });
+          });
+          break;
+        }
+
+        case "popup": {
+          control = new ville.ui.overlay.Popup();
+          control.setPosition("bottom-left");
+          control.placeToWidget(this);
+          control.addClass("ville-checked-selectbox-popup");
+          control.getContentElement().setStyles({
+            minWidth: "anchor-size(width, 220px)",
+            padding: "0.35rem"
+          });
+
+          const header = this.getChildControl("all-none");
+          const list = this.getChildControl("list");
+          control.add(header, list);
+
+          control.addListener("changeOpened", (e) => {
+            const isOpen = Boolean(e.getData());
+            if (this.getOpened() !== isOpen) {
+              this.setOpened(isOpen);
+            }
+          });
+          break;
+        }
       }
 
-      return super._createChildControlImpl(id);
+      return control || super._createChildControlImpl(id, hash);
+    },
+
+    /*
+    ---------------------------------------------------------------------------
+      ITEM MANAGEMENT DELEGATION (MDataView & Classic Qooxdoo `add`/`remove`)
+    ---------------------------------------------------------------------------
+    */
+
+    /**
+     * Replaces all options in the embedded `CheckedList`.
+     *
+     * @param {Array<string|Object|ville.ui.form.ListItem>|ville.data.Array} items
+     * @returns {this}
+     */
+    setItems(items) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.setItems(items);
+      this._syncTagChips();
+      this._syncHeaderCount();
+      return this;
     },
 
     /**
-     * @Override
-     * @see qx.ui.form.IField
+     * Returns all option `ListItem`s.
+     *
+     * @returns {ville.ui.form.ListItem[]}
      */
-    getValue() {
+    getItems() {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      return list.getItems();
+    },
+
+    /**
+     * Qooxdoo compatibility alias for `getItems()`.
+     *
+     * @returns {ville.ui.form.ListItem[]}
+     */
+    getChildrenContainer() {
+      return /** @type {any} */ (this.getChildControl("list"));
+    },
+
+    /**
+     * Appends one or more options (`ListItem`, `{ label, value, icon }`, or string).
+     *
+     * @param {...(ville.ui.form.ListItem|Object|string)} items
+     * @returns {this}
+     */
+    add(...items) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.add(...items);
+      this._syncHeaderCount();
+      return this;
+    },
+
+    /**
+     * Removes an option item from the dropdown list.
+     *
+     * @param {ville.ui.form.ListItem} item
+     * @returns {ville.ui.form.ListItem|null}
+     */
+    remove(item) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      const res = list.remove(item);
+      this._syncTagChips();
+      this._syncHeaderCount();
+      return res;
+    },
+
+    /**
+     * Removes all options from the dropdown list.
+     *
+     * @returns {ville.ui.form.ListItem[]}
+     */
+    removeAll() {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      const removed = list.removeAll();
+      this.resetChecked();
+      this._syncTagChips();
+      this._syncHeaderCount();
+      return removed;
+    },
+
+    /**
+     * Finds the first `ListItem` matching `valueOrLabel`.
+     *
+     * @param {*} valueOrLabel
+     * @returns {ville.ui.form.ListItem|null}
+     */
+    findItem(valueOrLabel) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      return list.findItem(valueOrLabel);
+    },
+
+    /*
+    ---------------------------------------------------------------------------
+      IMultiSelection & CheckedSelectBox SELECTION API
+    ---------------------------------------------------------------------------
+    */
+
+    getSelection() {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      return list.getSelection();
+    },
+
+    setSelection(items) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.setSelection(items);
+    },
+
+    resetSelection() {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.resetSelection();
+    },
+
+    selectAll() {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.selectAll();
+    },
+
+    addToSelection(item) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.addToSelection(item);
+    },
+
+    removeFromSelection(item) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      list.removeFromSelection(item);
+    },
+
+    isSelected(item) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      return list.isSelected(item);
+    },
+
+    isSelectionEmpty() {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      return list.isSelectionEmpty();
+    },
+
+    getSelectables(all = true) {
+      const list = /** @type {ville.ui.form.CheckedList} */ (
+        this.getChildControl("list")
+      );
+      return list.getSelectables(all);
+    },
+
+    /**
+     * Returns all currently checked `ListItem` descriptors (`CheckedSelectBox` contract).
+     *
+     * @returns {ville.ui.form.ListItem[]}
+     */
+    getChecked() {
       return this.getSelection();
     },
 
     /**
-     * @Override
-     * @see qx.ui.form.IField
-     */
-    setValue(value) {
-      this.setSelection(value);
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.form.IField
-     */
-    resetValue() {
-      this.setSelection([]);
-    },
-
-    /**
-     * Getter for psuedo property "checked"
+     * Checks the specified items or values (`CheckedSelectBox` contract).
      *
-     * @return {qx.ui.form.IListItem[]}
+     * @param {Array<ville.ui.form.ListItem|string|*>} itemsOrValues
      */
-    getChecked() {
-      return this.getChildControl("list").getChecked();
+    setChecked(itemsOrValues) {
+      this.setSelection(Array.isArray(itemsOrValues) ? itemsOrValues : []);
     },
 
     /**
-     * Setter for psuedo property "checked"
-     *
-     * @param checked {qx.ui.form.IListItem[]}
-     */
-    setChecked(checked) {
-      this.getChildControl("list").setChecked(checked);
-    },
-
-    /**
-     * Reset for psuedo property "checked"
+     * Unchecks all options (`CheckedSelectBox` contract).
      */
     resetChecked() {
-      this.getChildControl("list").resetChecked();
+      this.resetSelection();
     },
 
-    /**
-     * @Override
-     * @see qx.ui.core.ISingleSelection
-     */
-    getSelection() {
-      return this.getChildControl("list").getChecked();
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.ISingleSelection
-     */
-    setSelection(items) {
-      this.getChildControl("list").setChecked(items);
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.ISingleSelection
-     */
-    resetSelection() {
-      this.getChildControl("list").setChecked([]);
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.ISingleSelection
-     */
-    isSelected(item) {
-      return qx.lang.Array.contains(
-        this.getChildControl("list").getChecked(),
-        item
-      );
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.ISingleSelection
-     */
-    isSelectionEmpty() {
-      return this.getChildControl("list").getChecked().length == 0;
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.ISingleSelection
-     */
-    getSelectables() {
-      return this.getChildControl("list").getChildren();
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.IMultiSelection
-     */
-    selectAll() {
-      let lst = this.getChildControl("list");
-      lst.setChecked(lst.getChildren());
-    },
-
-    /**
-     * @Override
-     * @see qx.ui.core.IMultiSelection
-     */
-    addToSelection(item) {
-      let lst = this.getChildControl("list");
-      let checked = lst.getChecked();
-      if (!qx.lang.Array.contain(checked, item)) {
-        checked.push(item);
-        lst.setChecked(checked);
+    open() {
+      if (this.isEnabled()) {
+        this.setOpened(true);
       }
     },
 
-    /**
-     * @Override
-     * @see qx.ui.core.IMultiSelection
-     */
-    removeFromSelection(item) {
-      let lst = this.getChildControl("list");
-      let checked = lst.getChecked();
-      if (qx.lang.Array.remove(checked, item)) {
-        lst.setChecked(checked);
+    close() {
+      this.setOpened(false);
+    },
+
+    toggle() {
+      if (this.isEnabled()) {
+        this.setOpened(!this.getOpened());
       }
     },
 
-    /**
-     * @Override
-     * @see qx.ui.form.IModelSelection
-     */
-    setModelSelection(value) {
-      this.__onModelSelectionChange.replace(value ? value : []);
-    },
+    /*
+    ---------------------------------------------------------------------------
+      TAG CHIP RENDERING (`attachResultsTag` / `detachResultsTag`) & APPLIERS
+    ---------------------------------------------------------------------------
+    */
 
     /**
-     * @Override
-     * @see qx.ui.form.IModelSelection
+     * Reconciles the removable `ville.ui.form.Tag` chips inside the trigger button,
+     * firing `detachResultsTag` for removed tags and `attachResultsTag` for newly created tags.
+     *
+     * @protected
      */
-    getModelSelection() {
-      return this.__modelSelection;
-    },
+    _syncTagChips() {
+      const flow = this.__tagsFlowBox;
+      if (!flow) return;
 
-    /**
-     * Event handler for changes to the modelSelection array
-     */
-    __onModelSelectionChange(evt) {
-      let checked = [];
-      let selected = {};
-      this.getModelSelection().forEach(
-        itemModel => (selected[itemModel.toHashCode()] = itemModel)
-      );
-
-      this.getChildren().forEach(item => {
-        let itemModel = item.getModel();
-        if (selected[itemModel.toHashCode()]) {
-          checked.push(item);
-        }
-      });
-      let lst = this.getChildControl("list");
-      if (!qx.lang.Array.equals(checked, lst.getChecked())) {
-        lst.setChecked(checked);
-      }
-    },
-
-    /**
-     * Event handler for the All/None button
-     */
-    _onAllNoneExecute() {
-      let lst = this.getChildControl("list");
-      let checked = lst.getChecked();
-      if (checked.length == 0) {
-        lst.setChecked(lst.getChildren());
-      } else {
-        lst.setChecked([]);
-      }
-    },
-
-    /**
-     * Event handler for changes to the list's checked array
-     */
-    _onListChangeChecked(evt) {
-      let lst = this.getChildControl("list");
-      let modelSelection = lst.getChecked().map(item => item.getModel());
-      if (
-        !qx.lang.Array.equals(
-          modelSelection,
-          this.getModelSelection().toArray()
-        )
-      ) {
-        this.__modelSelection.replace(modelSelection);
-        this.fireDataEvent("changeValue", this.getValue());
-
-        let children = {};
-        this.getChildren().forEach(item => {
-          let itemModel = item.getModel();
-          children[itemModel.toHashCode()] = item;
-        });
-
-        let tags = this.getChildControl("tags");
-        const attachTag = (tag, itemModel) => {
-          tags.add(tag);
-          let item = children[itemModel.toHashCode()];
-          tag.set({
-            model: itemModel,
-            label: item.getLabel()
-          });
-
-          this.fireDataEvent("attachResultsTag", {
-            tagWidget: tag,
-            item: item,
-            itemModel: itemModel
-          });
-        };
-        const detachTag = tag => {
-          let itemModel = tag.getModel();
-          tag.setModel(null);
-          tags.remove(tag);
+      // Detach & dispose previous tags cleanly
+      if (this.__activeTags && this.__activeTags.length > 0) {
+        for (const entry of this.__activeTags) {
           this.fireDataEvent("detachResultsTag", {
-            tagWidget: tag,
-            item: children[itemModel.toHashCode()],
-            itemModel: itemModel
+            tagWidget: entry.tag,
+            item: entry.item,
+            itemModel: entry.item ? entry.item.getModel() : null
           });
-        };
-
-        while (this.__atomsOnDisplay.length > modelSelection.length) {
-          let tag = this.__atomsOnDisplay.pop();
-          detachTag(tag);
+          flow.remove(entry.tag);
+          entry.tag.dispose();
         }
-        modelSelection.forEach((itemModel, index) => {
-          let tag = this.getChildControl("tag#" + index);
-          if (this.__atomsOnDisplay.length <= index) {
-            this.__atomsOnDisplay.push(tag);
-          } else {
-            this.__atomsOnDisplay[index] = tag;
-          }
-          attachTag(tag, itemModel);
+        this.__activeTags = [];
+      }
+
+      // Clear any overflow badge
+      if (this.__overflowBadge) {
+        flow.remove(this.__overflowBadge);
+        this.__overflowBadge.dispose();
+        this.__overflowBadge = null;
+      }
+
+      const checked = this.getSelection();
+      if (this.__hiddenInputEl) {
+        const csv = checked.map((it) => it.getEffectiveValue()).join(",");
+        this.__hiddenInputEl.setAttribute("value", csv);
+      }
+
+      if (checked.length === 0) {
+        this.addState("placeholder");
+        if (this.__placeholderLabel) {
+          this.__placeholderLabel.setValue(
+            this.getPlaceholder() || "Select options..."
+          );
+          this.__placeholderLabel.show();
+        }
+        return;
+      }
+
+      this.removeState("placeholder");
+      if (this.__placeholderLabel) {
+        this.__placeholderLabel.exclude();
+      }
+
+      const maxCap = this.getMaxVisibleTags();
+      const visibleSlice =
+        typeof maxCap === "number" && maxCap > 0
+          ? checked.slice(0, maxCap)
+          : checked;
+
+      for (const item of visibleSlice) {
+        const itemModel =
+          item.getModel() !== null ? item.getModel() : item.getEffectiveValue();
+        const tag = new ville.ui.form.Tag(
+          item.getLabel(),
+          item.getIcon(),
+          itemModel
+        );
+        tag.setRemovable(true);
+        tag.addListener("remove", () => {
+          this.removeFromSelection(item);
+        });
+
+        this.__activeTags.push({ tag, item });
+        flow.add(tag);
+
+        this.fireDataEvent("attachResultsTag", {
+          tagWidget: tag,
+          item,
+          itemModel
         });
       }
-    },
 
-    /**
-     * Listener method for "pointerover" event
-     * <ul>
-     * <li>Adds state "hovered"</li>
-     * <li>Removes "abandoned" and adds "pressed" state (if "abandoned" state is set)</li>
-     * </ul>
-     *
-     * @param e {qx.event.type.Pointer} Pointer event
-     */
-    _onPointerOver(e) {
-      if (!this.isEnabled() || e.getTarget() !== this) {
-        return;
-      }
-
-      if (this.hasState("abandoned")) {
-        this.removeState("abandoned");
-        this.addState("pressed");
-      }
-
-      this.addState("hovered");
-    },
-
-    /**
-     * Listener method for "pointerout" event
-     * <ul>
-     * <li>Removes "hovered" state</li>
-     * <li>Adds "abandoned" and removes "pressed" state (if "pressed" state is set)</li>
-     * </ul>
-     *
-     * @param e {qx.event.type.Pointer} Pointer event
-     */
-    _onPointerOut(e) {
-      if (!this.isEnabled() || e.getTarget() !== this) {
-        return;
-      }
-
-      this.removeState("hovered");
-
-      if (this.hasState("pressed")) {
-        this.removeState("pressed");
-        this.addState("abandoned");
+      const remaining = checked.length - visibleSlice.length;
+      if (remaining > 0) {
+        const moreBadge = new ville.ui.form.Tag(`+${remaining} more`);
+        this.__overflowBadge = moreBadge;
+        flow.add(moreBadge);
       }
     },
 
-    /**
-     * Toggles the popup's visibility.
-     *
-     * @param e {qx.event.type.Pointer} Pointer event
-     */
-    _onTap(e) {
-      this.open();
+    _syncHeaderCount() {
+      if (!this.__countSummaryLabel) return;
+      const total = this.getItems().length;
+      const checkedCount = this.getSelection().length;
+      this.__countSummaryLabel.setValue(`${checkedCount} of ${total} checked`);
     },
 
-    /**
-     * @Override
-     */
-    _onBlur(evt) {
-      let popup = this.getChildControl("popup");
-      for (
-        let widget = evt.getRelatedTarget();
-        widget;
-        widget = widget.getLayoutParent()
-      ) {
-        if (widget == popup) {
-          evt.getRelatedTarget().addListenerOnce("blur", this._onBlur, this);
-          return;
+    _onKeyDown(e) {
+      if (!this.isEnabled()) return;
+      const key = typeof e.getKey === "function" ? e.getKey() : e.key;
+      if ((key === "ArrowDown" || key === "Enter" || key === " ") && !this.getOpened()) {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        this.open();
+      } else if (key === "Escape" && this.getOpened()) {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        this.close();
+      }
+    },
+
+    _applyVariant(value, old) {
+      this._syncModifierState("variant", value, old);
+    },
+
+    _applySize(value, old) {
+      this._syncModifierState("size", value, old);
+    },
+
+    _applyRadius(value, old) {
+      this._syncModifierState("radius", value, old);
+    },
+
+    _applyValue(value) {
+      if (this.__syncingValue) return;
+      this.__syncingValue = true;
+      try {
+        if (value === null || value === undefined) {
+          this.resetSelection();
+        } else if (Array.isArray(value)) {
+          this.setSelection(value);
+        } else {
+          this.setSelection([value]);
+        }
+      } finally {
+        this.__syncingValue = false;
+      }
+    },
+
+    _applyName(value) {
+      if (this.__hiddenInputEl) {
+        this.__hiddenInputEl.setAttribute("name", value || null);
+        ville.ui.core.Widget.scheduleFlush();
+      }
+    },
+
+    _applyPlaceholder() {
+      this._syncTagChips();
+    },
+
+    _applyShowAllNone(value) {
+      const hdr = this.getChildControl("all-none", true);
+      if (hdr) {
+        value ? hdr.show() : hdr.exclude();
+      }
+    },
+
+    _applyOpened(value) {
+      value ? this.addState("opened") : this.removeState("opened");
+      const trig = this.getChildControl("tag-container", true);
+      if (trig) {
+        trig
+          .getContentElement()
+          .setAttribute("aria-expanded", value ? "true" : "false");
+      }
+      const popup = this.getChildControl("popup", true);
+      if (popup) {
+        if (value) {
+          this._syncHeaderCount();
+          const list = /** @type {ville.ui.form.CheckedList|null} */ (
+            this.getChildControl("list", true)
+          );
+          if (list) {
+            list.refresh();
+          }
+        }
+        popup.setOpened(value);
+      }
+    },
+
+    _applyMaxListHeight(value) {
+      const list = this.getChildControl("list", true);
+      if (list) {
+        list.setStyle("maxHeight", `${value}px`);
+      }
+    }
+  },
+
+  destruct() {
+    if (this.__activeTags) {
+      for (const entry of this.__activeTags) {
+        if (entry.tag && !entry.tag.isDisposed()) {
+          entry.tag.dispose();
         }
       }
-
-      this.close();
+      this.__activeTags = null;
     }
+    this._disposeObjects("__overflowBadge");
+    this.__tagsFlowBox = null;
+    this.__placeholderLabel = null;
+    this.__countSummaryLabel = null;
+    this.__hiddenInputEl = null;
   }
 });

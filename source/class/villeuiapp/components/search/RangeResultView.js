@@ -2,7 +2,9 @@
  * Range Search Results Container (`villeuiapp.components.search.RangeResultView`).
  *
  * Supports switching between the responsive `RangeCard` grid and a full-width
- * Stage 7B `ville.ui.table.Table`, applying W3C `CSS.highlights` across matches.
+ * Stage 7B `ville.ui.table.Table` (with built-in Empty State when 0 rows match
+ * and `compact: true` single-line ellipsis cell truncation by default), applying
+ * W3C `CSS.highlights` across matches.
  */
 qx.Class.define("villeuiapp.components.search.RangeResultView", {
   extend: ville.ui.layout.VStack,
@@ -18,7 +20,7 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
     this.__cardsGrid = new ville.ui.core.Box("div");
     this.__cardsGrid.addClass("wtx-ranges-grid");
 
-    // Stage 7B Virtual Table View for all 30 West Texas Ranges
+    // Stage 7B Virtual Table View for all 30 West Texas Ranges (`compact: true` by default)
     this.__tableModel = new ville.ui.table.model.Simple();
     this.__tableModel.setColumns(
       [
@@ -34,6 +36,7 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
     );
 
     this.__stage7BTable = new ville.ui.table.Table(this.__tableModel);
+    this.__stage7BTable.setCompact(true);
     this.__stage7BTable.setViewportHeight("none");
     this.__stage7BTable.setStyles({
       flex: "1 1 0%",
@@ -54,7 +57,9 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
     this.__stage7BTable.addListener("rowSelect", (e) => {
       const d = e.getData();
       if (d && d.rowData && this.__currentFiltered) {
-        const match = this.__currentFiltered.find((r) => r.name === d.rowData.name);
+        const match = this.__currentFiltered.find(
+          (r) => r.name === d.rowData.name
+        );
         if (match) {
           this.fireDataEvent("openRangeDetails", match.id);
         }
@@ -79,16 +84,44 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
      * Renders the filtered mountain ranges into either the Cards Grid or Stage 7B Table.
      *
      * @param {Array<Object>} filteredRanges
-     * @param {{ query: string, onlyFavorites: boolean, onlyVisited: boolean, viewMode: string }} filterState
+     * @param {{ query: string, onlyFavorites: boolean, onlyVisited: boolean, viewMode: string, compactTable?: boolean }} filterState
      */
     renderResults(filteredRanges, filterState) {
       this.__currentFiltered = filteredRanges;
       const store = villeuiapp.data.LocalData.getInstance();
       const isTable = filterState && filterState.viewMode === "table";
+      const q = (filterState && filterState.query) || "";
+      const isCompact =
+        filterState && filterState.compactTable !== undefined
+          ? Boolean(filterState.compactTable)
+          : true;
+
+      const emptyIcon =
+        filterState && filterState.onlyFavorites
+          ? "HEART"
+          : filterState && filterState.onlyVisited
+          ? "CHECK"
+          : "SEARCH";
+      const emptyTitle =
+        filterState && filterState.onlyFavorites
+          ? "No favorite mountain ranges found"
+          : filterState && filterState.onlyVisited
+          ? "No visited mountain ranges found"
+          : "No mountain ranges found";
+      const emptySubtitle =
+        filterState && filterState.onlyFavorites
+          ? "Open any Range Detail page and click the heart icon to save a favorite range."
+          : q
+          ? `No Trans-Pecos mountain ranges matched "${q}". Try adjusting or resetting your search.`
+          : "Try adjusting or resetting your active filters.";
 
       if (isTable) {
         this.__cardsGrid.exclude();
         this.__stage7BTable.show();
+        this.__stage7BTable.setCompact(isCompact);
+        this.__stage7BTable.setEmptyIcon(emptyIcon);
+        this.__stage7BTable.setEmptyTitle(emptyTitle);
+        this.__stage7BTable.setEmptySubtitle(emptySubtitle);
 
         const rows = filteredRanges.map((r) => {
           const fav = store.isFavorite(r.id) ? "♥ Fav" : "";
@@ -105,6 +138,7 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
           ];
         });
         this.__tableModel.setData(rows);
+        this.__stage7BTable.setHighlightQuery(q || null);
         return;
       }
 
@@ -114,14 +148,32 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
 
       if (filteredRanges.length === 0) {
         const emptyCard = new ville.ui.core.Box("div");
-        emptyCard.addClass("wtx-stat-card");
-        emptyCard.add(
-          new ville.ui.typography.Text(
-            filterState && filterState.onlyFavorites
-              ? "No favorite ranges match your filter yet. Click '♡ Favorite' on any range card or detail page to add it to Favorites!"
-              : `No mountain ranges matched "${(filterState && filterState.query) || ""}".`
-          )
-        );
+        emptyCard.addClass("wtx-passkeys-empty-card");
+        emptyCard.setStyles({ gridColumn: "1 / -1", minHeight: "14rem" });
+
+        const iconBox = new ville.ui.core.Box("div");
+        iconBox.addClass("wtx-passkeys-icon-box");
+        const svgEl = ville.ui.icon.Default.createElement(emptyIcon, {
+          size: 20
+        });
+        if (svgEl) {
+          iconBox.getContentElement().add(svgEl);
+        }
+
+        const titleLbl = new ville.ui.basic.Label(emptyTitle);
+        titleLbl.setStyles({
+          fontSize: "0.95rem",
+          fontWeight: "600",
+          color: "var(--wtx-text-primary)"
+        });
+
+        const subLbl = new ville.ui.basic.Label(emptySubtitle);
+        subLbl.setStyles({
+          fontSize: "0.84rem",
+          color: "var(--wtx-text-secondary)"
+        });
+
+        emptyCard.add(iconBox, titleLbl, subLbl);
         this.__cardsGrid.add(emptyCard);
         return;
       }
@@ -135,7 +187,6 @@ qx.Class.define("villeuiapp.components.search.RangeResultView", {
       }
 
       // Highlight matching search query across rendered cards via W3C CSS.highlights
-      const q = (filterState && filterState.query) || "";
       queueMicrotask(() => {
         const domEl = this.__cardsGrid.getContentElement().getDomElement();
         if (domEl) {

@@ -5,7 +5,7 @@
  * Orchestrates:
  *  - `villeuiapp.data.LocalData` & `villeuiapp.data.IndexDB`
  *  - Welcome Page (with `villeuiapp.components.LogoAnchor`)
- *  - `villeuiapp.pages.auth.Login` & `villeuiapp.pages.auth.Register`
+ *  - `villeuiapp.pages.auth.Login`, `villeuiapp.pages.auth.Register`, & `villeuiapp.pages.auth.ForgotPassword`
  *  - `villeuiapp.pages.app.AppShell` (Semantic `<nav aria-label="Primary">`,
  *    pinned `<header>` with `ville.ui.navigation.Breadcrumbs`, and independently
  *    scrolling `<main id="main-content">`)
@@ -48,18 +48,27 @@ qx.Class.define("villeuiapp.Application", {
       // 1. Welcome Page
       const welcomeView = this._createWelcomeView();
 
-      // 2. Auth Pages (`Login` & `Register`)
+      // 2. Auth Pages (`Login`, `Register`, `ForgotPassword`)
       const loginPage = new villeuiapp.pages.auth.Login();
       loginPage.exclude();
 
       const registerPage = new villeuiapp.pages.auth.Register();
       registerPage.exclude();
 
+      const forgotPasswordPage = new villeuiapp.pages.auth.ForgotPassword();
+      forgotPasswordPage.exclude();
+
       // 3. Semantic AppShell (`<nav aria-label="Primary">` + `<header>` + `<main id="main-content">`)
       const workspaceShell = new villeuiapp.pages.app.AppShell();
       workspaceShell.exclude();
 
-      rootContainer.add(welcomeView, loginPage, registerPage, workspaceShell);
+      rootContainer.add(
+        welcomeView,
+        loginPage,
+        registerPage,
+        forgotPasswordPage,
+        workspaceShell
+      );
       appRoot.add(rootContainer);
 
       const applyRouteView = (route, payload = null) => {
@@ -67,27 +76,43 @@ qx.Class.define("villeuiapp.Application", {
           welcomeView.show();
           loginPage.exclude();
           registerPage.exclude();
+          forgotPasswordPage.exclude();
           workspaceShell.exclude();
         } else if (route === "login") {
           welcomeView.exclude();
           loginPage.show();
           registerPage.exclude();
+          forgotPasswordPage.exclude();
           workspaceShell.exclude();
         } else if (route === "register") {
           welcomeView.exclude();
           loginPage.exclude();
           registerPage.show();
+          forgotPasswordPage.exclude();
+          workspaceShell.exclude();
+        } else if (route === "forgot-password") {
+          welcomeView.exclude();
+          loginPage.exclude();
+          registerPage.exclude();
+          forgotPasswordPage.show();
           workspaceShell.exclude();
         } else if (route === "app-dashboard" || route === "dashboard") {
           welcomeView.exclude();
           loginPage.exclude();
           registerPage.exclude();
+          forgotPasswordPage.exclude();
           workspaceShell.show();
           workspaceShell.showSubView("dashboard", null, true);
-        } else if (route === "all-ranges" || route === "range-detail" || route === "settings") {
+        } else if (
+          route === "all-ranges" ||
+          route === "range-detail" ||
+          route === "settings" ||
+          route === "admin"
+        ) {
           welcomeView.exclude();
           loginPage.exclude();
           registerPage.exclude();
+          forgotPasswordPage.exclude();
           workspaceShell.show();
           workspaceShell.showSubView(route, payload, true);
         }
@@ -98,15 +123,20 @@ qx.Class.define("villeuiapp.Application", {
         .addRoute("/welcome", "welcome")
         .addRoute("/login", "login")
         .addRoute("/register", "register")
+        .addRoute("/forgot-password", "forgot-password")
         .addRoute("/dashboard", "dashboard")
         .addRoute("/ranges", "all-ranges")
         .addRoute("/ranges/:id", "range-detail")
-        .addRoute("/settings", "settings");
+        .addRoute("/settings", "settings")
+        .addRoute("/admin", "admin");
 
       router.addListener("changeRoute", (e) => {
         const ctx = e.getData() || {};
         if (ctx.name === "range-detail") {
-          applyRouteView("range-detail", ctx.params && ctx.params.id ? ctx.params.id : null);
+          applyRouteView(
+            "range-detail",
+            ctx.params && ctx.params.id ? ctx.params.id : null
+          );
         } else {
           applyRouteView(ctx.name, ctx.state || null);
         }
@@ -119,19 +149,30 @@ qx.Class.define("villeuiapp.Application", {
           router.navigate("/login");
         } else if (route === "register") {
           router.navigate("/register");
+        } else if (route === "forgot-password") {
+          router.navigate("/forgot-password");
         } else if (route === "app-dashboard" || route === "dashboard") {
           router.navigate("/dashboard");
         } else if (route === "all-ranges") {
           router.navigate("/ranges", { state: payload });
         } else if (route === "range-detail") {
-          const rangeId = payload ? encodeURIComponent(String(payload)) : "chisos-mountains";
+          const rangeId = payload
+            ? encodeURIComponent(String(payload))
+            : "chisos-mountains";
           router.navigate(`/ranges/${rangeId}`);
         } else if (route === "settings") {
           router.navigate("/settings");
+        } else if (route === "admin") {
+          router.navigate("/admin");
         }
       };
 
-      for (const page of [loginPage, registerPage, workspaceShell]) {
+      for (const page of [
+        loginPage,
+        registerPage,
+        forgotPasswordPage,
+        workspaceShell
+      ]) {
         page.addListener("navigate", (e) => {
           const d = e.getData() || {};
           switchScreen(d.route, d.payload);

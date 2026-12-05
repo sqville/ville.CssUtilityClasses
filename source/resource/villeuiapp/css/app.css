@@ -1040,6 +1040,175 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   border-radius: 0.55rem;
 }
 
+/* ============================================================================
+ * 9B. FORGOT PASSWORD PAGE, SECURITY SETTINGS & PASSKEYS EMPTY STATE
+ * ========================================================================== */
+.wtx-forgot-field-wrap {
+  position: relative;
+}
+
+.wtx-forgot-success-text {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #22c55e;
+}
+
+.wtx-forgot-error-text {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #ef4444;
+}
+
+.wtx-email-format-popup {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: -1rem;
+  right: -1rem;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  background-color: #ffffff;
+  color: #18181b;
+  border-radius: 0.35rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.wtx-email-format-popup::before {
+  content: "";
+  position: absolute;
+  top: -0.36rem;
+  left: 1.55rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  background-color: #ffffff;
+  transform: rotate(45deg);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.wtx-email-format-popup-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 0.22rem;
+  background-color: #ea580c;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wtx-email-format-popup-text {
+  font-size: 0.84rem;
+  font-weight: 450;
+  color: #18181b;
+  line-height: 1.35;
+}
+
+.wtx-security-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  max-width: 34rem;
+  width: 100%;
+}
+
+.wtx-security-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.wtx-passkeys-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 2.15rem 1.5rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--wtx-border);
+  background-color: var(--wtx-bg-canvas);
+}
+
+.wtx-passkeys-icon-box {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.65rem;
+  background-color: var(--wtx-bg-elevated);
+  border: 1px solid var(--wtx-border-strong);
+  color: var(--wtx-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.35rem;
+}
+
+/* Cross-Theme InputGroup fallback so all 7 themes style InputGroup + Eye toggle cleanly */
+.ville-input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.25rem;
+  border-radius: var(--field-radius, var(--radius, 0.5rem));
+  border: 1px solid var(--wtx-border);
+  background-color: var(--wtx-bg-canvas);
+}
+
+.ville-input-group:focus-within {
+  border-color: var(--wtx-theme-accent);
+}
+
+.ville-input-group > .ville-input-group-control.ville-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.ville-input-group-prefix,
+.ville-input-group-suffix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wtx-text-secondary);
+  flex-shrink: 0;
+}
+
+.ville-input-group-suffix {
+  padding-inline-end: 0.4rem;
+}
+
+.ville-input-group-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--wtx-text-secondary);
+  cursor: pointer;
+}
+
+.ville-input-group-eye-btn:hover {
+  color: var(--wtx-text-primary);
+  background-color: var(--wtx-bg-hover);
+}
+
 
 /* ============================================================================
  * 10. DEMO APP 2 — TEXAS 6-MAN FOOTBALL STATS TOP-HEADER APPSHELL
@@ -1199,7 +1368,8 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   white-space: nowrap;
 }
 
-.sixman-duckdb-badge {
+.sixman-duckdb-badge,
+.wtx-info-icon-badge {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1216,17 +1386,34 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   cursor: pointer;
   user-select: none;
   flex-shrink: 0;
-  transition: transform 120ms ease, border-color 120ms ease;
+  transition: transform 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.wtx-info-icon-badge {
+  width: 1.75rem;
+  height: 1.75rem;
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--wtx-text-muted);
 }
 
 .sixman-duckdb-badge:hover,
-.sixman-duckdb-badge:focus-visible {
+.sixman-duckdb-badge:focus-visible,
+.wtx-info-icon-badge:hover,
+.wtx-info-icon-badge:focus-visible {
   border-color: var(--wtx-theme-accent);
+  color: var(--wtx-theme-accent-text);
   transform: translateY(-1px);
   outline: none;
 }
 
-.sixman-duckdb-badge[data-tooltip]::after {
+.wtx-info-icon-badge:hover,
+.wtx-info-icon-badge:focus-visible {
+  border-color: transparent;
+}
+
+.sixman-duckdb-badge[data-tooltip]::after,
+.wtx-info-icon-badge[data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -1249,11 +1436,12 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
   z-index: 200;
 }
 
-.sixman-duckdb-badge[data-tooltip]::before {
+.sixman-duckdb-badge[data-tooltip]::before,
+.wtx-info-icon-badge[data-tooltip]::before {
   content: "";
   position: absolute;
   top: calc(100% + 0.22rem);
-  right: 0.68rem;
+  right: 0.55rem;
   width: 0.5rem;
   height: 0.5rem;
   background-color: var(--wtx-bg-elevated);
@@ -1268,14 +1456,18 @@ html[data-mantine-color-scheme="light"] .wtx-welcome-right {
 }
 
 .sixman-duckdb-badge[data-tooltip]:hover::after,
-.sixman-duckdb-badge[data-tooltip]:focus-visible::after {
+.sixman-duckdb-badge[data-tooltip]:focus-visible::after,
+.wtx-info-icon-badge[data-tooltip]:hover::after,
+.wtx-info-icon-badge[data-tooltip]:focus-visible::after {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
 }
 
 .sixman-duckdb-badge[data-tooltip]:hover::before,
-.sixman-duckdb-badge[data-tooltip]:focus-visible::before {
+.sixman-duckdb-badge[data-tooltip]:focus-visible::before,
+.wtx-info-icon-badge[data-tooltip]:hover::before,
+.wtx-info-icon-badge[data-tooltip]:focus-visible::before {
   opacity: 1;
   visibility: visible;
 }
@@ -1412,3 +1604,44 @@ input.sixman-sql-input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================================
+ * 11. LOGIN ROLE QUICK-FILL BAR & WTM ADMIN CONSOLE
+ * ========================================================================== */
+.wtx-role-quick-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.6rem;
+  background-color: var(--wtx-bg-elevated);
+  border: 1px solid var(--wtx-border);
+}
+
+.wtx-2fa-login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: 1.25rem;
+  border-radius: 0.7rem;
+  background-color: var(--wtx-bg-surface);
+  border: 1px solid var(--wtx-border-strong);
+}
+
+.wtx-admin-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.wtx-admin-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--wtx-border);
+}
+

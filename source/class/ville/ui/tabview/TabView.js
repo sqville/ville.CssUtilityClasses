@@ -2,29 +2,35 @@
  * A TabView is a multi-page view where only one page is visible at a time,
  * switchable via the tab buttons in the tab bar.
  *
- * Baseline 2025 Enhancements:
+ * Baseline 2025 & Ville UI `ville` Theme Enhancements:
  * - Semantic ARIA tablist (`role="tablist"`), tab (`role="tab"`), and tabpanel (`role="tabpanel"`).
- * - Supports 3 visual variants (`"default"`, `"outline"`, `"pills"`) across both
- *   horizontal (`"top"`, `"bottom"`) and vertical (`"left"`, `"right"`) orientations.
- * - Inactive pages use `visibility: "until-found"` (`hidden="until-found"`) by default so
- *   native browser Find-in-Page (`Ctrl+F` / `Cmd+F`) searches across all tabs and fires
- *   the `"beforematch"` event to auto-activate the matching tab.
- * - Optional View Transitions API (`document.startViewTransition`) integration for smooth
- *   hardware-accelerated tab switching when `useViewTransition` is enabled.
- * - Arrow-key (`ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`) keyboard
- *   navigation across the tab bar.
+ * - Variants:
+ *   - `"default"` / `"primary"`: Hero UI primary rounded pill track container with elevated
+ *     sliding pill indicator (horizontal & vertical).
+ *   - `"secondary"` / `"outline"`: Hero UI secondary continuous subtle track line
+ *     (bottom in horizontal, left in vertical) with sliding `2px` accent bar indicator.
+ *   - `"pills"`: Cross-theme Mantine pills alias.
+ * - `animateSelection` property (`true` by default): Smoothly animates the active tab pill or
+ *   indicator bar from the previous tab button's geometry to the newly selected tab button
+ *   using a FLIP CSS transform / Web Animations API transition, and can be turned off via
+ *   `setAnimateSelection(false)`.
+ * - Overflow `ScrollShadow` + Prev/Next Scroll Buttons: Automatically detects when the tab bar
+ *   overflows (`scrollWidth > clientWidth` or `scrollHeight > clientHeight`), applies
+ *   `data-scroll-shadow="left|right|both|top|bottom"` edge gradient masks, and displays
+ *   `<` / `>` (or `^` / `v` for vertical) scroll buttons.
  *
  * @childControl bar {ville.ui.core.Box} Tab bar container (`role="tablist"`) holding tab buttons
  * @childControl pane {ville.ui.core.Box} Container holding the tab pages
+ * @ignore(ResizeObserver)
  */
 qx.Class.define("ville.ui.tabview.TabView", {
   extend: ville.ui.core.Box,
   implement: [ville.ui.core.ISingleSelection],
-  include: [ville.ui.core.MContentPadding],
+  include: [ville.ui.core.MContentPadding, ville.ui.core.MScrollShadow],
 
   /**
    * @param barPosition {String?"top"} Initial bar position (`"top"`, `"bottom"`, `"left"`, `"right"`)
-   * @param variant {String?"default"} Initial tab variant (`"default"`, `"outline"`, `"pills"`)
+   * @param variant {String?"default"} Initial tab variant (`"default"`, `"primary"`, `"secondary"`, `"outline"`, `"pills"`)
    */
   construct(barPosition, variant) {
     super();
@@ -55,7 +61,14 @@ qx.Class.define("ville.ui.tabview.TabView", {
       this.initVariant();
     }
 
+    this.initAnimateSelection();
+    this._setupResponsiveMediaQuery();
+
     this.addListener("keydown", this._onKeyDown, this);
+    this.addListener("appear", () => {
+      this._setupOverflowObserver();
+      this._updateOverflowState();
+    });
   },
 
   events: {
@@ -79,15 +92,37 @@ qx.Class.define("ville.ui.tabview.TabView", {
     },
 
     /**
-     * Visual variant of the TabView tab buttons (`"default"`, `"outline"`, `"pills"`),
+     * When `true` (default), a vertical TabView (`barPosition: "left" | "right"`)
+     * automatically switches to a horizontal top tab bar above the panes when the
+     * viewport width is narrow (`<= 768px`).
+     */
+    responsiveVertical: {
+      check: "Boolean",
+      init: true,
+      apply: "_applyResponsiveVertical"
+    },
+
+    /**
+     * Visual variant of the TabView tab buttons (`"default"`, `"primary"`, `"secondary"`, `"outline"`, `"pills"`),
      * supporting both horizontal (`top`/`bottom`) and vertical (`left`/`right`) orientations.
      */
     variant: {
-      check: ["default", "outline", "pills"],
+      check: ["default", "primary", "secondary", "outline", "pills"],
       init: "default",
       themeable: true,
       apply: "_applyVariant",
       event: "changeVariant"
+    },
+
+    /**
+     * Whether selecting a tab smoothly animates the active pill or underline indicator
+     * from the previously selected tab button to the new tab button (`true` by default).
+     */
+    animateSelection: {
+      check: "Boolean",
+      init: true,
+      apply: "_applyAnimateSelection",
+      event: "changeAnimateSelection"
     },
 
     /**
@@ -103,6 +138,13 @@ qx.Class.define("ville.ui.tabview.TabView", {
     __radioGroup: null,
     __barPositionToState: null,
     __selectedPage: null,
+    __barShell: null,
+    __btnScrollPrev: null,
+    __btnScrollNext: null,
+    __resizeObserver: null,
+    __narrowMediaQuery: null,
+    __onNarrowMediaChange: null,
+    __isNarrowViewport: false,
 
     /**
      * Adds a Page to the TabView.
@@ -143,7 +185,9 @@ qx.Class.define("ville.ui.tabview.TabView", {
         this.__selectedPage = page;
         page.show();
       } else {
-        page.setVisibility(page.isSearchableWhenHidden() ? "until-found" : "excluded");
+        page.setVisibility(
+          page.isSearchableWhenHidden() ? "until-found" : "excluded"
+        );
       }
 
       this.__radioGroup.add(button);
@@ -154,6 +198,7 @@ qx.Class.define("ville.ui.tabview.TabView", {
       button.setAttribute("data-tab-variant", this.getVariant());
 
       page.addListener("close", this._onPageClose, this);
+      queueMicrotask(() => this._updateOverflowState());
     },
 
     /**
@@ -183,6 +228,7 @@ qx.Class.define("ville.ui.tabview.TabView", {
       const barPosState = this.__barPositionToState[this.getBarPosition()];
       page.removeState(barPosState);
       button.removeState(barPosState);
+      queueMicrotask(() => this._updateOverflowState());
     },
 
     /**
@@ -198,12 +244,51 @@ qx.Class.define("ville.ui.tabview.TabView", {
       let control;
 
       switch (id) {
-        case "bar":
+        case "bar": {
+          this.__barShell = new ville.ui.core.Box("div");
+          this.__barShell.addClass("ville-tabview-bar-shell");
+
           control = new ville.ui.core.Box(new ville.ui.layout.HBox(2));
           control.setAttribute("role", "tablist");
           control.setZIndex(10);
-          this._addAt(control, 0);
+          control.getContentElement().addListener("scroll", () => {
+            this._updateOverflowState();
+          });
+
+          this.__btnScrollPrev = new ville.ui.core.Box("button");
+          this.__btnScrollPrev.addClass(
+            "ville-tabview-scroll-btn ville-tabview-scroll-prev"
+          );
+          this.__btnScrollPrev.setAttribute("type", "button");
+          this.__btnScrollPrev.setAttribute("aria-label", "Scroll tabs backward");
+          this.__btnScrollPrev.setAttribute("tabindex", "-1");
+          this.__btnScrollPrev.exclude();
+          this.__btnScrollPrev.getContentElement().addListener("click", (e) => {
+            if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+            this._scrollBarBy(-140);
+          });
+
+          this.__btnScrollNext = new ville.ui.core.Box("button");
+          this.__btnScrollNext.addClass(
+            "ville-tabview-scroll-btn ville-tabview-scroll-next"
+          );
+          this.__btnScrollNext.setAttribute("type", "button");
+          this.__btnScrollNext.setAttribute("aria-label", "Scroll tabs forward");
+          this.__btnScrollNext.setAttribute("tabindex", "-1");
+          this.__btnScrollNext.exclude();
+          this.__btnScrollNext.getContentElement().addListener("click", (e) => {
+            if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+            this._scrollBarBy(140);
+          });
+
+          this.__barShell.add(
+            this.__btnScrollPrev,
+            control,
+            this.__btnScrollNext
+          );
+          this._addAt(this.__barShell, 0);
           break;
+        }
 
         case "pane":
           control = new ville.ui.core.Box(new ville.ui.layout.Grow());
@@ -215,6 +300,181 @@ qx.Class.define("ville.ui.tabview.TabView", {
       return control || super._createChildControlImpl(id);
     },
 
+    _updateScrollButtonIcons(horizontal) {
+      if (!this.__btnScrollPrev || !this.__btnScrollNext) return;
+      const prevEl = this.__btnScrollPrev.getContentElement();
+      const nextEl = this.__btnScrollNext.getContentElement();
+      prevEl.removeAll();
+      nextEl.removeAll();
+
+      const prevSvg = ville.ui.icon.Default.createElement(
+        horizontal ? "CHEVRON_LEFT" : "CHEVRON_UP",
+        { size: 14 }
+      );
+      const nextSvg = ville.ui.icon.Default.createElement(
+        horizontal ? "CHEVRON_RIGHT" : "CHEVRON_DOWN",
+        { size: 14 }
+      );
+      if (prevSvg) prevEl.add(prevSvg);
+      if (nextSvg) nextEl.add(nextSvg);
+    },
+
+    _scrollBarBy(delta) {
+      const barDom = this.getChildControl("bar")
+        .getContentElement()
+        .getDomElement();
+      if (!barDom) return;
+      const effPos = this._getEffectiveBarPosition();
+      const horizontal = effPos === "top" || effPos === "bottom";
+      if (typeof barDom.scrollBy === "function") {
+        barDom.scrollBy(
+          horizontal
+            ? { left: delta, behavior: "smooth" }
+            : { top: delta, behavior: "smooth" }
+        );
+      } else if (horizontal) {
+        barDom.scrollLeft += delta;
+      } else {
+        barDom.scrollTop += delta;
+      }
+      setTimeout(() => this._updateOverflowState(), 180);
+    },
+
+    _setupResponsiveMediaQuery() {
+      if (
+        typeof window === "undefined" ||
+        typeof window.matchMedia !== "function"
+      ) {
+        return;
+      }
+      this.__narrowMediaQuery = window.matchMedia("(max-width: 768px)");
+      this.__isNarrowViewport = Boolean(this.__narrowMediaQuery.matches);
+      this.__onNarrowMediaChange = (e) => {
+        const nextNarrow = Boolean(e && e.matches);
+        if (this.__isNarrowViewport !== nextNarrow) {
+          this.__isNarrowViewport = nextNarrow;
+          const pos = this.getBarPosition();
+          if (
+            this.getResponsiveVertical() &&
+            (pos === "left" || pos === "right")
+          ) {
+            this._applyBarPosition(pos, pos);
+          }
+        }
+      };
+      if (typeof this.__narrowMediaQuery.addEventListener === "function") {
+        this.__narrowMediaQuery.addEventListener(
+          "change",
+          this.__onNarrowMediaChange
+        );
+      }
+      const pos = this.getBarPosition();
+      if (
+        this.__isNarrowViewport &&
+        this.getResponsiveVertical() &&
+        (pos === "left" || pos === "right")
+      ) {
+        this._applyBarPosition(pos, pos);
+      }
+    },
+
+    _applyResponsiveVertical() {
+      const pos = this.getBarPosition();
+      if (pos === "left" || pos === "right") {
+        this._applyBarPosition(pos, pos);
+      }
+    },
+
+    _getEffectiveBarPosition(rawPos) {
+      const pos = rawPos || this.getBarPosition() || "top";
+      if (
+        this.__isNarrowViewport &&
+        this.getResponsiveVertical() &&
+        (pos === "left" || pos === "right")
+      ) {
+        return "top";
+      }
+      return pos;
+    },
+
+    _setupOverflowObserver() {
+      if (this.__resizeObserver || typeof ResizeObserver === "undefined") {
+        return;
+      }
+      const barDom = this.getChildControl("bar")
+        .getContentElement()
+        .getDomElement();
+      if (!barDom) return;
+      this.__resizeObserver = new ResizeObserver(() => {
+        this._updateOverflowState();
+      });
+      this.__resizeObserver.observe(barDom);
+    },
+
+    /**
+     * Evaluates tab bar overflow dimensions and updates Hero UI `ScrollShadow`
+     * (`data-scroll-shadow="none|left|right|both|top|bottom"`) and the `<` / `>`
+     * overflow scroll buttons.
+     *
+     * @protected
+     */
+    _updateOverflowState() {
+      const bar = this.getChildControl("bar");
+      const barDom = bar ? bar.getContentElement().getDomElement() : null;
+      if (!barDom || !this.__barShell) return;
+
+      const effPos = this._getEffectiveBarPosition();
+      const horizontal = effPos === "top" || effPos === "bottom";
+
+      if (horizontal) {
+        const maxScroll = barDom.scrollWidth - barDom.clientWidth;
+        if (maxScroll <= 2) {
+          bar.setAttribute("data-scroll-shadow", "none");
+          this.__barShell.setAttribute("data-overflow", "false");
+          this.__btnScrollPrev.exclude();
+          this.__btnScrollNext.exclude();
+          return;
+        }
+        const canPrev = barDom.scrollLeft > 2;
+        const canNext = barDom.scrollLeft < maxScroll - 2;
+        const shadowState =
+          canPrev && canNext
+            ? "both"
+            : canPrev
+            ? "left"
+            : canNext
+            ? "right"
+            : "none";
+        bar.setAttribute("data-scroll-shadow", shadowState);
+        this.__barShell.setAttribute("data-overflow", "true");
+        canPrev ? this.__btnScrollPrev.show() : this.__btnScrollPrev.exclude();
+        canNext ? this.__btnScrollNext.show() : this.__btnScrollNext.exclude();
+      } else {
+        const maxScroll = barDom.scrollHeight - barDom.clientHeight;
+        if (maxScroll <= 2) {
+          bar.setAttribute("data-scroll-shadow", "none");
+          this.__barShell.setAttribute("data-overflow", "false");
+          this.__btnScrollPrev.exclude();
+          this.__btnScrollNext.exclude();
+          return;
+        }
+        const canPrev = barDom.scrollTop > 2;
+        const canNext = barDom.scrollTop < maxScroll - 2;
+        const shadowState =
+          canPrev && canNext
+            ? "both-v"
+            : canPrev
+            ? "top"
+            : canNext
+            ? "bottom"
+            : "none";
+        bar.setAttribute("data-scroll-shadow", shadowState);
+        this.__barShell.setAttribute("data-overflow", "true");
+        canPrev ? this.__btnScrollPrev.show() : this.__btnScrollPrev.exclude();
+        canNext ? this.__btnScrollNext.show() : this.__btnScrollNext.exclude();
+      }
+    },
+
     _getContentPaddingTarget() {
       return this.getChildControl("pane");
     },
@@ -222,50 +482,67 @@ qx.Class.define("ville.ui.tabview.TabView", {
     _applyBarPosition(value, old) {
       const bar = this.getChildControl("bar");
       const pane = this.getChildControl("pane");
-      const horizontal = value === "top" || value === "bottom";
+      const effectiveValue = this._getEffectiveBarPosition(value);
+      const horizontal =
+        effectiveValue === "top" || effectiveValue === "bottom";
 
-      bar.setAttribute("aria-orientation", horizontal ? "horizontal" : "vertical");
-      this._setAttribute("data-orientation", horizontal ? "horizontal" : "vertical");
-      this._setAttribute("data-bar-position", value);
+      bar.setAttribute(
+        "aria-orientation",
+        horizontal ? "horizontal" : "vertical"
+      );
+      this._setAttribute(
+        "data-orientation",
+        horizontal ? "horizontal" : "vertical"
+      );
+      this._setAttribute("data-bar-position", effectiveValue);
+      if (this.__barShell) {
+        this.__barShell.setAttribute(
+          "data-orientation",
+          horizontal ? "horizontal" : "vertical"
+        );
+      }
+      this._updateScrollButtonIcons(horizontal);
 
       this._removeAll();
 
+      const barContainer = this.__barShell || bar;
+
       if (horizontal) {
-        this._setLayout(new ville.ui.layout.VBox());
-        bar.setLayout(new ville.ui.layout.HBox(4));
-        if (value === "top") {
-          this._add(bar);
+        this._setLayout(new ville.ui.layout.VBox(12));
+        bar.setLayout(new ville.ui.layout.HBox(2));
+        if (effectiveValue === "top") {
+          this._add(barContainer);
           this._add(pane, { flex: 1 });
         } else {
           this._add(pane, { flex: 1 });
-          this._add(bar);
+          this._add(barContainer);
         }
       } else {
-        this._setLayout(new ville.ui.layout.HBox(24));
-        bar.setLayout(new ville.ui.layout.VBox(4));
-        if (value === "left") {
-          this._add(bar);
+        this._setLayout(new ville.ui.layout.HBox(28));
+        bar.setLayout(new ville.ui.layout.VBox(2));
+        if (effectiveValue === "left") {
+          this._add(barContainer);
           this._add(pane, { flex: 1 });
         } else {
           this._add(pane, { flex: 1 });
-          this._add(bar);
+          this._add(barContainer);
         }
       }
 
       const pages = pane.getChildren();
-      if (old) {
-        const oldState = this.__barPositionToState[old];
-        this.removeState(oldState);
-        bar.removeState(oldState);
-        pane.removeState(oldState);
+      for (const posKey of ["top", "right", "bottom", "left"]) {
+        const st = this.__barPositionToState[posKey];
+        this.removeState(st);
+        bar.removeState(st);
+        pane.removeState(st);
         for (let i = 0; i < pages.length; i++) {
-          pages[i].removeState(oldState);
-          pages[i].getButton().removeState(oldState);
+          pages[i].removeState(st);
+          pages[i].getButton().removeState(st);
         }
       }
 
-      if (value) {
-        const newState = this.__barPositionToState[value];
+      if (effectiveValue) {
+        const newState = this.__barPositionToState[effectiveValue];
         this.addState(newState);
         bar.addState(newState);
         pane.addState(newState);
@@ -274,6 +551,8 @@ qx.Class.define("ville.ui.tabview.TabView", {
           pages[i].getButton().addState(newState);
         }
       }
+
+      queueMicrotask(() => this._updateOverflowState());
     },
 
     _applyVariant(value, old) {
@@ -282,6 +561,9 @@ qx.Class.define("ville.ui.tabview.TabView", {
       bar._syncModifierState("variant", value, old);
       this._setAttribute("data-tab-variant", value);
       bar.setAttribute("data-tab-variant", value);
+      if (this.__barShell) {
+        this.__barShell.setAttribute("data-tab-variant", value);
+      }
 
       const pages = this.getChildren();
       for (let i = 0; i < pages.length; i++) {
@@ -293,12 +575,79 @@ qx.Class.define("ville.ui.tabview.TabView", {
       }
     },
 
+    _applyAnimateSelection(value) {
+      const flag = value ? "true" : "false";
+      this._setAttribute("data-animate-selection", flag);
+      const bar = this.getChildControl("bar", true);
+      if (bar) {
+        bar.setAttribute("data-animate-selection", flag);
+      }
+    },
+
+    /**
+     * Animates the active pill or underline indicator from `oldButton` to `newButton`
+     * using FLIP delta CSS variables (`--tab-flip-dx`, `--tab-flip-dy`, `--tab-flip-sx`, `--tab-flip-sy`)
+     * when `this.getAnimateSelection()` is `true`.
+     *
+     * @param {ville.ui.core.Widget|null} oldButton
+     * @param {ville.ui.core.Widget|null} newButton
+     * @protected
+     */
+    _animateTabIndicatorTransition(oldButton, newButton) {
+      if (
+        !this.getAnimateSelection() ||
+        !oldButton ||
+        !newButton ||
+        oldButton === newButton ||
+        ville.ui.core.Widget.prefersReducedMotion()
+      ) {
+        return;
+      }
+
+      const oldDom = oldButton.getContentElement().getDomElement();
+      const newDom = newButton.getContentElement().getDomElement();
+      if (!oldDom || !newDom) return;
+
+      const oldRect = oldDom.getBoundingClientRect();
+      const newRect = newDom.getBoundingClientRect();
+      if (!oldRect.width || !newRect.width) return;
+
+      const dx = oldRect.left - newRect.left;
+      const dy = oldRect.top - newRect.top;
+      const sx = oldRect.width / newRect.width;
+      const sy = oldRect.height / newRect.height;
+
+      newDom.style.setProperty("--tab-flip-dx", `${dx}px`);
+      newDom.style.setProperty("--tab-flip-dy", `${dy}px`);
+      newDom.style.setProperty("--tab-flip-sx", `${sx.toFixed(3)}`);
+      newDom.style.setProperty("--tab-flip-sy", `${sy.toFixed(3)}`);
+      newDom.removeAttribute("data-flip-active");
+
+      // Trigger reflow so the CSS pseudo-element indicator starts at the old button's position
+      void newDom.offsetWidth;
+      newDom.setAttribute("data-flip-active", "true");
+    },
+
     _onChangeSelection(e) {
       const pane = this.getChildControl("pane");
       const button = e.getData()[0];
       const oldButton = e.getOldData()[0];
       const newPage = button ? button.getUserData("page") : null;
       const oldPage = oldButton ? oldButton.getUserData("page") : this.__selectedPage;
+
+      this._animateTabIndicatorTransition(oldButton, button);
+
+      // Ensure newly selected button scrolls smoothly into view if bar is overflowing
+      if (button) {
+        const btnDom = button.getContentElement().getDomElement();
+        if (btnDom && typeof btnDom.scrollIntoView === "function") {
+          btnDom.scrollIntoView({
+            block: "nearest",
+            inline: "nearest",
+            behavior: this.getAnimateSelection() ? "smooth" : "instant"
+          });
+        }
+      }
 
       const applySwitch = () => {
         const pages = pane.getChildren();
@@ -307,7 +656,9 @@ qx.Class.define("ville.ui.tabview.TabView", {
           if (p === newPage) {
             p.show();
           } else {
-            p.setVisibility(p.isSearchableWhenHidden() ? "until-found" : "excluded");
+            p.setVisibility(
+              p.isSearchableWhenHidden() ? "until-found" : "excluded"
+            );
           }
         }
         this.__selectedPage = newPage;
@@ -329,6 +680,7 @@ qx.Class.define("ville.ui.tabview.TabView", {
       const value = newPage ? [newPage] : [];
       const old = oldPage && oldPage !== newPage ? [oldPage] : [];
       this.fireDataEvent("changeSelection", value, old);
+      queueMicrotask(() => this._updateOverflowState());
     },
 
     _onKeyDown(e) {
@@ -341,9 +693,19 @@ qx.Class.define("ville.ui.tabview.TabView", {
       if (idx === -1) return;
 
       let nextIdx = -1;
-      if (key === "Right" || key === "ArrowRight" || key === "Down" || key === "ArrowDown") {
+      if (
+        key === "Right" ||
+        key === "ArrowRight" ||
+        key === "Down" ||
+        key === "ArrowDown"
+      ) {
         nextIdx = (idx + 1) % pages.length;
-      } else if (key === "Left" || key === "ArrowLeft" || key === "Up" || key === "ArrowUp") {
+      } else if (
+        key === "Left" ||
+        key === "ArrowLeft" ||
+        key === "Up" ||
+        key === "ArrowUp"
+      ) {
         nextIdx = (idx - 1 + pages.length) % pages.length;
       } else if (key === "Home") {
         nextIdx = 0;
@@ -417,6 +779,10 @@ qx.Class.define("ville.ui.tabview.TabView", {
   },
 
   destruct() {
+    if (this.__resizeObserver) {
+      this.__resizeObserver.disconnect();
+      this.__resizeObserver = null;
+    }
     this._disposeObjects("__radioGroup");
     this.__barPositionToState = null;
     this.__selectedPage = null;

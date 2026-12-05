@@ -343,6 +343,89 @@ qx.Class.define("ville.ui.icon.Default", {
           '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'
       },
 
+      INFO: {
+        id: "ville-icon-info",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+      },
+
+      BELL: {
+        id: "ville-icon-bell",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'
+      },
+
+      CHECK_CIRCLE: {
+        id: "ville-icon-check-circle",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'
+      },
+
+      ALERT_TRIANGLE: {
+        id: "ville-icon-alert-triangle",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'
+      },
+
+      ALERT_CIRCLE: {
+        id: "ville-icon-alert-circle",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>'
+      },
+
+      SPINNER: {
+        id: "ville-icon-spinner",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>'
+      },
+
+      KEY: {
+        id: "ville-icon-key",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "1.85",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        markup:
+          '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>'
+      },
+
       AIRPLANE: {
         id: "ville-icon-airplane",
         viewBox: "0 0 20 20",

@@ -271,6 +271,11 @@ qx.Class.define("ville.html.Element", {
         throw new Error("Could not overwrite existing element!");
       }
 
+      if (typeof document === "undefined") {
+        this.__rawMarkup = html != null ? String(html) : "";
+        return null;
+      }
+
       if (!ville.html.Element.__helperEl) {
         ville.html.Element.__helperEl = document.createElement("div");
       }
@@ -282,6 +287,15 @@ qx.Class.define("ville.html.Element", {
         this.useElement(/** @type {HTMLElement} */ (firstElement));
       }
       return /** @type {Element} */ (this._domNode);
+    },
+
+    /**
+     * Returns raw SSR markup buffered by `useMarkup()` in headless environments, or `null`.
+     *
+     * @returns {string|null}
+     */
+    getRawMarkup() {
+      return this.__rawMarkup || null;
     },
 
     /**
@@ -616,6 +630,23 @@ qx.Class.define("ville.html.Element", {
     },
 
     /**
+     * Checks whether the element currently has the given CSS class name.
+     *
+     * @param {string} name CSS class name to check.
+     * @returns {boolean} `true` if present.
+     */
+    hasClass(name) {
+      if (!name) {
+        return false;
+      }
+      const current = (this.getAttribute("class") || "").trim();
+      if (!current) {
+        return false;
+      }
+      return current.split(/\s+/).includes(name.trim());
+    },
+
+    /**
      * Returns the buffered value of the HTML attribute `key`, or `null`.
      *
      * @param {string} key Attribute name.
@@ -625,6 +656,35 @@ qx.Class.define("ville.html.Element", {
       return this.__attribValues && this.__attribValues[key] !== undefined
         ? this.__attribValues[key]
         : null;
+    },
+
+    /**
+     * Returns the internal map of all buffered HTML attributes, or `null`.
+     *
+     * @returns {Object<string, any>|null} Attribute map or `null`.
+     */
+    getAllAttributes() {
+      return this.__attribValues || null;
+    },
+
+    /**
+     * Sets the innerHTML of the element via the `"html"` attribute shorthand.
+     *
+     * @param {string|null} html HTML string to render inside the element.
+     * @param {boolean} [direct=false] If `true`, mutates `domNode.innerHTML` immediately.
+     * @returns {this}
+     */
+    setHtml(html, direct) {
+      return this.setAttribute("html", html, direct);
+    },
+
+    /**
+     * Returns the buffered innerHTML string set via `setHtml()` or `setAttribute("html", ...)`.
+     *
+     * @returns {string|null}
+     */
+    getHtml() {
+      return this.getAttribute("html");
     }
   },
 

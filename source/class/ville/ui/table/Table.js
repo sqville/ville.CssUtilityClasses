@@ -9,22 +9,24 @@
  *  - **100% `ITableModel` / `ville.ui.table.model.Simple` Contract**:
  *    Accepts `new ville.ui.table.Table(tableModel)` or `setTableModel(model)`, automatically
  *    synchronizing columns, sorting (`sortByColumn`), filtering (`searchQuery`), and edits (`setValue`).
- *  - **Two-Tier Scaling (`STRAT-WIDGET-08`)**:
+ *  - **Two-Tier Vertical Scaling (`STRAT-WIDGET-08`)**:
  *    * **Tier 1 (< `virtualThreshold` rows, default 250)**: Native CSS `content-visibility: auto` on `<tr>`.
  *    * **Tier 2 (>= `virtualThreshold` rows, up to 100,000+ rows)**: Windowed `<tbody>` rendering
  *      only the visible viewport slice (~35 rows) + top/bottom `<tr class="ville-table-spacer">` rows
  *      driven by native `scroll` / `scrollend` events at 60/120 FPS.
- *  - **Inline Double-Click Cell Editing**: Double-clicking any cell in an editable column
- *    (`tableModel.isColumnEditable(colIndex)`) mounts an inline `<input>` inside the `<td>`
- *    that commits on `Enter` / `blur` (`dataEdited` event) and cancels on `Escape`.
- *  - **Pointer-Captured Column Resizing**: Dragging a column header border resizes the column
- *    live via `Element.setPointerCapture()`.
- *  - **Zero-DOM-Mutation Live Search Highlighting (`STRAT-CORE-06`)**: Highlights matching
- *    substrings across visible cells using the W3C CSS Custom Highlight API (`CSS.highlights`).
+ *  - **Wide-Table & Pinned Columns Architecture (`2026-12-04`)**:
+ *    * Supports dozens of columns cleanly via `wideMode` (`"auto" | "true" | "false"`), `minColumnWidth`,
+ *      horizontal `MScrollShadow`, **Frozen/Pinned Left & Right Columns** (`pinnedLeftColumns`,
+ *      `pinnedRightColumns` via CSS `position: sticky` + dynamic scroll-edge elevation shadow),
+ *      per-column visibility (`setColumnVisible(col, bool)`), and an interactive `#top-layer`
+ *      **Column Visibility Chooser Popover** (`columnMenuVisible: true`).
+ *  - **Inline Double-Click Cell Editing**, **Pointer-Captured Column Resizing**, and
+ *    **Zero-DOM-Mutation Live Search Highlighting (`CSS.highlights`)**.
  *
+ * @childControl toolbar-bar {ville.ui.core.Box} Optional top utility bar hosting the Column Visibility Popover button
  * @childControl scroll-viewport {ville.ui.core.Box} Native overflow scroll wrapper around the semantic `<table>`
  * @childControl table-el {ville.ui.core.Widget} The inner semantic `<table>` element
- * @childControl statusbar {ville.ui.basic.Label} Footer status bar displaying row & selection counts
+ * @childControl statusbar {ville.ui.basic.Label} Footer status bar displaying row, column & selection counts
  */
 qx.Class.define("ville.ui.table.Table", {
   extend: ville.ui.core.Box,
@@ -35,9 +37,11 @@ qx.Class.define("ville.ui.table.Table", {
   construct(tableModel = null) {
     // @ts-ignore
     super(new ville.ui.layout.VBox(0));
+    this.addClass("ville-table");
 
     this.__columnWidths = {};
     this.__columnAlignments = {};
+    this.__hiddenColumns = new Set();
     this.__selectedRowIndices = new Set();
     this.__scrollTop = 0;
 
@@ -71,7 +75,10 @@ qx.Class.define("ville.ui.table.Table", {
     cellTap: "qx.event.type.Data",
 
     /** Fired when a cell is double-clicked. Data: `{ row, col }` */
-    cellDbltap: "qx.event.type.Data"
+    cellDbltap: "qx.event.type.Data",
+
+    /** Fired when column visibility changes. Data: `{ columnIndex, visible }` */
+    columnVisibilityChanged: "qx.event.type.Data"
   },
 
   properties: {
@@ -143,6 +150,92 @@ qx.Class.define("ville.ui.table.Table", {
       apply: "_applyStatusBarVisible"
     },
 
+    /**
+     * Whether table cells are rendered in compact single-line mode (`true` by default):
+     * cell content does not wrap and truncates with an ellipsis (`text-overflow: ellipsis`)
+     * while exposing the full cell value via a native hover `title` tooltip.
+     */
+    compact: {
+      check: "Boolean",
+      init: true,
+      apply: "_applyCompact",
+      event: "changeCompact"
+    },
+
+    /**
+     * Number of leading visible columns frozen to the left edge (`position: sticky; left: ...`).
+     */
+    pinnedLeftColumns: {
+      check: "Integer",
+      init: 0,
+      apply: "_scheduleTableRender",
+      event: "changePinnedLeftColumns"
+    },
+
+    /**
+     * Number of trailing visible columns frozen to the right edge (`position: sticky; right: ...`).
+     */
+    pinnedRightColumns: {
+      check: "Integer",
+      init: 0,
+      apply: "_scheduleTableRender",
+      event: "changePinnedRightColumns"
+    },
+
+    /**
+     * Minimum column width in pixels applied when rendering wide horizontal tables (`default: 115`).
+     */
+    minColumnWidth: {
+      check: "Integer",
+      init: 115,
+      apply: "_scheduleTableRender"
+    },
+
+    /**
+     * Horizontal wide-table sizing mode:
+     * - `"auto"` (default): Activates `width: max-content; min-width: 100%` automatically when
+     *   visible column count >= `8` or when `pinnedLeftColumns` / `pinnedRightColumns` > `0`.
+     * - `"true"`: Always sizes table horizontally to `max-content` with horizontal scrolling.
+     * - `"false"`: Stretches/fits columns within `100%` container width.
+     */
+    wideMode: {
+      check: ["auto", "true", "false"],
+      init: "auto",
+      apply: "_scheduleTableRender"
+    },
+
+    /**
+     * Whether to display a header bar with an interactive `Columns (visible/total)` Popover
+     * checklist for toggling columns in wide tables (`false` by default).
+     */
+    columnMenuVisible: {
+      check: "Boolean",
+      init: false,
+      apply: "_applyColumnMenuVisible"
+    },
+
+    /** Built-in Empty State outline icon name (`ville.ui.icon.Default.GLYPHS` key) shown when `rowCount === 0`. */
+    emptyIcon: {
+      check: "String",
+      init: "SEARCH",
+      apply: "_scheduleTableRender"
+    },
+
+    /** Built-in Empty State primary heading shown when `rowCount === 0`. */
+    emptyTitle: {
+      check: "String",
+      init: "No records found",
+      apply: "_scheduleTableRender"
+    },
+
+    /** Built-in Empty State secondary message shown below `emptyTitle` when `rowCount === 0`. */
+    emptySubtitle: {
+      check: "String",
+      nullable: true,
+      init: "Try adjusting your search or filter criteria.",
+      apply: "_scheduleTableRender"
+    },
+
     /** Selection mode (`"none"`, `"single"`, `"multi"`). */
     selectionMode: {
       check: ["none", "single", "multi"],
@@ -166,6 +259,9 @@ qx.Class.define("ville.ui.table.Table", {
     __columnAlignments: null,
 
     /** @type {Set<number>} @private */
+    __hiddenColumns: null,
+
+    /** @type {Set<number>} @private */
     __selectedRowIndices: null,
 
     /** @type {number} @private */
@@ -177,13 +273,39 @@ qx.Class.define("ville.ui.table.Table", {
     /** @type {string[]} @private */
     __modelListenerIds: null,
 
+    /** @type {HTMLElement|null} @private */
+    __colMenuPopoverEl: null,
+
+    /** @type {ville.ui.form.Button|null} @private */
+    __colMenuBtn: null,
+
     _createChildControlImpl(id) {
       let control;
 
       switch (id) {
+        case "toolbar-bar": {
+          control = new ville.ui.core.Box("div");
+          control.addClass("ville-table-colmenu-bar");
+
+          const hint = new ville.ui.basic.Label("Horizontal scroll & column pinning active");
+          hint.addClass("ville-table-colmenu-hint");
+          this.__colBarHint = hint;
+
+          const btn = new ville.ui.form.Button("Columns");
+          btn.setSize("xs");
+          btn.setVariant("default");
+          btn.addListener("execute", () => this._toggleColumnMenuPopover());
+          this.__colMenuBtn = btn;
+
+          control.add(hint, btn);
+          this._addAt(control, 0);
+          break;
+        }
+
         case "scroll-viewport": {
           const vpH = this.getViewportHeight();
           control = new ville.ui.core.Box();
+          control.addClass("ville-table-viewport");
           control.setStyles({
             flex: "1 1 0%",
             minHeight: "0",
@@ -197,10 +319,13 @@ qx.Class.define("ville.ui.table.Table", {
           vpEl.addListener("scroll", () => {
             const domVp = vpEl.getDomElement();
             if (!domVp) return;
+            this._syncHorizontalScrollState(domVp);
+
             const nextTop = domVp.scrollTop;
             const model = this.getTableModel();
             const rowCount = model ? model.getRowCount() : 0;
-            if (rowCount >= this.getVirtualThreshold()) {
+            const isRemote = Boolean(model && typeof model.prefetchRows === "function");
+            if (rowCount >= this.getVirtualThreshold() || isRemote) {
               const rowH = this.getRowHeight() || 34;
               if (Math.abs(nextTop - this.__scrollTop) >= rowH * 2) {
                 this.__scrollTop = nextTop;
@@ -217,6 +342,7 @@ qx.Class.define("ville.ui.table.Table", {
 
         case "table-el": {
           control = new ville.ui.core.Box("table");
+          control.addClass("ville-simpletable");
           const tblEl = control.getContentElement();
           tblEl.setAttributes({
             "data-with-table-border": "true",
@@ -231,6 +357,7 @@ qx.Class.define("ville.ui.table.Table", {
 
         case "statusbar":
           control = new ville.ui.basic.Label("0 rows");
+          control.addClass("ville-table-statusbar");
           control.setStyles({
             fontSize: "0.75rem",
             opacity: "0.75",
@@ -241,6 +368,178 @@ qx.Class.define("ville.ui.table.Table", {
       }
 
       return control || super._createChildControlImpl(id);
+    },
+
+    /**
+     * Updates `data-scrolled-x` and `data-scrolled-right` attributes on the outer `.ville-table`
+     * so pinned left/right columns cast an elevation shadow only while scrolled horizontally.
+     *
+     * @param {HTMLElement} [domVp]
+     * @private
+     */
+    _syncHorizontalScrollState(domVp) {
+      const vp =
+        domVp ||
+        this.getChildControl("scroll-viewport", true)
+          ?.getContentElement()
+          ?.getDomElement();
+      if (!vp) return;
+      const maxScrollLeft = Math.max(0, vp.scrollWidth - vp.clientWidth);
+      const hasLeftScroll = vp.scrollLeft > 2;
+      const hasRightScroll = maxScrollLeft - vp.scrollLeft > 2;
+      this.setAttribute("data-scrolled-x", hasLeftScroll ? "true" : "false");
+      this.setAttribute("data-scrolled-right", hasRightScroll ? "true" : "false");
+    },
+
+    _applyColumnMenuVisible(value) {
+      if (value) {
+        this.getChildControl("toolbar-bar").show();
+        this._scheduleTableRender();
+      } else {
+        const bar = this.getChildControl("toolbar-bar", true);
+        if (bar) bar.exclude();
+      }
+    },
+
+    /**
+     * Shows or hides a specific column by model index (`0..columnCount-1`).
+     *
+     * @param {number} columnIndex
+     * @param {boolean} visible
+     */
+    setColumnVisible(columnIndex, visible) {
+      if (visible) {
+        this.__hiddenColumns.delete(columnIndex);
+      } else {
+        this.__hiddenColumns.add(columnIndex);
+      }
+      this.fireDataEvent("columnVisibilityChanged", {
+        columnIndex,
+        visible: Boolean(visible)
+      });
+      this._scheduleTableRender();
+    },
+
+    /**
+     * Returns `true` if `columnIndex` is currently visible.
+     *
+     * @param {number} columnIndex
+     * @returns {boolean}
+     */
+    isColumnVisible(columnIndex) {
+      return !this.__hiddenColumns.has(columnIndex);
+    },
+
+    /**
+     * Resets all hidden columns back to visible.
+     */
+    showAllColumns() {
+      this.__hiddenColumns.clear();
+      this._scheduleTableRender();
+    },
+
+    /**
+     * Opens/toggles the `#top-layer` Column Visibility checklist popover anchored below `__colMenuBtn`.
+     *
+     * @private
+     */
+    _toggleColumnMenuPopover() {
+      const model = this.getTableModel();
+      if (!model || typeof document === "undefined") return;
+
+      if (!this.__colMenuPopoverEl || !this.__colMenuPopoverEl.isConnected) {
+        const pop = document.createElement("div");
+        pop.className = "ville-table-colmenu-popover";
+        pop.setAttribute("popover", "auto");
+        document.body.appendChild(pop);
+        this.__colMenuPopoverEl = pop;
+      }
+
+      const pop = this.__colMenuPopoverEl;
+      if (typeof pop.matches === "function" && pop.matches(":popover-open")) {
+        pop.hidePopover();
+        return;
+      }
+
+      this._populateColumnMenuDom(pop, model);
+
+      const btnDom = this.__colMenuBtn
+        ? this.__colMenuBtn.getContentElement().getDomElement()
+        : null;
+      if (btnDom) {
+        const r = btnDom.getBoundingClientRect();
+        pop.style.top = `${Math.round(r.bottom + 6)}px`;
+        pop.style.left = `${Math.max(12, Math.round(r.right - 235))}px`;
+      }
+
+      if (typeof pop.showPopover === "function") {
+        pop.showPopover();
+      }
+    },
+
+    _populateColumnMenuDom(pop, model) {
+      pop.innerHTML = "";
+      const colCount = model.getColumnCount();
+
+      const hdr = document.createElement("div");
+      hdr.className = "ville-table-colmenu-header";
+
+      const title = document.createElement("span");
+      title.textContent = "Visible Columns";
+
+      const showAllBtn = document.createElement("button");
+      showAllBtn.type = "button";
+      showAllBtn.className = "ville-table-colmenu-reset";
+      showAllBtn.textContent = "Show all";
+      showAllBtn.addEventListener("click", () => {
+        this.showAllColumns();
+        this._populateColumnMenuDom(pop, model);
+      });
+
+      hdr.appendChild(title);
+      hdr.appendChild(showAllBtn);
+      pop.appendChild(hdr);
+
+      const list = document.createElement("div");
+      list.className = "ville-table-colmenu-list";
+
+      const pinL = this.getPinnedLeftColumns();
+      for (let c = 0; c < colCount; c++) {
+        const row = document.createElement("label");
+        row.className = "ville-table-colmenu-item";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = this.isColumnVisible(c);
+
+        // Prevent hiding the very last visible column
+        cb.addEventListener("change", () => {
+          const visibleAfter =
+            colCount - this.__hiddenColumns.size + (cb.checked ? 1 : -1);
+          if (visibleAfter < 1) {
+            cb.checked = true;
+            return;
+          }
+          this.setColumnVisible(c, cb.checked);
+        });
+
+        const txt = document.createElement("span");
+        txt.textContent = model.getColumnName(c) || `Column ${c + 1}`;
+
+        row.appendChild(cb);
+        row.appendChild(txt);
+
+        if (c < pinL) {
+          const badge = document.createElement("span");
+          badge.className = "ville-table-colmenu-pin-badge";
+          badge.textContent = "Pinned";
+          row.appendChild(badge);
+        }
+
+        list.appendChild(row);
+      }
+
+      pop.appendChild(list);
     },
 
     _applyViewportHeight(value) {
@@ -260,6 +559,50 @@ qx.Class.define("ville.ui.table.Table", {
       }
     },
 
+    _applyCompact(value) {
+      const flag = value ? "true" : "false";
+      this._setAttribute("data-compact", flag);
+      const tableWidget = this.getChildControl("table-el", true);
+      if (tableWidget) {
+        tableWidget.setAttribute("data-compact", flag);
+      }
+      this._scheduleTableRender();
+    },
+
+    /**
+     * Generates the inline SVG markup for the built-in Empty State icon (`this.getEmptyIcon()`).
+     *
+     * @returns {string}
+     * @protected
+     */
+    _getEmptyStateIconSvg() {
+      const iconKey = String(this.getEmptyIcon() || "SEARCH")
+        .toUpperCase()
+        .replace(/-/g, "_");
+      const glyph =
+        (ville.ui.icon &&
+          ville.ui.icon.Default &&
+          ville.ui.icon.Default.GLYPHS &&
+          (ville.ui.icon.Default.GLYPHS[iconKey] ||
+            ville.ui.icon.Default.GLYPHS.SEARCH)) ||
+        null;
+      if (!glyph) return "";
+      const viewBox = glyph.viewBox || "0 0 24 24";
+      const fill = glyph.fill || "none";
+      const stroke = glyph.stroke || "currentColor";
+      const strokeWidth = glyph.strokeWidth
+        ? ` stroke-width="${glyph.strokeWidth}"`
+        : ' stroke-width="2"';
+      const strokeLinecap = glyph.strokeLinecap
+        ? ` stroke-linecap="${glyph.strokeLinecap}"`
+        : ' stroke-linecap="round"';
+      const strokeLinejoin = glyph.strokeLinejoin
+        ? ` stroke-linejoin="${glyph.strokeLinejoin}"`
+        : ' stroke-linejoin="round"';
+      const inner = glyph.markup || `<path d="${glyph.path || ""}"/>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="20px" height="20px" fill="${fill}" stroke="${stroke}"${strokeWidth}${strokeLinecap}${strokeLinejoin} aria-hidden="true">${inner}</svg>`;
+    },
+
     _applyTableModel(value, old) {
       if (old && this.__modelListenerIds) {
         for (const id of this.__modelListenerIds) {
@@ -268,6 +611,7 @@ qx.Class.define("ville.ui.table.Table", {
       }
       this.__modelListenerIds = [];
       this.__selectedRowIndices.clear();
+      this.__hiddenColumns.clear();
       this.__scrollTop = 0;
 
       if (value) {
@@ -373,7 +717,25 @@ qx.Class.define("ville.ui.table.Table", {
     },
 
     /**
-     * Renders the semantic `<thead>` and Tier 1 / Tier 2 `<tbody>` into `table-el`.
+     * Parses a configured column width (`"150px"`, `150`) or falls back to `minColumnWidth`.
+     *
+     * @param {number} colIdx
+     * @returns {number}
+     * @private
+     */
+    _estimateColumnWidthPx(colIdx) {
+      const raw = this.__columnWidths[colIdx];
+      if (typeof raw === "number") return raw;
+      if (typeof raw === "string" && raw.endsWith("px")) {
+        const parsed = parseFloat(raw);
+        if (Number.isFinite(parsed)) return parsed;
+      }
+      return this.getMinColumnWidth() || 115;
+    },
+
+    /**
+     * Renders the semantic `<thead>` and Tier 1 / Tier 2 `<tbody>` (or Empty State) into `table-el`,
+     * including CSS `position: sticky` left/right pinned columns for wide tables.
      *
      * @protected
      */
@@ -382,7 +744,73 @@ qx.Class.define("ville.ui.table.Table", {
       const model = this.getTableModel();
       if (!tableWidget || !model) return;
 
-      const colCount = model.getColumnCount();
+      const isCompact = Boolean(this.getCompact());
+      this._setAttribute("data-compact", flagBool(isCompact));
+      tableWidget.setAttribute("data-compact", flagBool(isCompact));
+
+      const totalCols = model.getColumnCount();
+      const visibleCols = [];
+      for (let c = 0; c < totalCols; c++) {
+        if (!this.__hiddenColumns.has(c)) {
+          visibleCols.push(c);
+        }
+      }
+
+      const pinLeftCount = Math.max(
+        0,
+        Math.min(visibleCols.length, this.getPinnedLeftColumns() || 0)
+      );
+      const pinRightCount = Math.max(
+        0,
+        Math.min(
+          Math.max(0, visibleCols.length - pinLeftCount),
+          this.getPinnedRightColumns() || 0
+        )
+      );
+
+      const widePref = this.getWideMode();
+      const isWide =
+        widePref === "true" ||
+        (widePref === "auto" &&
+          (visibleCols.length >= 8 || pinLeftCount > 0 || pinRightCount > 0));
+
+      tableWidget.setAttribute("data-wide", isWide ? "true" : "false");
+      this.setAttribute("data-wide", isWide ? "true" : "false");
+
+      // Update Column Menu button readout if enabled
+      if (this.getColumnMenuVisible() && this.__colMenuBtn) {
+        this.__colMenuBtn.setLabel(`Columns (${visibleCols.length}/${totalCols})`);
+        if (this.__colBarHint) {
+          const pinNote =
+            pinLeftCount > 0
+              ? `${pinLeftCount} left column${pinLeftCount > 1 ? "s" : ""} pinned · Scroll horizontally →`
+              : `${visibleCols.length} columns active`;
+          this.__colBarHint.setValue(pinNote);
+        }
+      }
+
+      // Pre-compute initial sticky left & right offsets across visibleCols
+      const leftOffsets = {};
+      let accLeft = 0;
+      for (let v = 0; v < pinLeftCount; v++) {
+        const colIdx = visibleCols[v];
+        leftOffsets[v] = accLeft;
+        accLeft += this._estimateColumnWidthPx(colIdx);
+      }
+
+      const rightOffsets = {};
+      let accRight = 0;
+      for (
+        let v = visibleCols.length - 1;
+        v >= visibleCols.length - pinRightCount;
+        v--
+      ) {
+        const colIdx = visibleCols[v];
+        rightOffsets[v] = accRight;
+        accRight += this._estimateColumnWidthPx(colIdx);
+      }
+
+      const minColPx = this.getMinColumnWidth() || 115;
       const rowCount = model.getRowCount();
       const totalUnfiltered =
         typeof model.getUnfilteredRowCount === "function"
@@ -434,16 +862,13 @@ qx.Class.define("ville.ui.table.Table", {
 
       const parts = [];
 
-      // 1. Sticky Semantic <thead> with sort indicators & pointer-captured resize handles
-      if (colCount > 0) {
-        parts.push(
-          `<thead class="${theadCls}" data-sticky="true">`
-        );
-        parts.push(
-          `<tr class="${trCls}"${rowBorderAttr}>`
-        );
+      // 1. Sticky Semantic <thead> with sort indicators, pinned attributes & pointer-captured resize handles
+      if (visibleCols.length > 0) {
+        parts.push(`<thead class="${theadCls}" data-sticky="true">`);
+        parts.push(`<tr class="${trCls}"${rowBorderAttr}>`);
 
-        for (let c = 0; c < colCount; c++) {
+        for (let v = 0; v < visibleCols.length; v++) {
+          const c = visibleCols[v];
           const colName = model.getColumnName(c) || "";
           const sortable = model.isColumnSortable(c);
           const editable = model.isColumnEditable(c);
@@ -460,15 +885,34 @@ qx.Class.define("ville.ui.table.Table", {
             : "";
           const editBadge = editable ? " ✎" : "";
           const align = this.__columnAlignments[c] || "left";
-          const widthStyle = this.__columnWidths[c]
-            ? `width:${escape(this.__columnWidths[c])};`
+          const explicitW = this.__columnWidths[c];
+          const widthStyle = explicitW
+            ? `width:${escape(explicitW)};min-width:${escape(explicitW)};`
+            : isWide
+            ? `min-width:${minColPx}px;`
             : "";
           const cursorStyle = sortable ? "cursor:pointer;user-select:none;" : "";
 
+          let pinAttrs = "";
+          let pinStyles = "";
+          if (v < pinLeftCount) {
+            pinAttrs += ' data-pinned="left"';
+            if (v === pinLeftCount - 1) {
+              pinAttrs += ' data-pinned-edge="left"';
+            }
+            pinStyles = `left:${leftOffsets[v]}px;`;
+          } else if (v >= visibleCols.length - pinRightCount) {
+            pinAttrs += ' data-pinned="right"';
+            if (v === visibleCols.length - pinRightCount) {
+              pinAttrs += ' data-pinned-edge="right"';
+            }
+            pinStyles = `right:${rightOffsets[v]}px;`;
+          }
+
           parts.push(
-            `<th scope="col" class="${thCls}" data-col-index="${c}"${
+            `<th scope="col" class="${thCls}" data-col-index="${c}" data-vis-index="${v}"${pinAttrs}${
               sortable ? ' data-sortable="true" tabindex="0"' : ""
-            }${colBorderAttr}${ariaSort} style="position:relative;text-align:${align};${widthStyle}${cursorStyle}">` +
+            }${colBorderAttr}${ariaSort} style="text-align:${align};${widthStyle}${pinStyles}${cursorStyle}">` +
               `<span>${escape(colName)}${editBadge}</span>` +
               `<span class="ville-simpletable-sort-icon" aria-hidden="true">${sortIndicator}</span>` +
               `<span class="ville-table-col-resizer" data-resize-col="${c}" style="position:absolute;top:0;right:0;bottom:0;width:6px;cursor:col-resize;"></span>` +
@@ -479,78 +923,145 @@ qx.Class.define("ville.ui.table.Table", {
         parts.push(`</tr></thead>`);
       }
 
-      // 2. Semantic <tbody> (Tier 1 content-visibility: auto OR Tier 2 windowed DOM pool)
-      parts.push(
-        `<tbody class="${tbodyCls}">`
-      );
+      // 2. Semantic <tbody> (Built-in Empty State when rowCount === 0, else Tier 1 / Tier 2 rows)
+      parts.push(`<tbody class="${tbodyCls}">`);
 
       const threshold = this.getVirtualThreshold() || 250;
       const rowH = this.getRowHeight() || 34;
-      const useTier2 = rowCount >= threshold;
+      const isRemoteModel = typeof model.prefetchRows === "function";
+      const useTier2 = rowCount >= threshold || isRemoteModel;
 
       let startRow = 0;
       let endRow = rowCount;
 
-      if (useTier2) {
-        const vp = this.getChildControl("scroll-viewport", true);
-        const vpDom = vp ? vp.getContentElement().getDomElement() : null;
-        const scrollTop = vpDom ? vpDom.scrollTop : this.__scrollTop;
-        const viewportH =
-          (vpDom && vpDom.clientHeight) || Number(this.getViewportHeight()) || 260;
-        const overscan = 10;
-        startRow = Math.max(0, Math.floor(scrollTop / rowH) - overscan);
-        endRow = Math.min(
-          rowCount,
-          Math.ceil((scrollTop + viewportH) / rowH) + overscan
+      if (rowCount === 0 || visibleCols.length === 0) {
+        const isBusyRemote =
+          isRemoteModel &&
+          typeof model.getBusy === "function" &&
+          model.getBusy();
+        const iconSvg = this._getEmptyStateIconSvg();
+        const emptyTitle = escape(
+          isBusyRemote
+            ? "Loading remote dataset..."
+            : this.getEmptyTitle() || "No records found"
         );
-      }
-
-      if (useTier2 && startRow > 0) {
-        parts.push(
-          `<tr class="ville-table-spacer-top" aria-hidden="true" style="height:${
-            startRow * rowH
-          }px;"><td colspan="${Math.max(1, colCount)}" style="padding:0;border:0;"></td></tr>`
-        );
-      }
-
-      for (let r = startRow; r < endRow; r++) {
-        const isSelected = this.__selectedRowIndices.has(r);
-        const selAttr = isSelected
-          ? ' data-selected="true" aria-selected="true"'
-          : ' aria-selected="false"';
-        const cvStyle = useTier2
-          ? `height:${rowH}px;`
-          : `content-visibility:auto;contain-intrinsic-size:auto ${rowH}px;`;
-
-        parts.push(
-          `<tr class="${trCls}" data-row-index="${r}" tabindex="0"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr} style="${cvStyle}">`
-        );
-
-        for (let c = 0; c < colCount; c++) {
-          const val = model.getValue(c, r);
-          const align =
-            this.__columnAlignments[c] ||
-            (typeof val === "number" ? "right" : "left");
-          const editableAttr = model.isColumnEditable(c)
-            ? ' data-editable="true"'
+        const emptySub =
+          !isBusyRemote && this.getEmptySubtitle()
+            ? `<div class="ville-table-empty-subtitle">${escape(
+                this.getEmptySubtitle()
+              )}</div>`
             : "";
-
-          parts.push(
-            `<td class="${tdCls}" data-row-index="${r}" data-col-index="${c}"${editableAttr}${colBorderAttr} style="text-align:${align};">${escape(
-              val
-            )}</td>`
+        parts.push(
+          `<tr class="ville-table-empty-row">` +
+            `<td colspan="${Math.max(1, visibleCols.length)}" class="ville-table-empty-cell">` +
+              `<div class="ville-table-empty-state">` +
+                `<div class="ville-table-empty-icon-box">${iconSvg}</div>` +
+                `<div class="ville-table-empty-title">${emptyTitle}</div>` +
+                `${emptySub}` +
+              `</div>` +
+            `</td>` +
+          `</tr>`
+        );
+      } else {
+        if (useTier2) {
+          const vp = this.getChildControl("scroll-viewport", true);
+          const vpDom = vp ? vp.getContentElement().getDomElement() : null;
+          const scrollTop = vpDom ? vpDom.scrollTop : this.__scrollTop;
+          const viewportH =
+            (vpDom && vpDom.clientHeight) ||
+            Number(this.getViewportHeight()) ||
+            260;
+          const overscan = 10;
+          startRow = Math.max(0, Math.floor(scrollTop / rowH) - overscan);
+          endRow = Math.min(
+            rowCount,
+            Math.ceil((scrollTop + viewportH) / rowH) + overscan
           );
         }
 
-        parts.push(`</tr>`);
-      }
+        if (isRemoteModel && endRow > startRow) {
+          model.prefetchRows(startRow, Math.max(startRow, endRow - 1));
+        }
 
-      if (useTier2 && endRow < rowCount) {
-        parts.push(
-          `<tr class="ville-table-spacer-bottom" aria-hidden="true" style="height:${
-            (rowCount - endRow) * rowH
-          }px;"><td colspan="${Math.max(1, colCount)}" style="padding:0;border:0;"></td></tr>`
-        );
+        if (useTier2 && startRow > 0) {
+          parts.push(
+            `<tr class="ville-table-spacer-top" aria-hidden="true" style="height:${
+              startRow * rowH
+            }px;"><td colspan="${Math.max(1, visibleCols.length)}" style="padding:0;border:0;"></td></tr>`
+          );
+        }
+
+        for (let r = startRow; r < endRow; r++) {
+          const isSelected = this.__selectedRowIndices.has(r);
+          const rowLoaded =
+            !isRemoteModel ||
+            typeof model.isRowLoaded !== "function" ||
+            model.isRowLoaded(r);
+          const selAttr = isSelected
+            ? ' data-selected="true" aria-selected="true"'
+            : ' aria-selected="false"';
+          const loadingAttr = !rowLoaded ? ' data-loading="true"' : "";
+          const cvStyle = useTier2
+            ? `height:${rowH}px;`
+            : `content-visibility:auto;contain-intrinsic-size:auto ${rowH}px;`;
+
+          parts.push(
+            `<tr class="${trCls}" data-row-index="${r}" tabindex="0"${rowBorderAttr}${hoverAttr}${stripedAttr}${selAttr}${loadingAttr} style="${cvStyle}">`
+          );
+
+          for (let v = 0; v < visibleCols.length; v++) {
+            const c = visibleCols[v];
+            const val = rowLoaded ? model.getValue(c, r) : "⋯";
+            const escapedVal = escape(val);
+            const align =
+              this.__columnAlignments[c] ||
+              (typeof val === "number" ? "right" : "left");
+            const editableAttr =
+              rowLoaded && model.isColumnEditable(c)
+                ? ' data-editable="true"'
+                : "";
+            const titleAttr =
+              isCompact && rowLoaded && escapedVal
+                ? ` title="${escapedVal}"`
+                : "";
+            const explicitW = this.__columnWidths[c];
+            const widthStyle = explicitW
+              ? `width:${escape(explicitW)};min-width:${escape(explicitW)};max-width:${escape(explicitW)};`
+              : isWide
+              ? `min-width:${minColPx}px;`
+              : "";
+
+            let pinAttrs = "";
+            let pinStyles = "";
+            if (v < pinLeftCount) {
+              pinAttrs += ' data-pinned="left"';
+              if (v === pinLeftCount - 1) {
+                pinAttrs += ' data-pinned-edge="left"';
+              }
+              pinStyles = `left:${leftOffsets[v]}px;`;
+            } else if (v >= visibleCols.length - pinRightCount) {
+              pinAttrs += ' data-pinned="right"';
+              if (v === visibleCols.length - pinRightCount) {
+                pinAttrs += ' data-pinned-edge="right"';
+              }
+              pinStyles = `right:${rightOffsets[v]}px;`;
+            }
+
+            parts.push(
+              `<td class="${tdCls}" data-row-index="${r}" data-col-index="${c}" data-vis-index="${v}"${pinAttrs}${editableAttr}${colBorderAttr}${titleAttr} style="text-align:${align};${widthStyle}${pinStyles}">${escapedVal}</td>`
+            );
+          }
+
+          parts.push(`</tr>`);
+        }
+
+        if (useTier2 && endRow < rowCount) {
+          parts.push(
+            `<tr class="ville-table-spacer-bottom" aria-hidden="true" style="height:${
+              (rowCount - endRow) * rowH
+            }px;"><td colspan="${Math.max(1, visibleCols.length)}" style="padding:0;border:0;"></td></tr>`
+          );
+        }
       }
 
       parts.push(`</tbody>`);
@@ -560,29 +1071,97 @@ qx.Class.define("ville.ui.table.Table", {
       // Update statusbar readout
       const sb = this.getChildControl("statusbar", true);
       if (sb) {
+        const remoteBlocks =
+          isRemoteModel && typeof model.getCachedBlockCount === "function"
+            ? ` · Remote LRU (${model.getCachedBlockCount()} cached blocks)`
+            : "";
         const tierLabel = useTier2
-          ? `Tier 2 Virtual Window (${endRow - startRow} DOM rows mounted)`
+          ? `Tier 2 Virtual Window (${endRow - startRow} DOM rows)${remoteBlocks}`
           : `Tier 1 CSS content-visibility`;
         const filterLabel =
           rowCount !== totalUnfiltered
             ? `${rowCount} of ${totalUnfiltered} rows`
             : `${rowCount} rows`;
+        const colLabel =
+          visibleCols.length !== totalCols
+            ? ` · ${visibleCols.length}/${totalCols} cols`
+            : ` · ${totalCols} cols`;
+        const pinLabel =
+          pinLeftCount > 0 || pinRightCount > 0
+            ? ` · Pinned (${pinLeftCount}L${pinRightCount > 0 ? "/" + pinRightCount + "R" : ""})`
+            : "";
         const selCount = this.__selectedRowIndices.size;
         const selLabel = selCount > 0 ? ` · ${selCount} selected` : "";
-        sb.setValue(`${filterLabel}${selLabel} · ${tierLabel}`);
+        const compactLabel = isCompact ? " · Compact" : "";
+        sb.setValue(
+          `${filterLabel}${colLabel}${pinLabel}${selLabel}${compactLabel} · ${tierLabel}`
+        );
       }
 
       ville.ui.core.Widget.scheduleFlush();
 
-      // Apply W3C CSS Custom Highlight API (`CSS.highlights`) after DOM flush
+      // After DOM flush: sync exact measured sticky column offsets + horizontal scroll shadow + CSS.highlights
       queueMicrotask(() => {
         if (this.isDisposed()) return;
-        const domTbl = tableWidget.getContentElement().getDomElement();
+        const domTbl = /** @type {HTMLTableElement|null} */ (
+          tableWidget.getContentElement().getDomElement()
+        );
+        if (domTbl && (pinLeftCount > 0 || pinRightCount > 0)) {
+          this._reconcilePinnedColumnOffsets(domTbl, pinLeftCount, pinRightCount);
+        }
+        this._syncHorizontalScrollState();
+
         const q =
           this.getHighlightQuery() ||
-          (typeof model.getSearchQuery === "function" ? model.getSearchQuery() : null);
+          (typeof model.getSearchQuery === "function"
+            ? model.getSearchQuery()
+            : null);
         ville.ui.core.MDataView.applyCssHighlight(domTbl, q);
       });
+    },
+
+    /**
+     * Measures live `<th>` widths after DOM flush so multi-column pinned `left` / `right`
+     * offsets align to the exact sub-pixel even when column widths were not explicitly set.
+     *
+     * @param {HTMLTableElement} domTbl
+     * @param {number} pinLeftCount
+     * @param {number} pinRightCount
+     * @private
+     */
+    _reconcilePinnedColumnOffsets(domTbl, pinLeftCount, pinRightCount) {
+      const thList = Array.from(domTbl.querySelectorAll("thead th[data-vis-index]"));
+      if (thList.length === 0) return;
+
+      if (pinLeftCount > 1) {
+        let sumL = 0;
+        for (let v = 0; v < Math.min(pinLeftCount, thList.length); v++) {
+          const px = `${Math.round(sumL)}px`;
+          domTbl
+            .querySelectorAll(`[data-vis-index="${v}"][data-pinned="left"]`)
+            .forEach((cell) => {
+              /** @type {HTMLElement} */ (cell).style.left = px;
+            });
+          sumL += /** @type {HTMLElement} */ (thList[v]).getBoundingClientRect().width;
+        }
+      }
+
+      if (pinRightCount > 1) {
+        let sumR = 0;
+        for (
+          let v = thList.length - 1;
+          v >= Math.max(0, thList.length - pinRightCount);
+          v--
+        ) {
+          const px = `${Math.round(sumR)}px`;
+          domTbl
+            .querySelectorAll(`[data-vis-index="${v}"][data-pinned="right"]`)
+            .forEach((cell) => {
+              /** @type {HTMLElement} */ (cell).style.right = px;
+            });
+          sumR += /** @type {HTMLElement} */ (thList[v]).getBoundingClientRect().width;
+        }
+      }
     },
 
     _applyHighlightQuery(value) {
@@ -602,12 +1181,10 @@ qx.Class.define("ville.ui.table.Table", {
       const target = /** @type {HTMLElement|null} */ (nativeEvt ? nativeEvt.target : null);
       if (!target || typeof target.closest !== "function") return;
 
-      // Ignore clicks directly on the column resize handle or active inline editor input
       if (target.closest("[data-resize-col]") || target.tagName === "INPUT") {
         return;
       }
 
-      // 1. Sortable column header click
       const th = target.closest("th[data-col-index]");
       if (th) {
         const colIdx = Number(th.getAttribute("data-col-index"));
@@ -619,7 +1196,6 @@ qx.Class.define("ville.ui.table.Table", {
         return;
       }
 
-      // 2. Data cell / row click
       const td = target.closest("td[data-row-index]");
       const tr = target.closest("tr[data-row-index]");
       if (!tr) return;
@@ -657,13 +1233,6 @@ qx.Class.define("ville.ui.table.Table", {
       }
     },
 
-    /**
-     * Handles double-clicking a cell: fires `cellDbltap` and, if the column is editable,
-     * mounts a native inline `<input>` editor inside the `<td>`.
-     *
-     * @param {Object} e
-     * @protected
-     */
     _onTableDblClick(e) {
       if (!this.getEnabled()) return;
       const model = this.getTableModel();
@@ -735,12 +1304,6 @@ qx.Class.define("ville.ui.table.Table", {
       input.select();
     },
 
-    /**
-     * Pointer-captured column resize handler (`[data-resize-col]`).
-     *
-     * @param {Object} e
-     * @protected
-     */
     _onHeaderResizePointerDown(e) {
       const nativeEvt = e && typeof e.getNativeEvent === "function" ? e.getNativeEvent() : e;
       const target = /** @type {HTMLElement|null} */ (nativeEvt ? nativeEvt.target : null);
@@ -773,9 +1336,11 @@ qx.Class.define("ville.ui.table.Table", {
       }
 
       const onMove = (me) => {
-        const nextW = Math.max(48, Math.round(startWidth + (me.clientX - startX)));
-        th.style.width = `${nextW}px`;
-        this.__columnWidths[colIdx] = `${nextW}px`;
+        const nextW = Math.max(56, Math.round(startWidth + (me.clientX - startX)));
+        const wPx = `${nextW}px`;
+        th.style.width = wPx;
+        th.style.minWidth = wPx;
+        this.__columnWidths[colIdx] = wPx;
       };
 
       const onUp = () => {
@@ -790,13 +1355,6 @@ qx.Class.define("ville.ui.table.Table", {
       handle.addEventListener("pointercancel", onUp);
     },
 
-    /**
-     * Handles keyboard sorting (`Enter`/`Space` on `th[data-col-index]`), row navigation
-     * (`ArrowDown`/`ArrowUp` on `tr[data-row-index]`), and `F2` inline cell editing.
-     *
-     * @param {Object} e
-     * @protected
-     */
     _onTableKeyDown(e) {
       if (!this.getEnabled()) return;
       const model = this.getTableModel();
@@ -810,7 +1368,6 @@ qx.Class.define("ville.ui.table.Table", {
 
       const key = typeof e.getKey === "function" ? e.getKey() : nativeEvt.key;
 
-      // 1. Header keyboard sort
       const th = target.closest("th[data-col-index]");
       if (th && (key === "Enter" || key === " " || key === "Spacebar")) {
         if (typeof e.preventDefault === "function") e.preventDefault();
@@ -823,7 +1380,6 @@ qx.Class.define("ville.ui.table.Table", {
         return;
       }
 
-      // 2. Row keyboard navigation & selection
       const tr = target.closest("tr[data-row-index]");
       if (!tr) return;
 
@@ -859,6 +1415,10 @@ qx.Class.define("ville.ui.table.Table", {
   },
 
   destruct() {
+    if (this.__colMenuPopoverEl && this.__colMenuPopoverEl.isConnected) {
+      this.__colMenuPopoverEl.remove();
+      this.__colMenuPopoverEl = null;
+    }
     if (this.__vendorThemeListenerId) {
       ville.ui.theme.manager.Meta.getInstance().removeListenerById(
         this.__vendorThemeListenerId
@@ -874,6 +1434,11 @@ qx.Class.define("ville.ui.table.Table", {
     this.__modelListenerIds = null;
     this.__columnWidths = null;
     this.__columnAlignments = null;
+    this.__hiddenColumns = null;
     this.__selectedRowIndices = null;
   }
 });
+
+function flagBool(v) {
+  return v ? "true" : "false";
+}

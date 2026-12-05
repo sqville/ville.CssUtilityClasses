@@ -1,8 +1,9 @@
 /**
  * Register Page (`villeuiapp.pages.auth.Register`).
  *
- * Uses `villeuiapp.components.LogoAnchor` and `ville.ui.form.Form` +
- * `villeuiapp.components.form.renderer.RegisterForm`.
+ * Uses `villeuiapp.components.LogoAnchor`, `ville.ui.form.InputGroup` (Hero primary
+ * variant with right-side `EYE` / `EYE_OFF` show/hide password toggle), and
+ * `ville.ui.form.Form` + `villeuiapp.components.form.renderer.RegisterForm`.
  */
 qx.Class.define("villeuiapp.pages.auth.Register", {
   extend: ville.ui.core.Box,
@@ -40,6 +41,7 @@ qx.Class.define("villeuiapp.pages.auth.Register", {
 
     const nameField = new ville.ui.form.TextField(store.getUserName());
     nameField.setPlaceholder("Full name");
+    nameField.setAutoComplete("name");
     form.add(
       nameField,
       "Name",
@@ -49,6 +51,7 @@ qx.Class.define("villeuiapp.pages.auth.Register", {
 
     const emailField = new ville.ui.form.TextField(store.getUserEmail());
     emailField.setPlaceholder("email@example.com");
+    emailField.setAutoComplete("email");
     form.add(
       emailField,
       "Email address",
@@ -56,13 +59,21 @@ qx.Class.define("villeuiapp.pages.auth.Register", {
       "email"
     );
 
-    const passField = new ville.ui.form.PasswordField("");
-    passField.setPlaceholder("Password");
-    form.add(passField, "Password", null, "password");
+    const passField = new ville.ui.form.PasswordField("", "Password");
+    passField.setAutoComplete("new-password");
+    const passGroup = new ville.ui.form.InputGroup(passField, {
+      variant: "primary",
+      showPasswordToggle: true
+    });
+    form.add(passGroup, "Password", null, "password");
 
-    const confirmField = new ville.ui.form.PasswordField("");
-    confirmField.setPlaceholder("Confirm password");
-    form.add(confirmField, "Confirm password", null, "confirmPassword");
+    const confirmField = new ville.ui.form.PasswordField("", "Confirm password");
+    confirmField.setAutoComplete("new-password");
+    const confirmGroup = new ville.ui.form.InputGroup(confirmField, {
+      variant: "primary",
+      showPasswordToggle: true
+    });
+    form.add(confirmGroup, "Confirm password", null, "confirmPassword");
 
     const btnCreate = new ville.ui.form.Button("Create account");
     btnCreate.setVariant("filled");

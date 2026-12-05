@@ -323,6 +323,8 @@
     "webapi.opfs": () => Boolean(globalScope.navigator?.storage?.getDirectory),
     "webapi.webLocks": () => Boolean(globalScope.navigator?.locks),
     "webapi.urlPattern": () => typeof URLPattern !== "undefined",
+    "webapi.webTransport": () => typeof WebTransport === "function",
+    "webapi.webSocket": () => typeof WebSocket === "function",
     "css.baseSelect": () =>
       typeof CSS !== "undefined" &&
       typeof CSS.supports === "function" &&

@@ -671,3 +671,160 @@ html[data-ville-theme="fluent"] .ville-table-viewport > table.ville-simpletable 
     color: HighlightText;
   }
 }
+
+/* ============================================================================
+ * 9. EXTENDED 65-WIDGET FLUENT 2 PARITY (`ATTN-03`)
+ *    Danger Buttons, NavLink Pill Indicator, Breadcrumbs, InputGroup Bottom
+ *    Focus Line (`STRAT-EXC-01`), PinInput, FileUpload, Tags, Disclosures,
+ *    Drawers/Sheets, Toasts, DataView Items & Prose Typography
+ * ========================================================================== */
+
+.fui-Button--danger,
+.fui-Button[data-variant="danger"],
+.fui-Button[data-variant="destructive"],
+.ville-btn[data-variant="danger"],
+.ville-btn[data-variant="destructive"] {
+  background-color: var(--colorPaletteRedBackground3);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.fui-Prose,
+.ville-typography {
+  font-family: var(--fontFamilyBase);
+  color: var(--colorNeutralForeground1);
+  line-height: 1.5;
+}
+
+.fui-Breadcrumb,
+.ville-breadcrumbs,
+.ville-breadcrumbs-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fontSizeBase200);
+  color: var(--colorNeutralForeground2);
+}
+
+.ville-breadcrumbs-link {
+  color: var(--colorNeutralForeground2);
+  text-decoration: none;
+}
+
+.ville-breadcrumbs-link:hover {
+  color: var(--colorNeutralForeground1);
+  text-decoration: underline;
+}
+
+.ville-breadcrumbs-current {
+  color: var(--colorNeutralForeground1);
+  font-weight: var(--fontWeightSemibold);
+}
+
+html[data-ville-theme="fluent"] .ville-navlink {
+  position: relative;
+  border-radius: var(--borderRadiusMedium);
+}
+
+html[data-ville-theme="fluent"] .ville-navlink[data-active="true"] {
+  background-color: var(--colorSubtleBackgroundSelected) !important;
+  color: var(--colorNeutralForeground1) !important;
+  font-weight: var(--fontWeightSemibold) !important;
+}
+
+html[data-ville-theme="fluent"] .ville-navlink[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0.125rem;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 3px;
+  border-radius: var(--borderRadiusCircular);
+  background-color: var(--colorCompoundBrandStroke);
+}
+
+/* Composite `.ville-input-group` shares Fluent 2's growing `2px` bottom focus bar (`STRAT-EXC-01`) */
+html[data-ville-theme="fluent"] .ville-input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--borderRadiusMedium);
+  border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-left: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStrokeAccessible);
+  background-color: var(--colorNeutralBackground1);
+}
+
+html[data-ville-theme="fluent"] .ville-input-group .ville-input {
+  border: none;
+  background: transparent;
+  background-image: none;
+}
+
+html[data-ville-theme="fluent"] .ville-input-group::after {
+  position: absolute;
+  content: "";
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: inherit;
+  background-color: var(--colorCompoundBrandStroke);
+  pointer-events: none;
+  transform: scaleX(0);
+  transition: transform var(--durationNormal) var(--curveDecelerateMid);
+}
+
+html[data-ville-theme="fluent"] .ville-input-group:focus-within::after {
+  transform: scaleX(1);
+  transition: transform var(--durationUltraFast) var(--curveAccelerateMid);
+}
+
+html[data-ville-theme="fluent"] .fui-Tag,
+html[data-ville-theme="fluent"] .ville-tag {
+  border-radius: var(--borderRadiusMedium);
+  background-color: var(--colorNeutralBackground3);
+  border: 1px solid var(--colorNeutralStroke2);
+  color: var(--colorNeutralForeground1);
+  font-weight: var(--fontWeightMedium);
+}
+
+html[data-ville-theme="fluent"] .ville-disclosure {
+  border-radius: var(--borderRadiusLarge);
+  border: 1px solid var(--colorNeutralStroke2);
+  background-color: var(--colorNeutralBackground1);
+}
+
+html[data-ville-theme="fluent"] dialog.ville-drawer,
+html[data-ville-theme="fluent"] dialog.ville-sheet {
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  box-shadow: var(--shadow28);
+}
+
+html[data-ville-theme="fluent"] .ville-toast-card {
+  border-radius: var(--borderRadiusLarge);
+  border: 1px solid var(--colorNeutralStroke1);
+  background-color: var(--colorNeutralBackground1);
+  box-shadow: var(--shadow16);
+}
+
+html[data-ville-theme="fluent"] .ville-dataview-item:hover,
+html[data-ville-theme="fluent"] .ville-simplelist-item:hover {
+  background-color: var(--colorSubtleBackgroundHover);
+}
+
+html[data-ville-theme="fluent"] .ville-dataview-item[aria-selected="true"] {
+  background-color: var(--colorSubtleBackgroundSelected);
+  font-weight: var(--fontWeightSemibold);
+}
+
+html[data-ville-theme="fluent"] progress.ville-progressbar,
+html[data-ville-theme="fluent"] input[type="range"].ville-slider {
+  accent-color: var(--colorCompoundBrandBackground);
+}

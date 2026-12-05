@@ -1,137 +1,86 @@
-/* ************************************************************************
-
-   qooxdoo - the new era of web development
-
-   http://qooxdoo.org
-
-   Copyright:
-     2004-2008 1&1 Internet AG, Germany, http://www.1und1.de
-
-   License:
-     MIT: https://opensource.org/licenses/MIT
-     See the LICENSE file in the project's top-level directory for details.
-
-   Authors:
-     * Sebastian Werner (wpbasti)
-     * Fabian Jakobs (fjakobs)
-
-************************************************************************ */
-
 /**
- * Renders a special radio button inside a menu. The button behaves like
- * a normal {@link qx.ui.form.RadioButton} and shows a radio icon when
- * checked; normally shows no icon when not checked (depends on the theme).
+ * Mode 3 / Path B Radio Menu Item (`ville.ui.menu.RadioButton` — `STRAT-CORE-09`).
+ *
+ * Extends `ville.ui.menu.Button` (`<button role="menuitemradio">`) managed by
+ * `ville.ui.form.RadioGroup`, syncing `aria-checked` and `CHECK` sprite indicator
+ * with zero legacy `qx.ui.menu.AbstractButton` overhead.
  */
 qx.Class.define("ville.ui.menu.RadioButton", {
-  extend: qx.ui.menu.AbstractButton,
-  include: [qx.ui.form.MModelProperty],
+  extend: ville.ui.menu.Button,
+  include: [ville.ui.form.MModelProperty],
   implement: [
-    qx.ui.form.IRadioItem,
-    qx.ui.form.IBooleanForm,
-    qx.ui.form.IModel
+    ville.ui.form.IRadioItem,
+    ville.ui.form.IBooleanForm,
+    ville.ui.form.IModel
   ],
 
-  /*
-  *****************************************************************************
-     CONSTRUCTOR
-  *****************************************************************************
-  */
-
   /**
-   * @param label {String} Initial label
-   * @param menu {qx.ui.menu.Menu} Initial sub menu
+   * @param {string|null} [label] Initial menu item label.
+   * @param {ville.ui.menu.Menu|null} [menu] Optional submenu popover.
+   * @param {boolean} [value=false] Initial checked state.
    */
-  construct(label, menu) {
-    super();
+  construct(label, menu, value = false) {
+    // @ts-ignore
+    super(label, null, null, menu);
 
-    // ARIA attrs
-    // Important: (Grouped) radio btns should be children of a div with role 'radiogroup'
-    const contentEl = this.getContentElement();
-    contentEl.setAttribute("role", "radio");
-    contentEl.setAttribute("aria-checked", false);
-
-    // Initialize with incoming arguments
-    if (label != null) {
-      this.setLabel(label);
-    }
-
-    if (menu != null) {
-      this.setMenu(menu);
-    }
+    this.setAriaRole("menuitemradio");
+    this.getContentElement().setAttribute("aria-checked", "false");
 
     this.addListener("execute", this._onExecute, this);
+
+    if (value) {
+      this.setValue(true);
+    }
   },
 
-  /*
-  *****************************************************************************
-     PROPERTIES
-  *****************************************************************************
-  */
-
   properties: {
-    // overridden
     appearance: {
       refine: true,
       init: "menu-radiobutton"
     },
 
-    /** The value of the widget. True, if the widget is checked. */
+    /** Whether this radio menu item is checked. */
     value: {
       check: "Boolean",
       nullable: true,
-      event: "changeValue",
+      init: false,
       apply: "_applyValue",
-      init: false
+      event: "changeValue"
     },
 
-    /** The assigned qx.ui.form.RadioGroup which handles the switching between registered buttons */
+    /** Assigned `ville.ui.form.RadioGroup` managing mutual exclusion. */
     group: {
-      check: "qx.ui.form.RadioGroup",
+      check: "ville.ui.form.RadioGroup",
       nullable: true,
+      init: null,
       apply: "_applyGroup"
     }
   },
 
-  /*
-  *****************************************************************************
-     MEMBERS
-  *****************************************************************************
-  */
-  /* eslint-disable @qooxdoo/qx/no-refs-in-members */
-
   members: {
-    // overridden (from MExecutable to keep the icon out of the binding)
     /**
      * @lint ignoreReferenceField(_bindableProperties)
      */
     _bindableProperties: ["enabled", "label", "toolTipText", "value", "menu"],
 
-    // property apply
-    _applyValue(value, old) {
-      value ? this.addState("checked") : this.removeState("checked");
-
-      // ARIA attrs
-      this.getContentElement().setAttribute("aria-checked", Boolean(value));
+    _applyValue(value) {
+      const checked = Boolean(value);
+      checked ? this.addState("checked") : this.removeState("checked");
+      this.setIcon(checked ? "CHECK" : null);
+      this.getContentElement().setAttribute("aria-checked", String(checked));
     },
 
-    // property apply
     _applyGroup(value, old) {
       if (old) {
         old.remove(this);
       }
-
       if (value) {
         value.add(this);
       }
     },
 
-    /**
-     * Handler for the execute event.
-     *
-     * @param e {qx.event.type.Event} The execute event.
-     */
-    _onExecute(e) {
-      var grp = this.getGroup();
+    _onExecute() {
+      const grp = this.getGroup();
       if (grp && grp.getAllowEmptySelection()) {
         this.toggleValue();
       } else {

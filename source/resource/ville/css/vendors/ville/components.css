@@ -384,110 +384,407 @@ body {
 }
 
 /* ============================================================================
- * 4. TABVIEW 3-VARIANT SYSTEM (`default`, `outline`, `pills` — Horizontal & Vertical)
+ * 4. TABVIEW (`default`/`primary` Hero Pill Track & `secondary` Indicator Line
+ *    — Horizontal & Vertical + FLIP Selection Animation + ScrollShadow Overflow)
  * ========================================================================== */
 
 .ville-tabview {
   width: 100%;
 }
 
-.ville-tabview-bar {
+.ville-tabview-bar-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
   flex-shrink: 0;
 }
 
-.ville-tabview[data-orientation="vertical"] > .ville-tabview-bar {
+.ville-tabview-bar-shell[data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
   min-width: 11.5rem;
 }
 
-.ville-tabview-button {
-  justify-content: flex-start !important;
-  border-radius: 0.5rem;
-  font-weight: 500;
-  height: 2.15rem;
-  padding-inline: 0.85rem;
+.ville-tabview-bar {
   position: relative;
+  display: flex;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-/* Variant 1: `default` (Mantine/Hero indicator underline for horizontal, side bar for vertical) */
-.ville-tabview-bar[data-tab-variant="default"][aria-orientation="horizontal"] {
-  border-bottom: 1px solid var(--separator);
-  padding-bottom: 0;
+.ville-tabview-bar::-webkit-scrollbar {
+  display: none;
 }
 
-.ville-tabview-bar[data-tab-variant="default"][aria-orientation="vertical"] {
-  border-right: 1px solid var(--separator);
-  padding-right: 0.5rem;
+.ville-tabview-bar[aria-orientation="vertical"] {
+  flex-direction: column;
+  min-width: 11.5rem;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.ville-tabview-button[data-tab-variant="default"] {
-  border-radius: 0.35rem;
-  background-color: transparent !important;
-  color: var(--muted-foreground);
+/* Hero UI ScrollShadow edge fade masks when TabBar overflows */
+.ville-tabview-bar[data-scroll-shadow="left"] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2.25rem, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 2.25rem, #000 100%);
 }
 
-.ville-tabview-button[data-tab-variant="default"][data-active="true"] {
-  color: var(--foreground) !important;
-  font-weight: 600;
+.ville-tabview-bar[data-scroll-shadow="right"] {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 2.25rem), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 2.25rem), transparent 100%);
 }
 
-.ville-tabview-bar[aria-orientation="horizontal"] > .ville-tabview-button[data-tab-variant="default"][data-active="true"]::after {
-  content: "";
+.ville-tabview-bar[data-scroll-shadow="both"] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2.25rem, #000 calc(100% - 2.25rem), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 2.25rem, #000 calc(100% - 2.25rem), transparent 100%);
+}
+
+.ville-tabview-bar[data-scroll-shadow="top"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 2rem, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 2rem, #000 100%);
+}
+
+.ville-tabview-bar[data-scroll-shadow="bottom"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 2rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 2rem), transparent 100%);
+}
+
+.ville-tabview-bar[data-scroll-shadow="both-v"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 2rem, #000 calc(100% - 2rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 2rem, #000 calc(100% - 2rem), transparent 100%);
+}
+
+/* Overflow Prev/Next Chevron Buttons (`<` / `>`) */
+.ville-tabview-scroll-btn {
   position: absolute;
-  left: 0.4rem;
-  right: 0.4rem;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background-color: var(--accent);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 140ms ease, background-color 140ms ease;
 }
 
-.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="default"][data-active="true"]::after {
-  content: "";
-  position: absolute;
-  top: 0.35rem;
-  bottom: 0.35rem;
-  right: -0.5rem;
-  width: 2px;
-  border-radius: 2px;
-  background-color: var(--accent);
+.ville-tabview-scroll-btn:hover {
+  background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
-/* Variant 2: `outline` (Bordered tab button) */
-.ville-tabview-button[data-tab-variant="outline"] {
+.ville-tabview-scroll-prev {
+  left: 0.25rem;
+}
+
+.ville-tabview-scroll-next {
+  right: 0.25rem;
+}
+
+.ville-tabview-bar-shell[data-orientation="vertical"] > .ville-tabview-scroll-prev {
+  top: 0.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ville-tabview-bar-shell[data-orientation="vertical"] > .ville-tabview-scroll-next {
+  top: auto;
+  bottom: 0.25rem;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.ville-tabview-button {
+  position: relative;
+  z-index: 1;
+  justify-content: center !important;
+  font-weight: 500;
+  height: 2.1rem;
+  padding-inline: 1.1rem;
   background-color: transparent !important;
-  border: 1px solid transparent;
-  color: var(--muted-foreground);
+  border: none !important;
+  color: var(--muted-foreground, #a1a1aa);
+  flex-shrink: 0;
+  transition: color 160ms ease;
 }
 
-.ville-tabview-button[data-tab-variant="outline"][data-active="true"] {
-  border-color: var(--border) !important;
-  background-color: var(--surface) !important;
-  color: var(--foreground) !important;
-  box-shadow: var(--surface-shadow);
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button {
+  width: 100%;
+  justify-content: center !important;
 }
 
-/* Variant 3: `pills` (Filled rounded pill highlight — Horizontal & Vertical) */
+/* ----------------------------------------------------------------------------
+ * Variant 1: `default` / `primary` / `pills` (Hero UI Primary Pill Track)
+ * Horizontal (`121922.png`) & Vertical (`123436.png`)
+ * -------------------------------------------------------------------------- */
+.ville-tabview-bar[data-tab-variant="default"],
+.ville-tabview-bar[data-tab-variant="primary"],
+.ville-tabview-bar[data-tab-variant="pills"] {
+  background-color: color-mix(in oklab, var(--foreground) 8%, var(--surface, #18181b));
+  border-radius: 0.95rem;
+  padding: 0.24rem;
+}
+
+.ville-tabview-bar[data-tab-variant="default"][aria-orientation="horizontal"],
+.ville-tabview-bar[data-tab-variant="primary"][aria-orientation="horizontal"],
+.ville-tabview-bar[data-tab-variant="pills"][aria-orientation="horizontal"] {
+  border-radius: 9999px;
+}
+
+.ville-tabview-button[data-tab-variant="default"],
+.ville-tabview-button[data-tab-variant="primary"],
 .ville-tabview-button[data-tab-variant="pills"] {
-  border-radius: 0.5rem;
-  background-color: transparent !important;
-  color: var(--muted-foreground);
+  border-radius: 9999px;
 }
 
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="default"],
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="primary"],
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="pills"] {
+  border-radius: 0.72rem;
+}
+
+.ville-tabview-button[data-tab-variant="default"]:hover:not([data-active="true"]),
+.ville-tabview-button[data-tab-variant="primary"]:hover:not([data-active="true"]),
 .ville-tabview-button[data-tab-variant="pills"]:hover:not([data-active="true"]) {
-  background-color: color-mix(in oklab, var(--foreground) 6%, transparent) !important;
   color: var(--foreground);
 }
 
+.ville-tabview-button[data-tab-variant="default"][data-active="true"],
+.ville-tabview-button[data-tab-variant="primary"][data-active="true"],
 .ville-tabview-button[data-tab-variant="pills"][data-active="true"] {
-  background-color: var(--default) !important;
   color: var(--foreground) !important;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+/* Elevated Sliding Pill Indicator (`::before`) */
+.ville-tabview-button[data-tab-variant="default"][data-active="true"]::before,
+.ville-tabview-button[data-tab-variant="primary"][data-active="true"]::before,
+.ville-tabview-button[data-tab-variant="pills"][data-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: color-mix(in oklab, var(--foreground) 18%, var(--surface, #27272a));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transform-origin: top left;
+}
+
+html.light .ville-tabview-button[data-tab-variant="default"][data-active="true"]::before,
+html.light .ville-tabview-button[data-tab-variant="primary"][data-active="true"]::before,
+html.light .ville-tabview-button[data-tab-variant="pills"][data-active="true"]::before,
+html[data-theme="light"] .ville-tabview-button[data-tab-variant="default"][data-active="true"]::before,
+html[data-theme="light"] .ville-tabview-button[data-tab-variant="primary"][data-active="true"]::before,
+html[data-theme="light"] .ville-tabview-button[data-tab-variant="pills"][data-active="true"]::before {
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+/* ----------------------------------------------------------------------------
+ * Variant 2: `secondary` / `outline` (Hero UI Secondary Line Indicator)
+ * Horizontal (`124144.png` — bottom line) & Vertical (`124104.png` — left line)
+ * -------------------------------------------------------------------------- */
+.ville-tabview-bar[data-tab-variant="secondary"][aria-orientation="horizontal"],
+.ville-tabview-bar[data-tab-variant="outline"][aria-orientation="horizontal"] {
+  background-color: transparent;
+  border-bottom: none;
+  border-left: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.ville-tabview-bar[data-tab-variant="secondary"][aria-orientation="vertical"],
+.ville-tabview-bar[data-tab-variant="outline"][aria-orientation="vertical"] {
+  background-color: transparent;
+  border-bottom: none;
+  border-left: 1px solid var(--separator);
+  border-radius: 0;
+  padding: 0 0 0 0.35rem;
+}
+
+.ville-tabview-button[data-tab-variant="secondary"],
+.ville-tabview-button[data-tab-variant="outline"] {
+  border-radius: 0;
+  background-color: transparent !important;
+  color: var(--muted-foreground);
+}
+
+.ville-tabview-button[data-tab-variant="secondary"]:hover:not([data-active="true"]),
+.ville-tabview-button[data-tab-variant="outline"]:hover:not([data-active="true"]) {
+  color: var(--foreground);
+}
+
+.ville-tabview-button[data-tab-variant="secondary"][data-active="true"],
+.ville-tabview-button[data-tab-variant="outline"][data-active="true"] {
+  color: var(--foreground) !important;
+  font-weight: 500;
+}
+
+.ville-tabview-bar[aria-orientation="horizontal"] > .ville-tabview-button[data-tab-variant="secondary"][data-active="true"]::after,
+.ville-tabview-bar[aria-orientation="horizontal"] > .ville-tabview-button[data-tab-variant="outline"][data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--accent, #48cd4a);
+  transform-origin: left center;
+}
+
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="secondary"][data-active="true"]::after,
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-tab-variant="outline"][data-active="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  left: -0.35rem;
+  width: 2.5px;
+  border-radius: 2px;
+  background-color: var(--accent, #48cd4a);
+  transform-origin: center top;
+}
+
+/* FLIP Sliding Selection Animation (Enabled by default when `data-animate-selection="true"`) */
+@keyframes villeTabFlipSlide {
+  0% {
+    transform: translate(var(--tab-flip-dx, 0px), var(--tab-flip-dy, 0px))
+      scale(var(--tab-flip-sx, 1), var(--tab-flip-sy, 1));
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+.ville-tabview[data-animate-selection="true"]
+  .ville-tabview-button[data-active="true"][data-flip-active="true"]::before,
+.ville-tabview[data-animate-selection="true"]
+  .ville-tabview-button[data-active="true"][data-flip-active="true"]::after {
+  animation: villeTabFlipSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* ============================================================================
- * 5. FORMS, INPUTS, LABELS & FIELDSETS (`TextField`, `NativeSelect`, `FieldSet`)
+ * 5. FORMS, INPUTS, INPUTGROUP (`primary` & `secondary`), LABELS & FIELDSETS
  *    100% Hero UI Default: 12px (`--field-radius`) + `--field-shadow` Elevation
  * ========================================================================== */
+
+.ville-input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--input-height, 2.25rem);
+  min-height: 2.25rem;
+  border-radius: var(--input-radius, var(--field-radius, 0.5rem));
+  border: 1px solid color-mix(in oklab, var(--field-border, var(--border)) 65%, transparent);
+  background-color: var(--field-background, var(--surface));
+  box-shadow: var(--field-shadow);
+  transition:
+    background-color 150ms var(--ease-smooth),
+    border-color 150ms var(--ease-smooth),
+    box-shadow 150ms var(--ease-smooth);
+}
+
+/* Hero UI Secondary InputGroup (`data-variant="secondary"` / `"filled"`): flat surface without outer border at rest */
+.ville-input-group[data-variant="secondary"],
+.ville-input-group[data-variant="filled"],
+.ville-input[data-variant="secondary"],
+.ville-input[data-variant="filled"] {
+  background-color: color-mix(in oklab, var(--foreground) 7%, var(--surface));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .ville-input-group:hover:not(:focus-within) {
+    background-color: var(--field-hover, var(--surface));
+  }
+  .ville-input-group[data-variant="secondary"]:hover:not(:focus-within),
+  .ville-input-group[data-variant="filled"]:hover:not(:focus-within) {
+    background-color: color-mix(in oklab, var(--foreground) 10%, var(--surface));
+  }
+}
+
+.ville-input-group:focus-within {
+  border-color: var(--focus, var(--accent));
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: -1px;
+}
+
+.ville-input-group[data-invalid="true"] {
+  border-color: var(--danger);
+  outline: 2px solid var(--danger);
+  outline-offset: -1px;
+}
+
+.ville-input-group > .ville-input-group-control.ville-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 100%;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding-inline: 0.75rem;
+}
+
+.ville-input-group[data-has-prefix="true"] > .ville-input-group-control.ville-input {
+  padding-inline-start: 0.35rem;
+}
+
+.ville-input-group[data-has-suffix="true"] > .ville-input-group-control.ville-input {
+  padding-inline-end: 0.35rem;
+}
+
+.ville-input-group-prefix,
+.ville-input-group-suffix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--muted-foreground, #a1a1aa);
+  flex-shrink: 0;
+}
+
+.ville-input-group-prefix {
+  padding-inline-start: 0.7rem;
+}
+
+.ville-input-group-suffix {
+  padding-inline-end: 0.45rem;
+}
+
+.ville-input-group-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--muted-foreground, #a1a1aa);
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.ville-input-group-eye-btn:hover {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
 
 .ville-input {
   display: block;

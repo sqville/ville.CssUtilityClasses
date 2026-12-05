@@ -2,7 +2,8 @@
  * Reusable Range Search & Filter Toolbar (`villeuiapp.components.search.SearchToolbar`).
  *
  * Contains the live search `TextField`, `♥ Favorites` filter toggle, `✓ Visited`
- * filter toggle, `Cards | Table (Stage 7B)` view-mode switcher, and match counter.
+ * filter toggle, `Stage 7B Table` view-mode switcher, `Compact` single-line ellipsis
+ * toggle for the Stage 7B Table, and match counter.
  */
 qx.Class.define("villeuiapp.components.search.SearchToolbar", {
   extend: ville.ui.core.Box,
@@ -13,7 +14,11 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
 
     const leftRow = new ville.ui.layout.HGroup();
     leftRow.setGap("sm");
-    leftRow.setStyles({ flex: "1 1 24rem", alignItems: "center", flexWrap: "wrap" });
+    leftRow.setStyles({
+      flex: "1 1 24rem",
+      alignItems: "center",
+      flexWrap: "wrap"
+    });
 
     this.__searchInput = new ville.ui.form.TextField("");
     this.__searchInput.setName("search-ranges");
@@ -29,8 +34,22 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
     this.__btnVisited = new ville.ui.form.ToggleButton("Visited", "CHECK");
     this.__btnVisited.setSize("sm");
 
-    this.__btnTableMode = new ville.ui.form.ToggleButton("Stage 7B Table", "DASHBOARD");
+    this.__btnTableMode = new ville.ui.form.ToggleButton(
+      "Stage 7B Table",
+      "DASHBOARD"
+    );
     this.__btnTableMode.setSize("sm");
+
+    this.__btnCompactTable = new ville.ui.form.ToggleButton(
+      "Compact",
+      "CHECK",
+      true
+    );
+    this.__btnCompactTable.setSize("sm");
+    this.__btnCompactTable.setToolTipText(
+      "Toggle compact single-line ellipsis cells vs. multi-line wrapped cells"
+    );
+    this.__btnCompactTable.exclude();
 
     this.__btnReset = new ville.ui.form.Button("Reset", "CLOSE");
     this.__btnReset.setSize("sm");
@@ -41,6 +60,7 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
       this.__btnFavorites,
       this.__btnVisited,
       this.__btnTableMode,
+      this.__btnCompactTable,
       this.__btnReset
     );
 
@@ -55,6 +75,11 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
     this.add(this.__countLabel);
 
     const emitFilterChange = () => {
+      if (this.__btnTableMode.getValue()) {
+        this.__btnCompactTable.show();
+      } else {
+        this.__btnCompactTable.exclude();
+      }
       this.fireDataEvent("changeFilter", this.getFilterState());
     };
 
@@ -62,6 +87,7 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
     this.__btnFavorites.addListener("changeValue", emitFilterChange);
     this.__btnVisited.addListener("changeValue", emitFilterChange);
     this.__btnTableMode.addListener("changeValue", emitFilterChange);
+    this.__btnCompactTable.addListener("changeValue", emitFilterChange);
 
     this.__btnReset.addListener("execute", () => {
       this.__searchInput.setValue("");
@@ -72,7 +98,7 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
   },
 
   events: {
-    /** Fired when search query, favorites filter, visited filter, or view mode changes. */
+    /** Fired when search query, favorites filter, visited filter, view mode, or compact mode changes. */
     changeFilter: "qx.event.type.Data"
   },
 
@@ -81,6 +107,7 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
     __btnFavorites: null,
     __btnVisited: null,
     __btnTableMode: null,
+    __btnCompactTable: null,
     __btnReset: null,
     __countLabel: null,
 
@@ -89,7 +116,8 @@ qx.Class.define("villeuiapp.components.search.SearchToolbar", {
         query: (this.__searchInput.getValue() || "").trim(),
         onlyFavorites: Boolean(this.__btnFavorites.getValue()),
         onlyVisited: Boolean(this.__btnVisited.getValue()),
-        viewMode: this.__btnTableMode.getValue() ? "table" : "cards"
+        viewMode: this.__btnTableMode.getValue() ? "table" : "cards",
+        compactTable: Boolean(this.__btnCompactTable.getValue())
       };
     },
 

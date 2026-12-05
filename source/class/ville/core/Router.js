@@ -225,15 +225,23 @@ qx.Class.define("ville.core.Router", {
             navEvent.intercept({
               focusReset: "manual",
               scroll: "manual",
-              handler: () =>
-                this._activateMatch(
-                  matched,
-                  extractedPath,
-                  destUrl.searchParams,
-                  state,
-                  navEvent.signal || null,
-                  navType
-                )
+              handler: () => {
+                try {
+                  return this._activateMatch(
+                    matched,
+                    extractedPath,
+                    destUrl.searchParams,
+                    state,
+                    navEvent.signal || null,
+                    navType
+                  );
+                } catch (err) {
+                  if (typeof console !== "undefined" && console.error) {
+                    console.error("[ville.core.Router] Route handler error:", err);
+                  }
+                  throw err;
+                }
+              }
             });
           } else {
             this._activateMatch(

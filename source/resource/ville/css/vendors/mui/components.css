@@ -401,3 +401,238 @@ html[data-ville-theme="mui"] dialog.ville-window {
   color: var(--mui-palette-text-primary);
   box-shadow: var(--mui-shadows-24);
 }
+
+/* ============================================================================
+ * 5. EXTENDED 65-WIDGET MATERIAL UI v9 PARITY (`ATTN-03`)
+ *    Danger Buttons, Typography, Breadcrumbs, FieldSet, InputGroup, PinInput,
+ *    FileUpload, Chips/Tags, CheckedSelectBox, Accordions, Drawers/Sheets,
+ *    Toasts, Tables, Lists, Trees & Indicators
+ * ========================================================================== */
+
+.MuiButton-colorError,
+.MuiButton-root[data-variant="danger"],
+.MuiButton-root[data-variant="destructive"],
+.ville-btn[data-variant="danger"],
+.ville-btn[data-variant="destructive"] {
+  background-color: var(--mui-palette-error-main);
+  border-color: transparent;
+  color: var(--mui-palette-error-contrastText);
+  box-shadow: var(--mui-shadows-2);
+}
+
+@media (hover: hover) {
+  .MuiButton-colorError:hover:not([disabled]),
+  .ville-btn[data-variant="danger"]:hover:not([disabled]),
+  .ville-btn[data-variant="destructive"]:hover:not([disabled]) {
+    background-color: var(--mui-palette-error-dark);
+    box-shadow: var(--mui-shadows-4);
+  }
+}
+
+.ville-menu-separator {
+  height: 1px;
+  background-color: var(--mui-palette-divider);
+  margin: 0.375rem 0;
+  border: none;
+}
+
+.MuiDivider-root,
+.ville-divider {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.75rem;
+  margin-block: 0.625rem;
+  color: var(--mui-palette-text-secondary);
+  font-size: 0.75rem;
+}
+
+.ville-divider::before,
+.ville-divider::after {
+  content: "";
+  flex: 1;
+  border-top: var(--divider-size, 1px) solid var(--mui-palette-divider);
+}
+
+.ville-title {
+  margin: 0;
+  font-family: var(--mui-font-family);
+  font-weight: 600;
+  letter-spacing: 0.0075em;
+  color: var(--mui-palette-text-primary);
+}
+
+.ville-text {
+  margin: 0;
+  font-family: var(--mui-font-family);
+  font-size: 0.875rem;
+  color: var(--mui-palette-text-secondary);
+}
+
+.ville-typography {
+  font-family: var(--mui-font-family);
+  color: var(--mui-palette-text-primary);
+  line-height: 1.5;
+}
+
+.MuiLink-root,
+.ville-anchor {
+  font-family: var(--mui-font-family);
+  font-size: 0.875rem;
+  color: var(--mui-palette-primary-main);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.MuiLink-root:hover,
+.ville-anchor:hover {
+  text-decoration: underline;
+}
+
+.MuiBreadcrumbs-root,
+.ville-breadcrumbs,
+.ville-breadcrumbs-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--mui-palette-text-secondary);
+}
+
+.ville-breadcrumbs-link {
+  color: var(--mui-palette-text-secondary);
+  text-decoration: none;
+}
+
+.ville-breadcrumbs-link:hover {
+  color: var(--mui-palette-primary-main);
+  text-decoration: underline;
+}
+
+.ville-breadcrumbs-current {
+  color: var(--mui-palette-text-primary);
+}
+
+.ville-fieldset {
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-1);
+  color: var(--mui-palette-text-primary);
+  padding: 1rem 1.25rem;
+  margin: 0;
+}
+
+.ville-fieldset-legend {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mui-palette-text-secondary);
+  padding: 0 0.375rem;
+}
+
+html[data-ville-theme="mui"] .ville-input-group {
+  display: flex;
+  align-items: center;
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-outlined-border);
+  background-color: var(--mui-palette-background-paper);
+  transition: border-color 200ms cubic-bezier(0, 0, 0.2, 1), box-shadow 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+html[data-ville-theme="mui"] .ville-input-group:hover:not(:focus-within) {
+  border-color: var(--mui-palette-text-primary);
+}
+
+html[data-ville-theme="mui"] .ville-input-group:focus-within {
+  border-color: var(--mui-palette-primary-main);
+  box-shadow: inset 0 0 0 1px var(--mui-palette-primary-main);
+}
+
+html[data-ville-theme="mui"] .ville-input-group .ville-input {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+html[data-ville-theme="mui"] .MuiChip-root,
+html[data-ville-theme="mui"] .ville-tag {
+  border-radius: 16px;
+  background-color: var(--mui-palette-action-selected);
+  border: 1px solid rgba(var(--mui-palette-primary-mainChannel), 0.32);
+  color: var(--mui-palette-primary-main);
+  font-weight: 500;
+}
+
+html[data-ville-theme="mui"] .ville-disclosure {
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-1);
+  box-shadow: var(--mui-shadows-1);
+}
+
+html[data-ville-theme="mui"] dialog.ville-drawer,
+html[data-ville-theme="mui"] dialog.ville-sheet {
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-8);
+  color: var(--mui-palette-text-primary);
+  box-shadow: var(--mui-shadows-16);
+}
+
+html[data-ville-theme="mui"] .ville-popover,
+html[data-ville-theme="mui"] .ville-tooltip {
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-8);
+  box-shadow: var(--mui-shadows-8);
+}
+
+html[data-ville-theme="mui"] .ville-toast-card {
+  border-radius: var(--mui-shape-borderRadius);
+  background-color: var(--mui-palette-background-paper);
+  background-image: var(--mui-overlays-8);
+  box-shadow: var(--mui-shadows-6);
+}
+
+html[data-ville-theme="mui"] .ville-table,
+html[data-ville-theme="mui"] table.ville-simpletable,
+html[data-ville-theme="mui"] ul.ville-simplelist,
+html[data-ville-theme="mui"] .ville-list,
+html[data-ville-theme="mui"] ul.ville-tree,
+html[data-ville-theme="mui"] .ville-toolbar,
+html[data-ville-theme="mui"] .ville-datechooser,
+html[data-ville-theme="mui"] .ville-colorselector,
+html[data-ville-theme="mui"] .ville-splitpane {
+  border-radius: var(--mui-shape-borderRadius);
+  border: 1px solid var(--mui-palette-divider);
+  background-color: var(--mui-palette-background-paper);
+}
+
+html[data-ville-theme="mui"] .ville-table-viewport > table.ville-simpletable {
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-ville-theme="mui"] .ville-dataview-item:hover,
+html[data-ville-theme="mui"] .ville-simplelist-item:hover,
+html[data-ville-theme="mui"] .ville-table tbody tr:hover td {
+  background-color: var(--mui-palette-action-hover);
+}
+
+html[data-ville-theme="mui"] .ville-dataview-item[aria-selected="true"] {
+  background-color: var(--mui-palette-action-selected);
+  color: var(--mui-palette-primary-main);
+}
+
+html[data-ville-theme="mui"] progress.ville-progressbar,
+html[data-ville-theme="mui"] input[type="range"].ville-slider {
+  accent-color: var(--mui-palette-primary-main);
+}
