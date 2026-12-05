@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "strategyId": "STRAT-QX7-02",
-  "title": "Qooxdoo v7.9.x to Ville UI (@villeui/core Path B) Canonical Class & Architecture Map",
+  "title": "Qooxdoo v7.9.x to Ville UI (@villeui/core Path B) Canonical Class & Architecture Map (Calibrated on ville.Wax)",
   "migrationTiers": {
     "tier1_drop_in": "1:1 class replacement preserving constructor, reactive properties, and data bindings while upgrading to native CSS layout and semantic HTML5.",
     "tier2_property_or_layout": "1:1 or 1:Many replacement where JS pixel layout arguments (flex, width, edge) move to CSS flex/grid or semantic props (variant, size, gap).",
-    "tier3_web_api_native": "Legacy Qooxdoo subsystem replaced by a modern Baseline 2024–2026 Web API or Ville UI first-class service (Navigation API Router, Fetch Store, Web Worker / Wasm, Popover / Top-Layer <dialog>)."
+    "tier3_web_api_native": "Legacy 1&1-era (2005–2015) Qooxdoo subsystem replaced by a modern Baseline 2024–2026 Web API or Ville UI first-class service (Navigation API Router, Fetch Store, Web Worker / Wasm, Popover / Top-Layer <dialog>, WAAPI widget.animate(), native CSS overflow & 3-Layer CSS)."
   },
   "classes": {
     "qx.application.Standalone": {
@@ -18,7 +18,7 @@
       "target": "ville.core.Environment",
       "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "Drops legacy IE/Flash/VML/Silverlight checks; adds 18 memoized Baseline 2024–2026 _lazyChecks (webapi.navigation, webapi.popover, webapi.dialog, webapi.wasm, webapi.worker, css.baseSelect, css.anchorPositioning)."
+      "notes": "Drops legacy IE/Flash/VML/Silverlight checks; adds 21 memoized Baseline 2024–2026 _lazyChecks (webapi.navigation, webapi.popover, webapi.dialog, webapi.wasm, webapi.worker, css.baseSelect, css.anchorPositioning)."
     },
     "qx.bom.History": {
       "target": "ville.core.Router",
@@ -32,23 +32,77 @@
       "pattern": "1:1",
       "notes": "Zero JS layout-queue calculation; delegates box geometry to native CSS Flexbox/Grid and Appearance theme utility classes + data-* state attributes."
     },
+    "qx.ui.core.LayoutItem": {
+      "target": "ville.ui.core.Widget",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Merged directly into ville.ui.core.Widget with CSS-backed width/height/min*/max*/alignX/alignY, setLayoutProperties(), setUserBounds(), and getBounds()."
+    },
+    "qx.ui.core.MContentPadding": {
+      "target": "ville.ui.core.MContentPadding",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Preserved 1:1 mixin forwarding contentPadding to the inner pane subcontrol via CSS padding tokens."
+    },
+    "qx.ui.core.Spacer": {
+      "target": "ville.ui.core.Box",
+      "tier": "tier2_property_or_layout",
+      "pattern": "CSS-Replaced",
+      "notes": "Replace synthetic Spacer widgets with CSS Flexbox justify ('space-between' / 'flex-end' on HGroup/HBox) or a flex: 1 Box."
+    },
+    "qx.ui.core.Blocker": {
+      "target": "Native #top-layer <dialog>::backdrop (ville.ui.overlay.Modal / Drawer / Sheet)",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Retire synthetic z-index blocker divs; native HTML5 <dialog>.showModal() and ::backdrop handle modal blocking, inert background trees, and focus trapping in C++."
+    },
+    "qx.ui.core.MBlocker": {
+      "target": "Native HTMLinert attribute & <dialog>::backdrop",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Use native element inert property or ville.ui.overlay.Modal / Overlay instead of MBlocker."
+    },
+    "qx.ui.core.MNativeOverflow": {
+      "target": "Native CSS overflow-x / overflow-y on ville.ui.core.Widget",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "All Ville UI containers use native browser overflow by default; no separate MNativeOverflow mixin is required."
+    },
+    "qx.ui.core.scroll.AbstractScrollArea": {
+      "target": "ville.ui.container.Scroll",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "Replaces 2008 2D virtual ScrollBar/ScrollSlider/ScrollPane widget trees with a single native CSS overflow: auto container + scrollend events."
+    },
+    "qx.ui.core.scroll.ScrollPane": {
+      "target": "ville.ui.container.Scroll",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "Eliminates synthetic ScrollPane geometry clip math in favor of native browser scrolling and overscroll-behavior."
+    },
     "qx.ui.container.Composite": {
       "target": "ville.ui.core.Box",
       "tier": "tier2_property_or_layout",
       "pattern": "1:1",
-      "notes": "Accepts semantic HTML tag name (new ville.ui.core.Box('section' | 'nav' | 'header' | 'main' | 'aside' | 'div')) or a Ville layout manager (VBox, HBox, Grow)."
+      "notes": "Accepts semantic HTML tag name (new ville.ui.core.Box('section' | 'nav' | 'header' | 'main' | 'aside' | 'div')) or a Ville layout manager (VBox, HBox, Grid, Dock, Grow); ville.ui.container.Composite is also available as a 1:1 alias."
     },
     "qx.ui.container.Stack": {
-      "target": "ville.ui.core.Box",
-      "tier": "tier2_property_or_layout",
+      "target": "ville.ui.container.Stack",
+      "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "Use child.show() / child.exclude() inside ville.ui.core.Box or bind active view to ville.core.Router."
+      "notes": "Direct 1:1 replacement (ville.ui.container.Stack) with optional View Transitions API cross-fade support."
     },
     "qx.ui.container.Scroll": {
-      "target": "ville.ui.core.Box",
-      "tier": "tier2_property_or_layout",
-      "pattern": "CSS-Replaced",
-      "notes": "Eliminates synthetic JS scrollbar widgets; use native CSS overflow-y: auto on semantic containers."
+      "target": "ville.ui.container.Scroll",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 replacement backed by native CSS overflow: auto instead of synthetic JS scrollbars."
+    },
+    "qx.ui.container.SlideBar": {
+      "target": "ville.ui.container.SlideBar",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 replacement using native smooth scrollBy() and scrollend."
     },
     "qx.ui.splitpane.Pane": {
       "target": "ville.ui.splitpane.Pane",
@@ -56,17 +110,53 @@
       "pattern": "1:1",
       "notes": "Uses CSS Flexbox + pointer-captured Splitter (setPointerCapture) without legacy blocker div overlays."
     },
-    "qx.ui.layout.VBox": {
-      "target": "ville.ui.layout.VStack",
-      "tier": "tier2_property_or_layout",
+    "qx.ui.layout.Abstract": {
+      "target": "ville.ui.layout.Abstract",
+      "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "ville.ui.layout.VBox is also available as a direct 1:1 layout manager; VStack provides a single-element CSS flex-column container."
+      "notes": "Preserves custom renderLayout(availWidth, availHeight) subclasses, driven by a shared browser ResizeObserver instead of qx.ui.core.queue.Layout."
+    },
+    "qx.ui.layout.VBox": {
+      "target": "ville.ui.layout.VBox",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Standards-backed QxLayout manager (CSS flex-direction: column); for declarative containers without a separate layout object, use ville.ui.layout.VStack."
     },
     "qx.ui.layout.HBox": {
-      "target": "ville.ui.layout.HGroup",
-      "tier": "tier2_property_or_layout",
+      "target": "ville.ui.layout.HBox",
+      "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "ville.ui.layout.HBox is also available as a direct 1:1 layout manager; HGroup provides a single-element CSS flex-row container."
+      "notes": "Standards-backed QxLayout manager (CSS flex-direction: row); for declarative containers without a separate layout object, use ville.ui.layout.HGroup."
+    },
+    "qx.ui.layout.Dock": {
+      "target": "ville.ui.layout.Dock",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Standards-backed QxLayout manager mapping north/south/west/east/center edges to CSS Grid template areas; for full application shells, consider ville.ui.layout.AppShell."
+    },
+    "qx.ui.layout.Grid": {
+      "target": "ville.ui.layout.Grid",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Standards-backed QxLayout manager mapping row/column/rowSpan/colSpan, setColumnFlex, and setRowFlex directly to native CSS Grid."
+    },
+    "qx.ui.layout.Canvas": {
+      "target": "ville.ui.layout.Canvas",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Standards-backed QxLayout manager mapping left/top/right/bottom/edge layout properties to native CSS positioned layout."
+    },
+    "qx.ui.layout.Grow": {
+      "target": "ville.ui.layout.Grow",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Standards-backed QxLayout manager (CSS Grid 1fr stretch)."
+    },
+    "qx.ui.layout.Flow": {
+      "target": "ville.ui.layout.Flow",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Standards-backed QxLayout manager (CSS Flexbox flex-wrap: wrap)."
     },
     "qx.ui.basic.Label": {
       "target": "ville.ui.basic.Label",
@@ -80,11 +170,17 @@
       "pattern": "1:1",
       "notes": "Renders a native <img loading='lazy' decoding='async'> without qx.io.ImageLoader."
     },
+    "qx.ui.mobile.basic.Image": {
+      "target": "ville.ui.basic.Image",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:1",
+      "notes": "Retires qx.ui.mobile.*; use unified responsive ville.ui.basic.Image or inline SVG icons via ville.ui.icon.Default."
+    },
     "qx.ui.basic.Atom": {
       "target": "ville.ui.core.Box",
       "tier": "tier2_property_or_layout",
       "pattern": "1:Many",
-      "notes": "Compose icon via ville.ui.icon.Default.createElement() + ville.ui.basic.Label or use ville.ui.navigation.NavLink."
+      "notes": "Compose zero-widget icon via ville.ui.icon.Default.createElement() + ville.ui.basic.Label, or use ville.ui.navigation.NavLink / ville.ui.form.Button."
     },
     "qx.ui.form.Button": {
       "target": "ville.ui.form.Button",
@@ -126,13 +222,43 @@
       "target": "ville.ui.form.RadioButton",
       "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "Pair with ville.ui.form.RadioGroup."
+      "notes": "Pair with ville.ui.form.RadioGroup or ville.ui.form.RadioButtonGroup."
+    },
+    "qx.ui.form.RadioGroup": {
+      "target": "ville.ui.form.RadioGroup",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Lightweight selection group controller synchronizing native radio inputs and reactive value/selection bindings without 29.8 KB SingleSelectionManager."
+    },
+    "qx.ui.form.RadioButtonGroup": {
+      "target": "ville.ui.form.RadioButtonGroup",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 visual radio group container."
+    },
+    "qx.ui.form.IRadioItem": {
+      "target": "ville.ui.form.IRadioItem",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 radio item interface."
     },
     "qx.ui.form.SelectBox": {
       "target": "ville.ui.form.NativeSelect",
       "tier": "tier2_property_or_layout",
       "pattern": "1:Many",
       "notes": "Use ville.ui.form.NativeSelect (upgraded with CSS appearance: base-select) for native form selects, or ville.ui.form.SelectBox (Popover + MDataView) for custom rich option templates."
+    },
+    "qx.ui.form.CheckedSelectBox": {
+      "target": "ville.ui.form.CheckedSelectBox",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Path B multi-select dropdown with All/None actions and removable Tag chips."
+    },
+    "qx.ui.form.CheckedList": {
+      "target": "ville.ui.form.CheckedList",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Path B checkable list backed by MDataView."
     },
     "qx.ui.form.List": {
       "target": "ville.ui.list.List",
@@ -146,17 +272,101 @@
       "pattern": "1:1",
       "notes": "Pairs with ville.ui.form.Validator and ville.ui.form.renderer.Abstract subclasses."
     },
+    "qx.ui.toolbar.ToolBar": {
+      "target": "ville.ui.toolbar.ToolBar",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Renders semantic <div role='toolbar'> with consolidated MenuBar support."
+    },
+    "qx.ui.toolbar.Part": {
+      "target": "ville.ui.toolbar.Part",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 toolbar grouping part."
+    },
+    "qx.ui.toolbar.Button": {
+      "target": "ville.ui.toolbar.Button",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 toolbar button extending AbstractButton."
+    },
+    "qx.ui.toolbar.MenuButton": {
+      "target": "ville.ui.toolbar.MenuButton",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 toolbar menu trigger wired to #top-layer Popover Menu."
+    },
+    "qx.ui.toolbar.SplitButton": {
+      "target": "ville.ui.toolbar.SplitButton",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 toolbar split button."
+    },
+    "qx.ui.toolbar.Separator": {
+      "target": "ville.ui.toolbar.Separator",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 toolbar separator."
+    },
+    "qx.ui.menu.Menu": {
+      "target": "ville.ui.menu.Menu",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Uses W3C Popover API (popover='auto') and CSS Anchor Positioning in #top-layer instead of body-appended absolute divs."
+    },
+    "qx.ui.menu.Button": {
+      "target": "ville.ui.menu.Button",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 menu item button with zero child-widget icon/shortcut overhead."
+    },
+    "qx.ui.menu.Separator": {
+      "target": "ville.ui.menu.Separator",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Direct 1:1 menu separator."
+    },
+    "qx.ui.popup.Popup": {
+      "target": "ville.ui.overlay.Popup",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Consolidated under ville.ui.overlay.Popup; uses #top-layer popover='auto' and CSS Anchor Positioning MPlacement."
+    },
+    "qx.ui.popup.Manager": {
+      "target": "Native W3C Popover API Light-Dismiss (popover='auto')",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Remove qx.ui.popup.Manager.getInstance().hideAll() calls; browser #top-layer popover='auto' handles outside-click and Escape light-dismiss natively."
+    },
+    "qx.ui.tooltip.ToolTip": {
+      "target": "ville.ui.overlay.ToolTip",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Consolidated under ville.ui.overlay.ToolTip."
+    },
+    "qx.ui.window.Window": {
+      "target": "ville.ui.overlay.Modal",
+      "tier": "tier2_property_or_layout",
+      "pattern": "1:Many",
+      "notes": "Use ville.ui.overlay.Modal (<dialog>.showModal()), ville.ui.overlay.Drawer / Sheet (for slide-over mobile/desktop drawers), or ville.ui.overlay.Window for floating windows."
+    },
     "qx.ui.table.Table": {
       "target": "ville.ui.table.Table",
       "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "Preserves ITableModel and ville.ui.table.model.Simple API while replacing TableScroller/TablePane with a semantic <table> supporting Tier 1 content-visibility (<250 rows) and Tier 2 windowed DOM virtualization (100k+ rows), pointer-captured column resize, inline cell editing, and W3C CSS.highlights."
+      "notes": "Preserves ITableModel and ville.ui.table.model.{Simple,Filtered,Remote} API while replacing TableScroller/TablePane with a semantic <table> supporting Tier 1/2 virtualization, pinned columns, and W3C CSS.highlights."
     },
     "qx.ui.table.model.Simple": {
       "target": "ville.ui.table.model.Simple",
       "tier": "tier1_drop_in",
       "pattern": "1:1",
       "notes": "100% compatible with setColumns(names, ids), setData(rows), sortByColumn(), and setValue()."
+    },
+    "qx.ui.table.model.Remote": {
+      "target": "ville.ui.table.model.Remote",
+      "tier": "tier1_drop_in",
+      "pattern": "1:1",
+      "notes": "Path B LRU block cache with automatic AbortController cancellation."
     },
     "qx.ui.tree.Tree": {
       "target": "ville.ui.tree.Tree",
@@ -168,7 +378,7 @@
       "target": "ville.ui.tabview.TabView",
       "tier": "tier1_drop_in",
       "pattern": "1:1",
-      "notes": "Uses hidden='until-found' on inactive ville.ui.tabview.Page panels so browser Ctrl+F find-in-page can search across hidden tabs."
+      "notes": "Supports responsiveVertical mode, View Transitions API tab switching, and hidden='until-found' on inactive Page panels."
     },
     "qx.ui.tabview.Page": {
       "target": "ville.ui.tabview.Page",
@@ -176,23 +386,65 @@
       "pattern": "1:1",
       "notes": "Direct 1:1 replacement."
     },
-    "qx.ui.window.Window": {
-      "target": "ville.ui.overlay.Modal",
+    "qx.ui.groupbox.GroupBox": {
+      "target": "ville.ui.form.FieldSet",
       "tier": "tier2_property_or_layout",
       "pattern": "1:Many",
-      "notes": "Use ville.ui.overlay.Modal for modal dialogs (native Top-Layer <dialog>.showModal()) or ville.ui.overlay.Window for non-modal floating windows. Eliminates qx.ui.window.Manager z-index stacking bugs."
-    },
-    "qx.ui.menu.Menu": {
-      "target": "ville.ui.menu.Menu",
-      "tier": "tier1_drop_in",
-      "pattern": "1:1",
-      "notes": "Uses W3C Popover API (popover='auto') and CSS Anchor Positioning in #top-layer instead of body-appended absolute divs."
+      "notes": "Use ville.ui.form.FieldSet (with legendMode: 'checkbox'|'radio' for CheckGroupBox/RadioGroupBox) for form sections, or ville.ui.layout.Paper for generic cards."
     },
     "qx.ui.indicator.ProgressBar": {
       "target": "ville.ui.indicator.ProgressBar",
       "tier": "tier1_drop_in",
       "pattern": "1:1",
       "notes": "Renders native <progress class='ville-progressbar'>."
+    },
+    "qx.ui.decoration.Decorator": {
+      "target": "3-Layer CSS Bundle & Appearance.js (cssUtilityClass / cssStates)",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "Retire Decoration.js and runtime JS Decorator classes; define visual styles in theme Appearance.js + Layer 2 CSS tokens."
+    },
+    "qx.ui.decoration.MBackgroundImage": {
+      "target": "Native CSS background-image / mask-image in Layer 2/3 CSS",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "Retire JS decoration mixins; use CSS background/mask rules or ville.ui.icon.Default SVG sprites."
+    },
+    "qx.ui.decoration.MLinearBackgroundGradient": {
+      "target": "Native CSS linear-gradient() in Layer 2/3 CSS",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "Retire JS gradient decoration mixins; use standard CSS linear-gradient()."
+    },
+    "qx.bom.element.Animation": {
+      "target": "widget.animate() (W3C Web Animations API) or CSS @starting-style",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Replace qx.bom.element.Animation.animate/animateReverse with accessible widget.animate(keyframes, options) (auto-respects prefers-reduced-motion) or declarative CSS @starting-style transitions."
+    },
+    "qx.bom.element.AnimationCss": {
+      "target": "widget.animate() (W3C Web Animations API) or CSS @starting-style",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Replace qx.bom.element.AnimationCss with widget.animate() or Layer 1 CSS transitions (mechanics/dialog.css, mechanics/popover.css)."
+    },
+    "qx.bom.element.Transform": {
+      "target": "Native CSS transform / translate / scale properties or widget.animate()",
+      "tier": "tier3_web_api_native",
+      "pattern": "CSS-Replaced",
+      "notes": "Replace qx.bom.element.Transform.translate/scale with CSS transform rules or WAAPI keyframes."
+    },
+    "qx.bom.MediaQuery": {
+      "target": "window.matchMedia() & CSS @media / @container queries",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Replace qx.bom.MediaQuery with native window.matchMedia('(max-width: 768px)') or declarative AppShell / Drawer responsive CSS."
+    },
+    "qx.bom.Element": {
+      "target": "ville.html.Element / Native DOM addEventListener",
+      "tier": "tier3_web_api_native",
+      "pattern": "Web-API-Replaced",
+      "notes": "Replace qx.bom.Element.addListener with widget.addListener() or native element.addEventListener()."
     },
     "qx.data.Array": {
       "target": "ville.data.Array",

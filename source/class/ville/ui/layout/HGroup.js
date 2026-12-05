@@ -16,18 +16,32 @@ qx.Class.define("ville.ui.layout.HGroup", {
    * @param {string} [component="div"] Root HTML tag name.
    */
   construct(justify, component) {
+    const isOpts = justify != null && typeof justify === "object";
+    const resolvedComponent = isOpts ? justify.component : component;
+
     // @ts-ignore - @qooxdoo/compiler transforms super() inside qx.Class.define
-    super(component);
+    super(resolvedComponent);
 
-    if (justify != null) {
-      this.setJustify(justify);
+    if (isOpts) {
+      if (justify.justify != null) this.setJustify(justify.justify);
+      else this.initJustify();
+      if (justify.align != null) this.setAlign(justify.align);
+      else this.initAlign();
+      if (justify.gap != null) this.setGap(justify.gap);
+      else this.initGap();
+      if (justify.wrap != null) this.setWrap(justify.wrap);
+      else this.initWrap();
+      if (justify.grow != null) this.setGrow(Boolean(justify.grow));
     } else {
-      this.initJustify();
+      if (justify != null) {
+        this.setJustify(justify);
+      } else {
+        this.initJustify();
+      }
+      this.initAlign();
+      this.initGap();
+      this.initWrap();
     }
-
-    this.initAlign();
-    this.initGap();
-    this.initWrap();
   },
 
   properties: {

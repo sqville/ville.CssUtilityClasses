@@ -77,8 +77,8 @@ qx.Class.define("ville.ui.core.Widget", {
     __appearObserver: null,
 
     /**
-     * Schedules a single coalesced `ville.html.Element.flush()` at the end of the
-     * current microtask turn so callers never need to flush manually.
+     * Schedules a single coalesced `ville.html.Element.flush()` (or `ville.native.Element.flush()`
+     * when `"ville.appType" === "native"`) at the end of the current microtask turn.
      */
     scheduleFlush() {
       if (ville.ui.core.Widget.__flushScheduled) {
@@ -87,6 +87,13 @@ qx.Class.define("ville.ui.core.Widget", {
       ville.ui.core.Widget.__flushScheduled = true;
       queueMicrotask(() => {
         ville.ui.core.Widget.__flushScheduled = false;
+        if (
+          ville.core.Environment.get("ville.appType") === "native" &&
+          ville.native &&
+          ville.native.Element
+        ) {
+          ville.native.Element.flush();
+        }
         ville.html.Element.flush();
       });
     },

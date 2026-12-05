@@ -13,6 +13,7 @@ export declare const Serializer: any;
 export declare const HtmlElement: any;
 export declare const HtmlInput: any;
 export declare const HtmlText: any;
+export declare const NativeElement: any;
 export declare const XPath: any;
 export declare const ThemeMeta: any;
 export declare const Widget: any;

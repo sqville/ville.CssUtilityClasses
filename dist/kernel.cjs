@@ -1,4 +1,4 @@
-/* @villeui/core/kernel v0.5.0-alpha.1 — Zero-qx.* ES2025 OOP & Reactive-Property Kernel */
+/* @villeui/core/kernel v1.0.0 — Zero-qx.* ES2025 OOP & Reactive-Property Kernel */
 (function () {
   var g = typeof globalThis !== "undefined" ? globalThis : window;
   g.qx = g.qx || {};

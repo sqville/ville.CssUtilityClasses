@@ -1,13 +1,15 @@
 /**
- * tools/build-core-package.js — @villeui/core Alpha ESM / CJS / SSR / CSS Package Builder
- * (`STRAT-BUILD-06`, `ATTN-04` — v0.5 Chisos Alpha)
+ * tools/build-core-package.js — @villeui/core v1.0.0 ESM / CJS / SSR / NativeScript / CSS Package Builder
+ * (`STRAT-BUILD-06`, `STRAT-BRAIN-01`, `STRAT-NATIVE-01`, `ATTN-04`, `ATTN-09` — v1.0 Guadalupe)
  *
- * Packages all pure Path B `ville.*` classes from `compiled/source/transpiled/ville/**`
- * (topologically ordered via `compiled/source/db.json` load dependencies) into a clean,
- * side-effect-safe `dist/` distribution ready for Vite 8, Laravel 13 + Inertia v3, and Node SSR:
+ * Packages all pure Path B `ville.*` classes from `source/class/ville/**` and
+ * `compiled/source/transpiled/ville/**` (topologically ordered via load dependencies
+ * and standalone source header inspection) into a clean, side-effect-safe `dist/`
+ * distribution ready for Vite 8, Laravel 13 + Inertia v3, Node SSR, and NativeScript V8:
  *  - `dist/kernel.mjs` & `dist/kernel.cjs` & `dist/kernel.d.ts` (`@villeui/core/kernel`)
  *  - `dist/index.mjs` & `dist/index.cjs` & `dist/index.d.ts` (`@villeui/core`)
  *  - `dist/ssr.mjs` & `dist/ssr.cjs` & `dist/ssr.d.ts` (`@villeui/core/ssr`)
+ *  - `dist/nativescript.mjs` & `dist/nativescript.cjs` & `dist/nativescript.d.ts` (`@villeui/core/nativescript`)
  *  - `dist/villeui.css` & `dist/themes/{ville,mantine,obsidian,shadcn,fluent,carbon,mui}.css`
  */
 
@@ -25,7 +27,7 @@ const VENDORS = ["ville", "mantine", "obsidian", "shadcn", "fluent", "carbon", "
  * Curated top-level named exports exposed from `@villeui/core` alongside `{ ville, qx }`.
  */
 const NAMED_EXPORT_MAP = {
-  // Core, Router, Data & IO
+  // Core, Router, Data, IO & NativeScript Bridge
   Router: "ville.core.Router",
   WorkerClient: "ville.core.WorkerClient",
   PartLoader: "ville.io.PartLoader",
@@ -39,6 +41,7 @@ const NAMED_EXPORT_MAP = {
   HtmlElement: "ville.html.Element",
   HtmlInput: "ville.html.Input",
   HtmlText: "ville.html.Text",
+  NativeElement: "ville.native.Element",
   XPath: "ville.dom.XPath",
   ThemeMeta: "ville.ui.theme.manager.Meta",
 
@@ -135,12 +138,12 @@ const NAMED_EXPORT_MAP = {
   RemoteTableModel: "ville.ui.table.model.Remote"
 };
 
-function walkTranspiledVille(transpiledVilleDir, prefix = "ville", out = []) {
-  if (!fs.existsSync(transpiledVilleDir)) return out;
-  for (const ent of fs.readdirSync(transpiledVilleDir, { withFileTypes: true })) {
-    const full = path.join(transpiledVilleDir, ent.name);
+function walkVilleClassDir(dir, prefix = "ville", out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
     if (ent.isDirectory()) {
-      walkTranspiledVille(full, `${prefix}.${ent.name}`, out);
+      walkVilleClassDir(full, `${prefix}.${ent.name}`, out);
     } else if (ent.name.endsWith(".js")) {
       const base = ent.name.slice(0, -3);
       const clsName = `${prefix}.${base}`;
@@ -153,7 +156,55 @@ function walkTranspiledVille(transpiledVilleDir, prefix = "ville", out = []) {
 }
 
 /**
- * Topologically orders all transpiled `ville.*` classes using `db.json` load dependencies,
+ * Extracts `extend`, `include`, and `implement` metadata directly from a raw
+ * `source/class/ville/**` file when it is not yet listed in `compiled/source/db.json`
+ * (enabling 100% standalone `@qooxdoo/compiler`-free builds — `STRAT-BRAIN-01`).
+ */
+function parseRawSourceClassInfo(srcText) {
+  const info = { dependsOn: {} };
+  const extMatch = srcText.match(/\bextend\s*:\s*([a-zA-Z0-9_.]+)/);
+  if (extMatch) {
+    info.extends = extMatch[1].replace(/^qx\./, "ville.");
+  }
+  const incMatch = srcText.match(/\binclude\s*:\s*\[([^\]]*)\]/);
+  if (incMatch) {
+    info.include = incMatch[1]
+      .split(",")
+      .map((s) => s.trim().replace(/^qx\./, "ville."))
+      .filter(Boolean);
+  }
+  const impMatch = srcText.match(/\bimplement\s*:\s*\[([^\]]*)\]/);
+  if (impMatch) {
+    info.implement = impMatch[1]
+      .split(",")
+      .map((s) => s.trim().replace(/^qx\./, "ville."))
+      .filter(Boolean);
+  }
+  return info;
+}
+
+/**
+ * Normalizes raw `qx.Class.define(...)` source files into standalone ES2025 runtime
+ * code when a pre-transpiled file is not present in `compiled/source/transpiled/`,
+ * transforming `super(...)` in `construct` to `<extendClass>.call(this, ...)` and
+ * `super.<method>(...)` in `members` to `<extendClass>.prototype.<method>.call(this, ...)`.
+ */
+function transpileRawVilleSource(srcText) {
+  const extMatch = srcText.match(/\bextend\s*:\s*([a-zA-Z0-9_.]+)/);
+  const superClass = extMatch ? extMatch[1] : "qx.core.Object";
+
+  return srcText
+    .replace(/\bsuper\.([a-zA-Z0-9_$]+)\s*\(\s*\)/g, `${superClass}.prototype.$1.call(this)`)
+    .replace(
+      /\bsuper\.([a-zA-Z0-9_$]+)\s*\(([^)]+)\)/g,
+      `${superClass}.prototype.$1.call(this, $2)`
+    )
+    .replace(/\bsuper\s*\(\s*\)/g, `${superClass}.call(this)`)
+    .replace(/\bsuper\s*\(([^)]+)\)/g, `${superClass}.call(this, $1)`);
+}
+
+/**
+ * Topologically orders all `ville.*` classes using load dependencies,
  * `extends`, `include`, and `implement` edges.
  */
 function sortVilleClassesTopologically(allClasses, classInfoMap) {
@@ -164,7 +215,7 @@ function sortVilleClassesTopologically(allClasses, classInfoMap) {
 
   function visit(cls) {
     if (visited.has(cls) || !classSet.has(cls)) return;
-    if (visiting.has(cls)) return; // Break cycles cleanly
+    if (visiting.has(cls)) return;
     visiting.add(cls);
 
     const info = classInfoMap[cls] || {};
@@ -196,14 +247,15 @@ function sortVilleClassesTopologically(allClasses, classInfoMap) {
     ordered.push(cls);
   }
 
-  // Visit core foundational packages first for deterministic ordering
   const priorityOrder = allClasses.slice().sort((a, b) => {
     const score = (n) =>
       n.startsWith("ville.lang.") || n.startsWith("ville.util.")
         ? 0
         : n.startsWith("ville.core.") || n.startsWith("ville.event.")
         ? 1
-        : n.startsWith("ville.data.") || n.startsWith("ville.html.")
+        : n.startsWith("ville.data.") ||
+          n.startsWith("ville.html.") ||
+          n.startsWith("ville.native.")
         ? 2
         : n.startsWith("ville.theme.") || n.startsWith("ville.ui.theme.")
         ? 3
@@ -226,7 +278,8 @@ function resolveThemeVendorInputs(cwd, vendor) {
     "properties.css",
     "popover.css",
     "dialog.css",
-    "pwa-shell.css"
+    "pwa-shell.css",
+    "icons.css"
   ]
     .map((f) => path.join(mechanicsDir, f))
     .filter((f) => fs.existsSync(f));
@@ -296,7 +349,6 @@ function buildStandaloneThemeCss(cwd, distDir) {
     }
   }
 
-  // Copy flagship `ville.css` to `dist/villeui.css` for `@villeui/core/css`
   fs.copyFileSync(
     path.join(themesDir, "ville.css"),
     path.join(distDir, "villeui.css")
@@ -309,46 +361,77 @@ function buildCorePackage() {
   const distDir = path.resolve(cwd, "dist");
   fs.mkdirSync(distDir, { recursive: true });
 
+  const pkgJson = JSON.parse(
+    fs.readFileSync(path.resolve(cwd, "package.json"), "utf8")
+  );
+  const pkgVersion = pkgJson.version || "1.0.0";
+
   const kernelSrcPath = path.resolve(cwd, "source/resource/ville/core/ville-kernel.js");
   const dbPath = path.resolve(cwd, "compiled/source/db.json");
   const transpiledDir = path.resolve(cwd, "compiled/source/transpiled");
+  const sourceClassDir = path.resolve(cwd, "source/class");
 
   if (!fs.existsSync(kernelSrcPath)) {
     throw new Error(`Missing kernel at ${kernelSrcPath}`);
   }
-  if (!fs.existsSync(dbPath)) {
-    throw new Error(`Missing ${dbPath} — run qx compile first.`);
+
+  const kernelCodeRaw = fs.readFileSync(kernelSrcPath, "utf8");
+  const kernelCodeEsm = kernelCodeRaw.replace(
+    /\n\s*if\s*\(\s*typeof\s+module\s*!==\s*"undefined"\s*&&\s*module\.exports\s*\)\s*\{[\s\S]*?\n\s*\}\n/,
+    "\n"
+  );
+  const db = fs.existsSync(dbPath)
+    ? JSON.parse(fs.readFileSync(dbPath, "utf8"))
+    : { classInfo: {} };
+  const classInfoMap = Object.assign({}, db.classInfo || {});
+
+  const transpiledClasses = walkVilleClassDir(path.join(transpiledDir, "ville"));
+  const rawSourceClasses = walkVilleClassDir(path.join(sourceClassDir, "ville"));
+  const allVilleClasses = Array.from(
+    new Set([...transpiledClasses, ...rawSourceClasses])
+  );
+
+  for (const clsName of allVilleClasses) {
+    if (!classInfoMap[clsName]) {
+      const rawPath = path.join(sourceClassDir, clsName.replace(/\./g, "/") + ".js");
+      if (fs.existsSync(rawPath)) {
+        classInfoMap[clsName] = parseRawSourceClassInfo(
+          fs.readFileSync(rawPath, "utf8")
+        );
+      }
+    }
   }
 
-  const kernelCode = fs.readFileSync(kernelSrcPath, "utf8");
-  const db = JSON.parse(fs.readFileSync(dbPath, "utf8"));
-  const allVilleClasses = walkTranspiledVille(path.join(transpiledDir, "ville"));
   const orderedClasses = sortVilleClassesTopologically(
     allVilleClasses,
-    db.classInfo || {}
+    classInfoMap
   );
 
   // 1. Standalone Kernel (`dist/kernel.mjs` & `dist/kernel.cjs` & `dist/kernel.d.ts`)
-  const kernelPreamble = [
-    `/* @villeui/core/kernel v0.5.0-alpha.1 — Zero-qx.* ES2025 OOP & Reactive-Property Kernel */`,
-    `(function () {`,
-    `  var g = typeof globalThis !== "undefined" ? globalThis : window;`,
-    `  g.qx = g.qx || {};`,
-    `  g.ville = g.ville || {};`,
-    `  g.qx.$$environment = Object.assign({`,
-    `    "qx.dynlocale": false,`,
-    `    "qx.dyntheme": false,`,
-    `    "ville.cssLayout": true,`,
-    `    "ville.cssEngine": "ville",`,
-    `    "ville.kernel.qxAliases": true`,
-    `  }, g.qx.$$environment || {});`,
-    `  g.qx.$$resources = g.qx.$$resources || {};`,
-    `})();`,
-    kernelCode
-  ].join("\n");
+  const makeKernelPreamble = (kSrc) =>
+    [
+      `/* @villeui/core/kernel v${pkgVersion} — Zero-qx.* ES2025 OOP & Reactive-Property Kernel */`,
+      `(function () {`,
+      `  var g = typeof globalThis !== "undefined" ? globalThis : window;`,
+      `  g.qx = g.qx || {};`,
+      `  g.ville = g.ville || {};`,
+      `  g.qx.$$environment = Object.assign({`,
+      `    "qx.dynlocale": false,`,
+      `    "qx.dyntheme": false,`,
+      `    "ville.cssLayout": true,`,
+      `    "ville.cssEngine": "ville",`,
+      `    "ville.kernel.qxAliases": true`,
+      `  }, g.qx.$$environment || {});`,
+      `  g.qx.$$resources = g.qx.$$resources || {};`,
+      `})();`,
+      kSrc
+    ].join("\n");
 
-  const kernelEsm = `${kernelPreamble}\nconst __ville = globalThis.ville;\nconst __qx = globalThis.qx;\nexport { __ville as ville, __qx as qx };\nexport default __ville;\n`;
-  const kernelCjs = `${kernelPreamble}\nmodule.exports = { ville: globalThis.ville, qx: globalThis.qx, default: globalThis.ville };\n`;
+  const kernelPreambleEsm = makeKernelPreamble(kernelCodeEsm);
+  const kernelPreambleCjs = makeKernelPreamble(kernelCodeRaw);
+
+  const kernelEsm = `${kernelPreambleEsm}\nconst __ville = globalThis.ville;\nconst __qx = globalThis.qx;\nexport { __ville as ville, __qx as qx };\nexport default __ville;\n`;
+  const kernelCjs = `${kernelPreambleCjs}\nmodule.exports = { ville: globalThis.ville, qx: globalThis.qx, default: globalThis.ville };\n`;
 
   fs.writeFileSync(path.join(distDir, "kernel.mjs"), kernelEsm, "utf8");
   fs.writeFileSync(path.join(distDir, "kernel.cjs"), kernelCjs, "utf8");
@@ -361,12 +444,22 @@ function buildCorePackage() {
   // 2. Full @villeui/core Library (`dist/index.mjs` & `dist/index.cjs` & `dist/index.d.ts`)
   const classChunks = [];
   for (const clsName of orderedClasses) {
-    const clsFile = path.join(transpiledDir, clsName.replace(/\./g, "/") + ".js");
-    if (fs.existsSync(clsFile)) {
+    const transpiledFile = path.join(transpiledDir, clsName.replace(/\./g, "/") + ".js");
+    const rawSourceFile = path.join(sourceClassDir, clsName.replace(/\./g, "/") + ".js");
+    const useRaw =
+      !fs.existsSync(transpiledFile) ||
+      (fs.existsSync(rawSourceFile) &&
+        fs.statSync(rawSourceFile).mtimeMs > fs.statSync(transpiledFile).mtimeMs);
+
+    if (!useRaw && fs.existsSync(transpiledFile)) {
       const src = fs
-        .readFileSync(clsFile, "utf8")
+        .readFileSync(transpiledFile, "utf8")
         .replace(/\/\/# sourceMappingURL=.*$/gm, "");
       classChunks.push(`/* === ${clsName} === */\n${src}`);
+    } else if (fs.existsSync(rawSourceFile)) {
+      const rawSrc = fs.readFileSync(rawSourceFile, "utf8");
+      const transpiledSrc = transpileRawVilleSource(rawSrc);
+      classChunks.push(`/* === ${clsName} (Standalone Transpiled) === */\n${transpiledSrc}`);
     }
   }
 
@@ -385,17 +478,18 @@ function buildCorePackage() {
     dtsExportLines.push(`export declare const ${exportName}: any;`);
   }
 
-  const coreBody = [
-    `/* @villeui/core v0.5.0-alpha.1 — ${orderedClasses.length} Pure Path B Classes (0 qx.* files, Side-Effect-Safe ESM/CJS) */`,
-    kernelPreamble,
-    ...classChunks,
-    `const __ville = globalThis.ville;`,
-    `const __qx = globalThis.qx;`,
-    ...namedConstLines
-  ].join("\n\n");
+  const makeCoreBody = (preamble) =>
+    [
+      `/* @villeui/core v${pkgVersion} — ${orderedClasses.length} Pure Path B Classes (0 qx.* files, Side-Effect-Safe ESM/CJS) */`,
+      preamble,
+      ...classChunks,
+      `const __ville = globalThis.ville;`,
+      `const __qx = globalThis.qx;`,
+      ...namedConstLines
+    ].join("\n\n");
 
-  const indexEsm = `${coreBody}\n\nexport { __ville as ville, __qx as qx, ${namedExportNames.join(", ")} };\nexport default __ville;\n`;
-  const indexCjs = `${coreBody}\n\nmodule.exports = { ville: __ville, qx: __qx, default: __ville, ${namedExportNames.join(", ")} };\n`;
+  const indexEsm = `${makeCoreBody(kernelPreambleEsm)}\n\nexport { __ville as ville, __qx as qx, ${namedExportNames.join(", ")} };\nexport default __ville;\n`;
+  const indexCjs = `${makeCoreBody(kernelPreambleCjs)}\n\nmodule.exports = { ville: __ville, qx: __qx, default: __ville, ${namedExportNames.join(", ")} };\n`;
 
   fs.writeFileSync(path.join(distDir, "index.mjs"), indexEsm, "utf8");
   fs.writeFileSync(path.join(distDir, "index.cjs"), indexCjs, "utf8");
@@ -415,13 +509,6 @@ function buildCorePackage() {
   const ssrEsm = [
     `import { ville, qx, Serializer } from "./index.mjs";`,
     ``,
-    `/**`,
-    ` * Renders a Ville UI Widget, Virtual HTML Element, or factory function to an SSR HTML string.`,
-    ` *`,
-    ` * @param {Object|Function} rootOrFactory`,
-    ` * @param {Object} [options]`,
-    ` * @returns {string}`,
-    ` */`,
     `export function renderToString(rootOrFactory, options = {}) {`,
     `  const target = typeof rootOrFactory === "function" ? rootOrFactory() : rootOrFactory;`,
     `  if (!target) return "";`,
@@ -471,14 +558,74 @@ function buildCorePackage() {
     "utf8"
   );
 
-  // 4. Standalone 7-Theme CSS Stylesheets (`dist/villeui.css` & `dist/themes/*.css`)
+  // 4. Dedicated NativeScript iOS & Android Entry (`dist/nativescript.{mjs,cjs,d.ts}` — `STRAT-NATIVE-01`)
+  const nsEsm = [
+    `import * as core from "./index.mjs";`,
+    `const { NativeElement } = core;`,
+    ``,
+    `export function enableNativeScriptMode(nsCoreModule) {`,
+    `  if (NativeElement && typeof NativeElement.registerNativeScriptCore === "function") {`,
+    `    NativeElement.registerNativeScriptCore(nsCoreModule);`,
+    `  }`,
+    `  return NativeElement;`,
+    `}`,
+    ``,
+    `export function renderNativeTree(rootOrFactory, options = {}) {`,
+    `  if (!NativeElement || typeof NativeElement.renderNativeTree !== "function") {`,
+    `    throw new Error("ville.native.Element is not available in @villeui/core/nativescript.");`,
+    `  }`,
+    `  return NativeElement.renderNativeTree(rootOrFactory, options);`,
+    `}`,
+    ``,
+    `export * from "./index.mjs";`,
+    `export default { ...core, enableNativeScriptMode, renderNativeTree };`,
+    ``
+  ].join("\n");
+
+  const nsCjs = [
+    `const core = require("./index.cjs");`,
+    `function enableNativeScriptMode(nsCoreModule) {`,
+    `  if (core.NativeElement && typeof core.NativeElement.registerNativeScriptCore === "function") {`,
+    `    core.NativeElement.registerNativeScriptCore(nsCoreModule);`,
+    `  }`,
+    `  return core.NativeElement;`,
+    `}`,
+    `function renderNativeTree(rootOrFactory, options = {}) {`,
+    `  if (!core.NativeElement || typeof core.NativeElement.renderNativeTree !== "function") {`,
+    `    throw new Error("ville.native.Element is not available in @villeui/core/nativescript.");`,
+    `  }`,
+    `  return core.NativeElement.renderNativeTree(rootOrFactory, options);`,
+    `}`,
+    `module.exports = Object.assign({}, core, {`,
+    `  enableNativeScriptMode,`,
+    `  renderNativeTree,`,
+    `  default: Object.assign({}, core, { enableNativeScriptMode, renderNativeTree })`,
+    `});`,
+    ``
+  ].join("\n");
+
+  fs.writeFileSync(path.join(distDir, "nativescript.mjs"), nsEsm, "utf8");
+  fs.writeFileSync(path.join(distDir, "nativescript.cjs"), nsCjs, "utf8");
+  fs.writeFileSync(
+    path.join(distDir, "nativescript.d.ts"),
+    [
+      `export * from "./index.d.ts";`,
+      `export declare const NativeElement: any;`,
+      `export declare function enableNativeScriptMode(nsCoreModule?: any): any;`,
+      `export declare function renderNativeTree(rootOrFactory: any, options?: Record<string, any>): any;`,
+      ``
+    ].join("\n"),
+    "utf8"
+  );
+
+  // 5. Standalone 7-Theme CSS Stylesheets (`dist/villeui.css` & `dist/themes/*.css`)
   const emittedThemes = buildStandaloneThemeCss(cwd, distDir);
 
   console.log(
-    `✅ [@villeui/core] Built dist/{index,kernel,ssr}.{mjs,cjs,d.ts} (${orderedClasses.length} Path B classes, 0 qx.* files)`
+    `✅ [@villeui/core v${pkgVersion}] Built dist/{index,kernel,ssr,nativescript}.{mjs,cjs,d.ts} (${orderedClasses.length} Path B classes, 0 qx.* files)`
   );
   console.log(
-    `✅ [@villeui/core] Built dist/villeui.css & ${emittedThemes.length} standalone vendor stylesheets (${emittedThemes.join(", ")})`
+    `✅ [@villeui/core v${pkgVersion}] Built dist/villeui.css & ${emittedThemes.length} standalone vendor stylesheets (${emittedThemes.join(", ")})`
   );
 }
 

@@ -17,25 +17,37 @@ qx.Class.define("ville.ui.layout.VStack", {
    * @param {string} [component="div"] Root HTML tag name.
    */
   construct(align, justify, gap, component) {
+    const isOpts = align != null && typeof align === "object";
+    const resolvedComponent = isOpts ? align.component : component;
+
     // @ts-ignore - @qooxdoo/compiler transforms super() inside qx.Class.define
-    super(component);
+    super(resolvedComponent);
 
-    if (align != null) {
-      this.setAlign(align);
+    if (isOpts) {
+      if (align.align != null) this.setAlign(align.align);
+      else this.initAlign();
+      if (align.justify != null) this.setJustify(align.justify);
+      else this.initJustify();
+      if (align.gap != null) this.setGap(align.gap);
+      else this.initGap();
     } else {
-      this.initAlign();
-    }
+      if (align != null) {
+        this.setAlign(align);
+      } else {
+        this.initAlign();
+      }
 
-    if (justify != null) {
-      this.setJustify(justify);
-    } else {
-      this.initJustify();
-    }
+      if (justify != null) {
+        this.setJustify(justify);
+      } else {
+        this.initJustify();
+      }
 
-    if (gap != null) {
-      this.setGap(gap);
-    } else {
-      this.initGap();
+      if (gap != null) {
+        this.setGap(gap);
+      } else {
+        this.initGap();
+      }
     }
   },
 

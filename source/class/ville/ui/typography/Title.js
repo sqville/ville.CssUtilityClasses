@@ -18,14 +18,21 @@ qx.Class.define("ville.ui.typography.Title", {
   construct(order, text) {
     super();
 
-    if (order !== undefined) {
-      this.setOrder(order);
+    let resolvedOrder = order;
+    let resolvedText = text;
+    if (typeof order === "string" && (typeof text === "number" || text === undefined)) {
+      resolvedText = order;
+      resolvedOrder = typeof text === "number" ? text : 1;
+    }
+
+    if (resolvedOrder !== undefined) {
+      this.setOrder(resolvedOrder);
     } else {
       this.initOrder();
     }
 
-    if (text != null) {
-      this.setText(text);
+    if (resolvedText != null) {
+      this.setText(resolvedText);
     }
   },
 

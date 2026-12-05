@@ -15,10 +15,12 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAP_PATH = path.resolve(
+const LOCAL_MAP_PATH = path.resolve(__dirname, "QX7_TO_VILLEUI_CLASS_MAP.json");
+const REPO_MAP_PATH = path.resolve(
   __dirname,
   "../llms/migration/QX7_TO_VILLEUI_CLASS_MAP.json"
 );
+const MAP_PATH = fs.existsSync(LOCAL_MAP_PATH) ? LOCAL_MAP_PATH : REPO_MAP_PATH;
 
 function walkJsFiles(dir, fileList = []) {
   if (!fs.existsSync(dir)) return fileList;

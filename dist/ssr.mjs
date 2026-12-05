@@ -1,12 +1,5 @@
 import { ville, qx, Serializer } from "./index.mjs";
 
-/**
- * Renders a Ville UI Widget, Virtual HTML Element, or factory function to an SSR HTML string.
- *
- * @param {Object|Function} rootOrFactory
- * @param {Object} [options]
- * @returns {string}
- */
 export function renderToString(rootOrFactory, options = {}) {
   const target = typeof rootOrFactory === "function" ? rootOrFactory() : rootOrFactory;
   if (!target) return "";
