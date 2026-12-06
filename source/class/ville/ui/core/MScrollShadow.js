@@ -54,7 +54,7 @@ qx.Mixin.define("ville.ui.core.MScrollShadow", {
   },
 
   members: {
-    /** @type {ville.ui.core.Widget|null} @private */
+    /** @type {ville.ui.core.Widget|ville.html.Element|null} @private */
     __scrollShadowTarget: null,
 
     /** @type {ResizeObserver|null} @private */
@@ -65,32 +65,58 @@ qx.Mixin.define("ville.ui.core.MScrollShadow", {
 
     /**
      * Binds `MScrollShadow` overflow tracking to a target scrollable widget
-     * (defaults to `this` if no child control is passed).
+     * or `ville.html.Element` (defaults to `this` if no child control is passed).
      *
-     * @param {ville.ui.core.Widget} [targetWidget=this]
+     * @param {ville.ui.core.Widget|ville.html.Element} [targetWidget=this]
+     * @param {"vertical"|"horizontal"|"both"} [orientation]
      * @protected
      */
-    _bindScrollShadowTarget(targetWidget) {
+    _bindScrollShadowTarget(targetWidget, orientation) {
+      if (orientation && typeof this.setScrollShadowOrientation === "function") {
+        this.setScrollShadowOrientation(orientation);
+      }
       const target = targetWidget || this;
       this.__scrollShadowTarget = target;
-      target.addClass("ville-scroll-shadow");
+      if (typeof target.addClass === "function") {
+        target.addClass("ville-scroll-shadow");
+      }
       this._applyScrollShadowConfig();
+
+      const contentEl =
+        typeof target.getContentElement === "function"
+          ? target.getContentElement()
+          : target;
 
       if (!this.__scrollShadowListenerBound) {
         this.__scrollShadowListenerBound = true;
-        target.getContentElement().addListener("scroll", () => {
-          this.updateScrollShadow();
-        });
-        target.addListener("appear", () => {
-          this._ensureScrollShadowObserver();
-          this.updateScrollShadow();
-        });
+        if (contentEl && typeof contentEl.addListener === "function") {
+          contentEl.addListener("scroll", () => {
+            this.updateScrollShadow();
+          });
+        }
+        if (typeof target.addListener === "function") {
+          target.addListener("appear", () => {
+            this._ensureScrollShadowObserver();
+            this.updateScrollShadow();
+          });
+        }
       }
 
       queueMicrotask(() => {
         this._ensureScrollShadowObserver();
         this.updateScrollShadow();
       });
+    },
+
+    /**
+     * Alias for `_bindScrollShadowTarget(targetOrElement, orientation)`.
+     *
+     * @param {ville.ui.core.Widget|ville.html.Element} [targetOrElement=this]
+     * @param {"vertical"|"horizontal"|"both"} [orientation]
+     * @protected
+     */
+    _observeScrollShadow(targetOrElement, orientation) {
+      return this._bindScrollShadowTarget(targetOrElement, orientation);
     },
 
     _ensureScrollShadowObserver() {
@@ -101,7 +127,14 @@ qx.Mixin.define("ville.ui.core.MScrollShadow", {
         return;
       }
       const target = this.__scrollShadowTarget || this;
-      const domEl = target.getContentElement().getDomElement();
+      const contentEl =
+        target && typeof target.getContentElement === "function"
+          ? target.getContentElement()
+          : target;
+      const domEl =
+        contentEl && typeof contentEl.getDomElement === "function"
+          ? contentEl.getDomElement()
+          : null;
       if (!domEl) return;
 
       this.__scrollShadowResizeObserver = new ResizeObserver(() => {
@@ -134,9 +167,13 @@ qx.Mixin.define("ville.ui.core.MScrollShadow", {
      */
     updateScrollShadow() {
       const target = this.__scrollShadowTarget || this;
+      const contentEl =
+        target && typeof target.getContentElement === "function"
+          ? target.getContentElement()
+          : target;
       const domEl =
-        target && target.getContentElement()
-          ? target.getContentElement().getDomElement()
+        contentEl && typeof contentEl.getDomElement === "function"
+          ? contentEl.getDomElement()
           : null;
 
       if (!domEl || !this.getScrollShadowEnabled()) {

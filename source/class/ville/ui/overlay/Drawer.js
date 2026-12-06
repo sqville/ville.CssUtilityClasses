@@ -43,7 +43,7 @@ qx.Class.define("ville.ui.overlay.Drawer", {
     const pane = this.getChildControl("pane", true);
     if (pane) {
       pane.addClass("ville-drawer-body");
-      this._observeScrollShadow(pane.getContentElement(), "vertical");
+      this._bindScrollShadowTarget(pane, "vertical");
     }
   },
 

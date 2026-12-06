@@ -1645,3 +1645,151 @@ input.sixman-sql-input {
   border-bottom: 1px solid var(--wtx-border);
 }
 
+/* ============================================================================
+ * 12. MOBILE VIEWPORT APPSHELL DRAWER & FULL-BLEED HEADER/MAIN (`<= 768px`)
+ *     Matches Laravel Starter Kit mobile ergonomics:
+ *     - Reuses the header's sidebar collapse button (`btnToggleSidebar`) to open
+ *       the left navigation sidebar inside a slide-over Drawer with backdrop.
+ *     - Removes outer inset margins and rounded corners on `<header>` and `<main>`
+ *       so mobile phones get 100% edge-to-edge horizontal screen real estate.
+ *     - Keeps header controls on a single non-wrapping horizontal row.
+ * ========================================================================== */
+.wtx-mobile-sidebar-backdrop {
+  display: none;
+}
+
+.wtx-topbar-right {
+  flex-wrap: nowrap !important;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .wtx-appshell-grid,
+  .wtx-appshell-grid[data-sidebar-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 3.25rem minmax(0, 1fr) !important;
+    grid-template-areas:
+      "header"
+      "main" !important;
+  }
+
+  /* Full-bleed header and main area with zero rounded corners & zero outer margin */
+  .wtx-topbar {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    height: 3.25rem !important;
+    min-height: 3.25rem !important;
+    padding: 0 0.75rem !important;
+    gap: 0.5rem !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .wtx-topbar-left {
+    flex: 1 1 0%;
+    min-width: 0;
+    gap: 0.45rem;
+    overflow: hidden;
+  }
+
+  .wtx-topbar-left .ville-breadcrumbs,
+  .wtx-topbar-left .ville-breadcrumbs-list {
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0;
+  }
+
+  .wtx-topbar-right {
+    gap: 0.4rem !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .wtx-main-content {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 0.95rem 0.85rem 1.75rem !important;
+    gap: 1rem !important;
+  }
+
+  /* Left sidebar becomes a slide-out off-canvas Drawer on mobile phones */
+  .wtx-sidebar,
+  .wtx-sidebar[data-collapsed="true"] {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(82dvw, 17.5rem) !important;
+    max-width: 82dvw !important;
+    height: 100dvh !important;
+    padding: 0.95rem 0.85rem !important;
+    align-items: stretch !important;
+    background-color: var(--wtx-bg-canvas) !important;
+    border-right: 1px solid var(--wtx-border-strong) !important;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.75) !important;
+    z-index: 260 !important;
+    transform: translateX(-105%);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto !important;
+  }
+
+  .wtx-appshell-grid[data-mobile-drawer-open="true"] .wtx-sidebar {
+    transform: translateX(0);
+  }
+
+  /* Always display full labels & subgroup inside the mobile Drawer even if desktop was collapsed */
+  .wtx-sidebar[data-collapsed="true"] .wtx-brand-title,
+  .wtx-sidebar[data-collapsed="true"] .wtx-sidebar-section-label,
+  .wtx-sidebar[data-collapsed="true"] .wtx-user-trigger-text,
+  .wtx-sidebar[data-collapsed="true"] .wtx-user-trigger-chevron,
+  .wtx-sidebar[data-collapsed="true"] .ville-navlink-chevron {
+    display: revert !important;
+  }
+
+  .wtx-sidebar[data-collapsed="true"] .wtx-sidebar-top .ville-navlink {
+    justify-content: flex-start !important;
+    padding: 0.375rem 0.75rem !important;
+    font-size: 0.875rem !important;
+    gap: 0.5rem !important;
+  }
+
+  /* Mobile Drawer Backdrop */
+  .wtx-mobile-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 250;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+
+  .wtx-appshell-grid[data-mobile-drawer-open="true"] .wtx-mobile-sidebar-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Mobile card & tab responsiveness */
+  .wtx-ranges-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .wtx-activity-panel,
+  .wtx-detail-data-card,
+  .wtx-detail-notes-card,
+  .wtx-stat-card {
+    padding: 1rem !important;
+  }
+
+  .wtx-segmented-group {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

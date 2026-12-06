@@ -3,8 +3,10 @@
  *
  * Aligns 100% with the 2026-12-01 WAI-ARIA Landmark & Scrolling Best Practices:
  *  - Flat top-level landmark siblings inside the CSS Grid AppShell root:
- *    1. `<nav aria-label="Primary">` (Collapsible left navigation sidebar — no right border!)
- *    2. `<header>` (Pinned top orientation bar containing the sidebar collapse toggle
+ *    1. `<nav aria-label="Primary">` (Collapsible left navigation sidebar on desktop;
+ *       slide-out left Drawer on mobile viewports `<= 768px` toggled by the header's
+ *       sidebar collapse button, matching the Laravel Starter Kits)
+ *    2. `<header>` (Pinned top orientation bar containing the sidebar collapse/drawer toggle
  *       and `<nav aria-label="Breadcrumb">` `ville.ui.navigation.Breadcrumbs`)
  *    3. `<main id="main-content" tabindex="-1">` (Sole independently scrollable page body
  *       hosting `Dashboard`, `RangeSearch`, `RangeDetails`, `SettingsView`, and `AdminView`)
@@ -30,6 +32,15 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     this.__primaryNav.addClass("wtx-sidebar");
     this.__primaryNav.setAttribute("aria-label", "Primary");
     this.__isCollapsed = false;
+    this.__mobileDrawerOpen = false;
+
+    // Mobile Drawer Backdrop (tapping outside the drawer closes it on phones <= 768px)
+    this.__mobileBackdrop = new ville.ui.core.Box("div");
+    this.__mobileBackdrop.addClass("wtx-mobile-sidebar-backdrop");
+    this.__mobileBackdrop.setAttribute("aria-hidden", "true");
+    this.__mobileBackdrop.getContentElement().addListener("click", () => {
+      this._setMobileDrawerOpen(false);
+    });
 
     const navTop = new ville.ui.core.Box("div");
     navTop.addClass("wtx-sidebar-top");
@@ -40,6 +51,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       "sidebar"
     );
     brandAnchor.addListener("navigateWelcome", () => {
+      this._setMobileDrawerOpen(false);
       this.requestNavigation("welcome");
     });
 
@@ -55,6 +67,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     );
     this.__navDashboard.setActive(true);
     this.__navDashboard.addListener("execute", () => {
+      this._setMobileDrawerOpen(false);
       this.showSubView("dashboard");
     });
 
@@ -80,13 +93,14 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     );
     this.__navAllRanges.addClass("wtx-nav-sublink");
     this.__navAllRanges.addListener("execute", () => {
+      this._setMobileDrawerOpen(false);
       this.showSubView("all-ranges");
     });
 
     this.__rangesSubgroup.add(this.__navAllRanges);
 
     this.__navRangesParent.addListener("execute", () => {
-      if (this.__isCollapsed) {
+      if (this.__isCollapsed && !this._isMobileViewport()) {
         this.showSubView("all-ranges");
         return;
       }
@@ -111,6 +125,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       "button"
     );
     this.__navAdmin.addListener("execute", () => {
+      this._setMobileDrawerOpen(false);
       this.showSubView("admin");
     });
 
@@ -167,6 +182,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     );
     navPopSettings.addListener("execute", () => {
       this._setUserPopoverOpen(false);
+      this._setMobileDrawerOpen(false);
       this.showSubView("settings");
     });
 
@@ -178,6 +194,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     );
     navPopLogout.addListener("execute", () => {
       this._setUserPopoverOpen(false);
+      this._setMobileDrawerOpen(false);
       this.requestNavigation("welcome");
     });
 
@@ -237,6 +254,12 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this._setUserPopoverOpen(false);
       };
       document.addEventListener("pointerdown", this.__onDocumentOutsideClick, true);
+
+      document.addEventListener("keydown", (evt) => {
+        if (evt && evt.key === "Escape" && this.__mobileDrawerOpen) {
+          this._setMobileDrawerOpen(false);
+        }
+      });
     }
 
     navFooter.add(this.__userPopover, this.__userTrigger);
@@ -255,6 +278,14 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     btnToggleSidebar.setAriaLabel("Toggle left navigation sidebar");
     btnToggleSidebar.setToolTipText("Collapse / Expand Primary Sidebar");
     btnToggleSidebar.addListener("execute", () => {
+      if (this._isMobileViewport()) {
+        const nextOpen = !this.__mobileDrawerOpen;
+        if (nextOpen && this.__navRangesParent.getOpened()) {
+          this.__rangesSubgroup.show();
+        }
+        this._setMobileDrawerOpen(nextOpen);
+        return;
+      }
       this.__isCollapsed = !this.__isCollapsed;
       this.__primaryNav.setAttribute(
         "data-collapsed",
@@ -280,8 +311,9 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     topbarLeft.add(btnToggleSidebar, this.__breadcrumbs);
 
     const topbarRight = new ville.ui.layout.HGroup();
+    topbarRight.addClass("wtx-topbar-right");
     topbarRight.setGap("lg");
-    topbarRight.setStyles({ alignItems: "center" });
+    topbarRight.setStyles({ alignItems: "center", flexWrap: "nowrap" });
 
     const initialInfoText =
       "Router: Navigation API · IndexedDB: 30 Ranges Active";
@@ -373,8 +405,8 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
       this.__adminPage
     );
 
-    // Mount `<nav aria-label="Primary">`, `<header>`, and `<main id="main-content">` as top-level siblings!
-    this.add(this.__primaryNav, this.__topHeader, this.__mainArea);
+    // Mount `<nav aria-label="Primary">`, mobile backdrop, `<header>`, and `<main id="main-content">` as top-level siblings!
+    this.add(this.__primaryNav, this.__mobileBackdrop, this.__topHeader, this.__mainArea);
 
     store.addListener("changeUser", () => {
       this.__triggerAvatar.setValue(store.getUserInitials());
@@ -388,9 +420,11 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
 
   members: {
     __primaryNav: null,
+    __mobileBackdrop: null,
     __topHeader: null,
     __mainArea: null,
     __isCollapsed: false,
+    __mobileDrawerOpen: false,
     __popoverOpen: false,
     __onDocumentOutsideClick: null,
     __activeSubView: "dashboard",
@@ -417,6 +451,29 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
     __rangeDetailsPage: null,
     __settingsPage: null,
     __adminPage: null,
+
+    _isMobileViewport() {
+      return (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 768px)").matches
+      );
+    },
+
+    _setMobileDrawerOpen(open) {
+      this.__mobileDrawerOpen = Boolean(open);
+      this.setAttribute(
+        "data-mobile-drawer-open",
+        this.__mobileDrawerOpen ? "true" : "false"
+      );
+      this.__primaryNav.setAttribute(
+        "data-mobile-open",
+        this.__mobileDrawerOpen ? "true" : "false"
+      );
+      if (!this.__mobileDrawerOpen) {
+        this._setUserPopoverOpen(false);
+      }
+    },
 
     _setUserPopoverOpen(open) {
       this.__popoverOpen = Boolean(open);
@@ -456,6 +513,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
      * @param {boolean} [fromRouter=false] True when invoked from `ville.core.Router`
      */
     showSubView(subView, payload = null, fromRouter = false) {
+      this._setMobileDrawerOpen(false);
       if (!fromRouter) {
         this.requestNavigation(subView, payload);
         return;
@@ -485,7 +543,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this.__navDashboard.setActive(false);
         this.__navAdmin.setActive(false);
         this.__navRangesParent.setOpened(true);
-        if (!this.__isCollapsed) {
+        if (!this.__isCollapsed || this._isMobileViewport()) {
           this.__rangesSubgroup.show();
         }
         this.__navAllRanges.setActive(true);
@@ -508,7 +566,7 @@ qx.Class.define("villeuiapp.pages.app.AppShell", {
         this.__navDashboard.setActive(false);
         this.__navAdmin.setActive(false);
         this.__navRangesParent.setOpened(true);
-        if (!this.__isCollapsed) {
+        if (!this.__isCollapsed || this._isMobileViewport()) {
           this.__rangesSubgroup.show();
         }
         this.__navAllRanges.setActive(true);

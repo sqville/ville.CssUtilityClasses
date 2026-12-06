@@ -523,7 +523,7 @@ html[data-ville-theme="fluent"] .ville-tooltip {
  * ========================================================================== */
 
 html[data-ville-theme="fluent"] .ville-tabview-bar {
-  border-bottom: 1px solid var(--colorNeutralStroke2);
+  border-bottom: none;
   gap: 0.125rem;
   padding-bottom: 0;
 }
@@ -573,6 +573,37 @@ html[data-ville-theme="fluent"] .ville-tabview-button[data-active="true"] {
 html[data-ville-theme="fluent"] .ville-tabview-button[data-active="true"]::after {
   background-color: var(--colorCompoundBrandStroke);
   transform: scaleX(1);
+}
+
+/* Fluent 2 Vertical TabList (`aria-orientation="vertical"`):
+   Left-aligned tab labels + 3px rounded vertical pill indicator on the left edge */
+html[data-ville-theme="fluent"] .ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button {
+  justify-content: flex-start !important;
+  text-align: left;
+  padding-inline-start: 0.75rem;
+  padding-inline-end: 0.75rem;
+}
+
+html[data-ville-theme="fluent"] .ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button::after {
+  left: 0;
+  right: auto;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 3px;
+  height: auto;
+  transform: scaleY(0.35);
+}
+
+@media (hover: hover) {
+  html[data-ville-theme="fluent"] .ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button:hover:not([data-active="true"])::after {
+    background-color: var(--colorNeutralStroke1Hover);
+    transform: scaleY(0.75);
+  }
+}
+
+html[data-ville-theme="fluent"] .ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button[data-active="true"]::after {
+  background-color: var(--colorCompoundBrandStroke);
+  transform: scaleY(1);
 }
 
 html[data-ville-theme="fluent"] .ville-toolbar,
@@ -706,17 +737,35 @@ html[data-ville-theme="fluent"] .ville-table-viewport > table.ville-simpletable 
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: var(--fontSizeBase200);
+  font-size: var(--fontSizeBase300);
   color: var(--colorNeutralForeground2);
 }
 
+.ville-breadcrumbs-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .ville-breadcrumbs-link {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--borderRadiusSmall);
+  font: inherit;
   color: var(--colorNeutralForeground2);
   text-decoration: none;
+  cursor: pointer;
+  transition:
+    color var(--durationFaster) var(--curveEasyEase),
+    background-color var(--durationFaster) var(--curveEasyEase);
 }
 
 .ville-breadcrumbs-link:hover {
   color: var(--colorNeutralForeground1);
+  background-color: var(--colorSubtleBackgroundHover);
   text-decoration: underline;
 }
 
@@ -727,7 +776,20 @@ html[data-ville-theme="fluent"] .ville-table-viewport > table.ville-simpletable 
 
 html[data-ville-theme="fluent"] .ville-navlink {
   position: relative;
+  width: 100%;
+  justify-content: flex-start;
   border-radius: var(--borderRadiusMedium);
+  color: var(--colorNeutralForeground2);
+  transition:
+    background-color var(--durationFaster) var(--curveEasyEase),
+    color var(--durationFaster) var(--curveEasyEase);
+}
+
+@media (hover: hover) {
+  html[data-ville-theme="fluent"] .ville-navlink:hover:not([disabled]):not([aria-disabled="true"]):not([data-active="true"]) {
+    background-color: var(--colorSubtleBackgroundHover) !important;
+    color: var(--colorNeutralForeground1) !important;
+  }
 }
 
 html[data-ville-theme="fluent"] .ville-navlink[data-active="true"] {
@@ -828,3 +890,132 @@ html[data-ville-theme="fluent"] progress.ville-progressbar,
 html[data-ville-theme="fluent"] input[type="range"].ville-slider {
   accent-color: var(--colorCompoundBrandBackground);
 }
+/* ============================================================================
+ * 10. LEGACY `ville.Fluent` (`Appearance.js`) `[data-appearance]` SELECTOR BRIDGE
+ *     Ensures existing `widget.setAppearance("...")` calls from `ville.Fluent`
+ *     render with 100% visual parity and zero JavaScript changes.
+ * ========================================================================== */
+
+[data-appearance="primary-button"],
+.ville-btn[data-appearance="primary-button"] {
+  background-color: var(--colorBrandBackground);
+  border-color: transparent;
+  color: var(--colorNeutralForegroundOnBrand);
+  box-shadow: var(--shadow2Brand);
+}
+
+@media (hover: hover) {
+  [data-appearance="primary-button"]:hover:not([disabled]),
+  .ville-btn[data-appearance="primary-button"]:hover:not([disabled]) {
+    background-color: var(--colorBrandBackgroundHover);
+    color: var(--colorNeutralForegroundOnBrand);
+  }
+}
+
+[data-appearance="primary-button"]:active:not([disabled]),
+.ville-btn[data-appearance="primary-button"]:active:not([disabled]) {
+  background-color: var(--colorBrandBackgroundPressed);
+}
+
+[data-appearance="rounded-button"],
+.ville-btn[data-appearance="rounded-button"] {
+  border-radius: var(--borderRadiusCircular);
+}
+
+[data-appearance="primary-rounded-button"],
+.ville-btn[data-appearance="primary-rounded-button"] {
+  border-radius: var(--borderRadiusCircular);
+  background-color: var(--colorBrandBackground);
+  border-color: transparent;
+  color: var(--colorNeutralForegroundOnBrand);
+  box-shadow: var(--shadow2Brand);
+}
+
+@media (hover: hover) {
+  [data-appearance="primary-rounded-button"]:hover:not([disabled]),
+  .ville-btn[data-appearance="primary-rounded-button"]:hover:not([disabled]) {
+    background-color: var(--colorBrandBackgroundHover);
+  }
+}
+
+[data-appearance="hover-button"],
+.ville-btn[data-appearance="hover-button"],
+[data-appearance="subtle-button"],
+.ville-btn[data-appearance="subtle-button"] {
+  background-color: var(--colorSubtleBackground);
+  border-color: transparent;
+  color: var(--colorNeutralForeground2);
+}
+
+@media (hover: hover) {
+  [data-appearance="hover-button"]:hover:not([disabled]),
+  .ville-btn[data-appearance="hover-button"]:hover:not([disabled]),
+  [data-appearance="subtle-button"]:hover:not([disabled]),
+  .ville-btn[data-appearance="subtle-button"]:hover:not([disabled]) {
+    background-color: var(--colorNeutralBackground1Pressed);
+    color: var(--colorNeutralForeground1);
+  }
+}
+
+/* `ville.Fluent` TabView Variants: `tabviewspacebar` & `tabviewspot` */
+[data-appearance="tabviewspacebar"] .ville-tabview-pane,
+[data-appearance="tabviewspot"] .ville-tabview-pane {
+  margin-block-start: 0.625rem;
+  border-radius: var(--borderRadiusMedium);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  background-color: var(--colorNeutralBackground1);
+  padding: 0.625rem;
+}
+
+[data-appearance="tabviewspot"] .ville-tabview-bar {
+  border-bottom: none;
+  gap: 0.375rem;
+}
+
+[data-appearance="tabviewspot"] .ville-tabview-button::after {
+  display: none;
+}
+
+[data-appearance="tabviewspot"] .ville-tabview-button[data-active="true"] {
+  background-color: var(--colorNeutralBackground1Selected) !important;
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1) !important;
+}
+
+/* `ville.Fluent` Application Header & Table Header Cell Bridges */
+[data-appearance="app-header"] {
+  background-color: var(--colorBrandForeground1);
+  color: var(--colorNeutralForegroundOnBrand);
+  font-size: var(--fontSizeBase500);
+  font-weight: var(--fontWeightSemibold);
+  line-height: var(--lineHeightBase500);
+  padding: 0.5rem 0.75rem;
+}
+
+[data-appearance="app-header-title"] {
+  font-size: var(--fontSizeBase500);
+  font-weight: var(--fontWeightSemibold);
+  color: var(--colorNeutralForeground1);
+  padding: 0.25rem 0.5rem;
+}
+
+[data-appearance="app-splitpane"] {
+  padding: 0 0.625rem 0.625rem 0.625rem;
+  background-color: var(--colorNeutralBackground1);
+}
+
+[data-appearance="table-header-cell"] {
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  padding: 0.375rem;
+  font-weight: var(--fontWeightSemibold);
+}
+
+/* Fluent 2 Canonical Typography Ramp Classes (`fluentui.json` Caption 1 -> Display) */
+.fui-Caption1, [data-fluent-font="caption"] { font-size: var(--fontSizeBase200); line-height: var(--lineHeightBase200); font-weight: var(--fontWeightRegular); }
+.fui-Body1, [data-fluent-font="body"] { font-size: var(--fontSizeBase300); line-height: var(--lineHeightBase300); font-weight: var(--fontWeightRegular); }
+.fui-Subheadline, [data-fluent-font="subheadline"] { font-size: var(--fontSizeBase400); line-height: var(--lineHeightBase400); font-weight: var(--fontWeightSemibold); }
+.fui-Headline, [data-fluent-font="headline"] { font-size: var(--fontSizeBase500); line-height: var(--lineHeightBase500); font-weight: var(--fontWeightSemibold); }
+.fui-Title3, [data-fluent-font="title3"] { font-size: var(--fontSizeBase600); line-height: var(--lineHeightBase600); font-weight: var(--fontWeightSemibold); }
+.fui-Title2, [data-fluent-font="title2"] { font-size: var(--fontSizeHero700); line-height: var(--lineHeightBase700); font-weight: var(--fontWeightSemibold); }
+.fui-Title1, [data-fluent-font="title1"] { font-size: var(--fontSizeHero800); line-height: var(--lineHeightBase800); font-weight: var(--fontWeightSemibold); }
+.fui-LargeTitle, [data-fluent-font="largetitle"] { font-size: var(--fontSizeHero900); line-height: var(--lineHeightBase900); font-weight: var(--fontWeightSemibold); }
+.fui-Display, [data-fluent-font="display"] { font-size: var(--fontSizeHero1000); line-height: var(--lineHeightBase1000); font-weight: var(--fontWeightSemibold); }

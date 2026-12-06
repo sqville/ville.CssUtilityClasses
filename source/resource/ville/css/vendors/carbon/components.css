@@ -596,6 +596,12 @@ html[data-ville-theme="carbon"] dialog.ville-window {
 }
 
 .ville-breadcrumbs-link {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  font: inherit;
+  cursor: pointer;
   color: var(--cds-link-primary);
   text-decoration: none;
 }
@@ -698,3 +704,5 @@ html[data-ville-theme="carbon"] progress.ville-progressbar {
 html[data-ville-theme="carbon"] input[type="range"].ville-slider {
   accent-color: var(--cds-interactive);
 }
+
+html[data-ville-theme="carbon"] .ville-tabview-bar[aria-orientation="vertical"] { border-bottom: none !important; }

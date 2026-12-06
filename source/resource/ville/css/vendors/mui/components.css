@@ -507,6 +507,12 @@ html[data-ville-theme="mui"] dialog.ville-window {
 }
 
 .ville-breadcrumbs-link {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  font: inherit;
+  cursor: pointer;
   color: var(--mui-palette-text-secondary);
   text-decoration: none;
 }
@@ -636,3 +642,5 @@ html[data-ville-theme="mui"] progress.ville-progressbar,
 html[data-ville-theme="mui"] input[type="range"].ville-slider {
   accent-color: var(--mui-palette-primary-main);
 }
+
+html[data-ville-theme="mui"] .ville-tabview-bar[aria-orientation="vertical"] { border-bottom: none !important; }

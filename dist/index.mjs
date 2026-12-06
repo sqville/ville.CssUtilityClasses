@@ -42276,7 +42276,7 @@ qx.Class.define("ville.ui.form.TextArea", {
       const pane = this.getChildControl("pane", true);
       if (pane) {
         pane.addClass("ville-drawer-body");
-        this._observeScrollShadow(pane.getContentElement(), "vertical");
+        this._bindScrollShadowTarget(pane, "vertical");
       }
     },
     properties: {

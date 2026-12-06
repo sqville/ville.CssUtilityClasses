@@ -209,26 +209,91 @@ html {
   transform: translateX(1rem);
 }
 
-/* NavLink */
+/* NavLink & Breadcrumbs (Shared Layer 1 Reset across all 7 themes) */
 .ville-navlink {
-  display: inline-flex;
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.75rem;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0.45rem 0.75rem;
   border-radius: 0.375rem;
+  font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
   color: inherit;
+  text-align: left;
   text-decoration: none;
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  outline: none;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .ville-navlink:hover:not([disabled]):not([aria-disabled="true"]):not([data-active="true"]) {
+    background-color: var(--colorSubtleBackgroundHover, var(--wtx-bg-hover, var(--accent, var(--background-modifier-hover, var(--mantine-color-default-hover, rgba(128, 128, 128, 0.12))))));
+    color: var(--colorNeutralForeground1, var(--wtx-text-primary, var(--foreground, inherit)));
+  }
 }
 
 .ville-navlink[data-active="true"] {
   background-color: var(--accent, var(--background-modifier-hover, var(--mantine-primary-color-light, var(--villeui-color-light, #40c05726))));
   color: var(--accent-foreground, var(--text-normal, var(--mantine-primary-color-light-color, inherit)));
+}
+
+.ville-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ville-breadcrumbs-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ville-breadcrumbs-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ville-breadcrumbs-link {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  border-radius: 0.3rem;
+  font: inherit;
+  color: var(--colorNeutralForeground2, var(--wtx-text-secondary, var(--muted, #a1a1aa)));
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.ville-breadcrumbs-link:hover {
+  color: var(--colorNeutralForeground1, var(--wtx-text-primary, var(--foreground, inherit)));
+  background-color: var(--colorSubtleBackgroundHover, var(--wtx-bg-hover, rgba(128, 128, 128, 0.1)));
+}
+
+.ville-breadcrumbs-separator {
+  color: var(--colorNeutralForeground3, var(--wtx-text-muted, var(--muted, #71717a)));
+  user-select: none;
+  font-size: 0.8rem;
+}
+
+.ville-breadcrumbs-current {
+  color: var(--colorNeutralForeground1, var(--wtx-text-primary, var(--foreground, inherit)));
+  font-weight: 600;
 }
 
 /* Tooltip & Popover default surface */
@@ -465,12 +530,38 @@ meter.ville-meter {
   width: 100%;
 }
 
+.ville-tabview-bar-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.ville-tabview-bar-shell[data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 11.5rem;
+}
+
 .ville-tabview-bar {
   display: flex;
   align-items: center;
   gap: 0.25rem;
   border-bottom: none;
   padding-bottom: 0;
+}
+
+.ville-tabview-bar[aria-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 11.5rem;
+  border-bottom: none !important;
+}
+
+.ville-tabview-bar[aria-orientation="vertical"] > .ville-tabview-button {
+  width: 100%;
+  justify-content: center;
 }
 
 .ville-tabview-pane {
